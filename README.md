@@ -352,16 +352,18 @@ or control unrelated native Wayland windows.
   terminal where the button was pressed. If leaving for the camera app disconnected the terminal,
   the path is inserted after it reconnects, for up to 30 seconds. Nothing is executed; press
   **Enter** yourself.
-- **Files** is in the session sidebar on desktop and mobile. The dialog opens at
-  `TERMINAL_WORKDIR` and can browse the whole filesystem with the permissions of the server user:
-  the **Location** bar shows clickable breadcrumbs from `/`, and the list below shows the folder's
-  subfolders and files with their size and modification date. Click a folder to open it, `..` to
-  go up one level; a filter appears when a folder has more than eight entries. The pencil button
-  switches the bar to a text field where absolute paths and paths relative to `TERMINAL_WORKDIR`
-  are accepted; press Enter to open the folder or Escape to return to the breadcrumbs. The last
-  valid folder is remembered in the browser tab. The list is re-read every time the dialog opens;
-  if the folder no longer exists, the dialog returns to `TERMINAL_WORKDIR`. Hidden files and directories (names starting with `.`) are not listed by default; the eye button in the **Location** bar shows them until the page reloads. Symlinks are omitted from the list; directory
-  symlinks can still be entered by typing their path, and file symlinks cannot be opened.
+- **Files** is in the session sidebar on desktop and mobile. Each time it opens, it starts in
+  the active terminal's current working directory. If that folder is unavailable or no session
+  is selected, it opens at `TERMINAL_WORKDIR`. Reopening during an upload shows the upload's
+  destination. You can browse the whole filesystem with the permissions of the server user.
+  The **Location** bar shows clickable breadcrumbs from `/`, and the list shows the folder's
+  subfolders and files with their size and modification date. Click a folder to open it or `..`
+  to go up one level. A filter appears when a folder has more than eight entries. The pencil
+  button opens a text field that accepts absolute paths and paths relative to `TERMINAL_WORKDIR`.
+  Press Enter to open the folder or Escape to return to the breadcrumbs. The eye button in the
+  **Location** bar shows hidden files and directories (names starting with `.`) until the page
+  reloads. Symlinks are omitted from the list. To open a directory symlink, type its path.
+  File previews and downloads require regular files.
 - Click a file to open it in a new browser tab, where the browser's own viewer displays it:
   PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, and ICO images, PDFs, MP3, M4A, WAV, Ogg, Opus, and FLAC
   audio, and MP4, M4V, MOV, and WebM video. Any other file that is valid UTF-8 text opens as

@@ -191,6 +191,14 @@ class TerminalSessionManager {
     return this.sessions.has(id);
   }
 
+  getSessionDirectory(id) {
+    const session = this.sessions.get(id);
+    if (!session || session.exited) {
+      return null;
+    }
+    return this.readForeground(session.ptyProcess.pid)?.directory ?? null;
+  }
+
   createSession() {
     let id;
     do {

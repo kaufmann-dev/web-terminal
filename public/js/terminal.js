@@ -89,6 +89,7 @@
   const uploads = bindFileExplorer({
     document,
     apiRequest,
+    getActiveSessionId: () => activeSessionId,
     getCsrfToken: () => csrfToken,
     closeSidebar: () => setSidebarOpen(false),
     isMobile: () => mobileLayoutQuery.matches,

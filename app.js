@@ -658,8 +658,23 @@ function createWebTerminal(options = {}) {
 
   app.get('/api/files', requireApiAuth, async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    const { path: requestedPath, session: sessionId } = req.query;
     try {
-      return res.json(await workspaceFileStore.list(req.query.path));
+      if (requestedPath === undefined && sessionId !== undefined) {
+        if (!isValidTerminalSessionId(sessionId)) {
+          throw new UploadError(400, 'Invalid terminal session ID.');
+        }
+        const directory = sessionManager.getSessionDirectory(sessionId);
+        if (directory) {
+          try {
+            return res.json(await workspaceFileStore.list(directory));
+          } catch (error) {
+            const { status } = uploadError(error);
+            if (status !== 400 && status !== 403) throw error;
+          }
+        }
+      }
+      return res.json(await workspaceFileStore.list(requestedPath));
     } catch (error) {
       const failure = uploadError(error);
       return res.status(failure.status).json({ error: failure.message });

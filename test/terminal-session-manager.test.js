@@ -329,6 +329,10 @@ test('lists each session with its foreground program and home-relative directory
     { id: ids[3], label: 'shell', program: null, directory: null },
     { id: ids[4], label: '/', program: 'bash', directory: '/' },
   ]);
+  assert.equal(manager.getSessionDirectory(ids[0]), '/code');
+  assert.equal(manager.getSessionDirectory(ids[1]), '/code/projects/app');
+  assert.equal(manager.getSessionDirectory(ids[3]), null);
+  assert.equal(manager.getSessionDirectory('missing'), null);
 });
 
 test('labels a session with a program title only while its process group is in the foreground', async () => {
@@ -412,8 +416,11 @@ test('real node-pty session reports its foreground program and directory', {
     if (listed.program === 'sleep') break;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  const directory = manager.getSessionDirectory(id);
   await manager.deleteSession(id);
   assert.deepEqual(listed, { id, label: 'test', program: 'sleep', directory: '~/test' });
+  assert.equal(directory, path.join(home, 'test'));
+  assert.equal(manager.getSessionDirectory(id), null);
 });
 
 test('real node-pty deletion terminates a foreground child process', {

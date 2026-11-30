@@ -351,6 +351,39 @@ test('upload API enforces authentication, CSRF, MIME type and filename conflicts
   assert.equal((await beginUpload(base, headers, { directory: 'project', filename: 'a/b', size: 1, lastModified: 1 })).status, 400);
 });
 
+test('opening Files lists the selected terminal session’s current directory', async (t) => {
+  const directories = new Map();
+  const { base, headers, directory, root } = await serviceFixture(t, {
+    sessionManager: { getSessionDirectory: (id) => directories.get(id), shutdown: async () => {} },
+  });
+  const project = path.join(directory, 'project');
+  const outside = path.join(root, 'outside');
+  const first = '00000001';
+  const second = '00000002';
+  directories.set(first, project);
+  directories.set(second, outside);
+  const filesUrl = `${base}/api/files`;
+  const list = async (query = {}) => {
+    const response = await fetch(`${filesUrl}?${new URLSearchParams(query)}`, { headers });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return (await response.json()).directory;
+  };
+
+  assert.equal((await fetch(`${filesUrl}?session=${first}`)).status, 401);
+  assert.equal((await fetch(`${filesUrl}?session=invalid`, { headers })).status, 400);
+  assert.equal(await list({ session: first }), project);
+  assert.equal(await list({ session: second }), outside);
+  directories.set(first, path.join(directory, '.hidden'));
+  assert.equal(await list({ session: first }), path.join(directory, '.hidden'));
+  assert.equal(await list({ session: first, path: 'project' }), project);
+  await fs.rmdir(directories.get(first));
+  assert.equal(await list({ session: first }), directory);
+  directories.delete(second);
+  assert.equal(await list({ session: second }), directory);
+  assert.equal(await list(), directory);
+});
+
 test('upload limit defaults to 100 MiB and rejects invalid overrides', async (t) => {
   const { base, headers, directory } = await serviceFixture(t);
   assert.equal((await fetch(`${base}/api/uploads`)).status, 401);

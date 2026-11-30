@@ -305,7 +305,9 @@ const FILE_ICON = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-
 const DOWNLOAD_ICON = 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14';
 const ENTRY_FILTER_THRESHOLD = 8;
 
-export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSidebar, isMobile, onAuthExpired }) {
+export function bindFileExplorer({
+  document, apiRequest, getActiveSessionId, getCsrfToken, closeSidebar, isMobile, onAuthExpired,
+}) {
   const get = (id) => document.getElementById(id);
   const dialog = get('upload-dialog');
   const opener = get('upload-open');
@@ -327,7 +329,6 @@ export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSide
   const choose = get('upload-choose');
   const downloadFolder = get('upload-download-folder');
   const workspace = document.querySelector('.terminal-workspace');
-  const storageKey = 'terminal.files-directory';
   let destination = null;
   let directories = [];
   let files = [];
@@ -588,7 +589,7 @@ export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSide
     render,
   });
 
-  async function browse(path = '', { focusFolders = false, refresh = false } = {}) {
+  async function browse(path = '', { sessionId, focusFolders = false, refresh = false } = {}) {
     const sequence = ++browseSequence;
     browsing = true;
     refreshing = refresh;
@@ -598,16 +599,16 @@ export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSide
     queue.render();
     let succeeded = false;
     try {
-      const data = await apiRequest(`/api/files?${new URLSearchParams({ path })}`);
-      if (sequence !== browseSequence) return false;
+      const location = new URLSearchParams(sessionId ? { session: sessionId } : { path });
+      const data = await apiRequest(`/api/files?${location}`);
+      if (sequence !== browseSequence) return;
       destination = data.directory;
       directories = data.directories;
       files = data.files;
       filter.value = '';
-      try { sessionStorage.setItem(storageKey, destination); } catch { /* Storage is optional. */ }
       succeeded = true;
     } catch (failure) {
-      if (sequence !== browseSequence) return false;
+      if (sequence !== browseSequence) return;
       setError(failure.message);
     } finally {
       if (sequence === browseSequence) {
@@ -621,7 +622,6 @@ export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSide
         }
       }
     }
-    return succeeded;
   }
 
   async function upload(items) {
@@ -644,18 +644,14 @@ export function bindFileExplorer({ document, apiRequest, getCsrfToken, closeSide
     }
   }
 
-  async function open(files = []) {
+  function open(files = []) {
     if (!configured) return;
     closeSidebar();
-    if (!dialog.open) dialog.showModal();
-    queue.add(files);
-    if (browsing) return;
-    // Re-list on every open: the terminal may have changed the folder since the last visit.
-    let start = destination;
-    if (!start) {
-      try { start = sessionStorage.getItem(storageKey) || ''; } catch { /* Storage is optional. */ }
+    if (!dialog.open) {
+      dialog.showModal();
+      if (!queue.running) browse('', { sessionId: getActiveSessionId() });
     }
-    if (!(await browse(start, { refresh: Boolean(destination) })) && start) browse('');
+    queue.add(files);
   }
   opener.addEventListener('click', () => open());
   get('upload-close').addEventListener('click', () => dialog.close());
