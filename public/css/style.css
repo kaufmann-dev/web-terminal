@@ -614,6 +614,113 @@ body.dark {
 .status-badge[data-tone="error"] { border-color: var(--error); color: var(--error); }
 .code-block { margin: 0; padding: 10px 12px; overflow: auto; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; }
 
+/* Markdown reader */
+body.markdown-reader {
+  --markdown-gutter: clamp(16px, 5vw, 40px);
+  color-scheme: dark;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.markdown-header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown-header-inner,
+.markdown-prose {
+  width: min(75ch, calc(100% - 2 * var(--markdown-gutter)));
+  margin-inline: auto;
+}
+
+.markdown-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-block: 12px;
+}
+
+.markdown-file {
+  display: grid;
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.markdown-file strong { font-size: 14px; font-weight: 600; }
+.markdown-file span { color: var(--muted); font: 12px/1.5 "JetBrains Mono", monospace; }
+.markdown-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.markdown-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.markdown-header nav a:hover {
+  background: var(--panel-raised);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+.markdown-reader :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+
+.markdown-prose {
+  padding-block: clamp(24px, 5vw, 48px) 48px;
+  overflow-wrap: anywhere;
+}
+
+.markdown-prose > :first-child { margin-top: 0; }
+.markdown-prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.5em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.markdown-prose h1 { font-size: clamp(26px, 4vw, 34px); letter-spacing: -0.025em; }
+.markdown-prose h2 { font-size: 23px; letter-spacing: -0.02em; }
+.markdown-prose h3 { font-size: 18px; }
+.markdown-prose :is(h4, h5, h6) { font-size: 16px; }
+.markdown-prose :is(p, ul, ol, blockquote, pre, .markdown-table) { margin-block: 0 1em; }
+.markdown-prose :is(ul, ol) { padding-inline-start: 1.65em; }
+.markdown-prose li + li { margin-block-start: 0.25em; }
+.markdown-prose li > :is(ul, ol) { margin-block-end: 0; }
+.markdown-prose a[href] { color: var(--accent-bright); text-underline-offset: 3px; }
+.markdown-prose :is(hr, blockquote) { border: 0; }
+.markdown-prose hr { margin-block: 1.5em; border-top: 1px solid var(--border); }
+.markdown-prose blockquote { margin-inline: 0; padding-inline-start: 16px; border-inline-start: 2px solid var(--border); }
+.markdown-prose blockquote > :last-child { margin-block-end: 0; }
+
+.markdown-prose code { font: 0.875em/1.55 "JetBrains Mono", monospace; }
+.markdown-prose :not(pre) > code { padding: 0.12em 0.28em; background: var(--panel-raised); }
+.markdown-prose pre {
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.markdown-prose img { max-width: 100%; height: auto; vertical-align: middle; }
+.markdown-table { overflow-x: auto; }
+.markdown-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.markdown-table :is(th, td) {
+  min-width: 7rem;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  overflow-wrap: normal;
+  text-align: start;
+}
+.markdown-table th { background: var(--panel-raised); font-weight: 600; }
+.markdown-message { color: var(--muted); }
+
 /* Files dialog */
 .upload-dialog .upload-dropzone { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; }
 .upload-dialog .upload-dropzone[data-dragging] { background: rgb(69 162 158 / 10%); color: var(--text); border-color: var(--accent-bright); }

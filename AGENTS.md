@@ -33,10 +33,12 @@ node --check terminal-session-manager.js
 node --check voice-transcription.js
 node --check transcription-worker.js
 node --check workspace-file-store.js
+node --check markdown-preview.js
 node --check scheduled-job-manager.js
 node --check error-page.js
 node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
+node --check public/js/workspace-file-urls.mjs
 node --check public/js/scheduled-jobs.mjs
 node --check public/js/terminal.js
 node --check public/js/terminal-clipboard.mjs
@@ -102,11 +104,14 @@ node --test test/*.test.js
   Folder archives are streamed with the exact `yazl` dependency as `application/zip` attachments
   with `nosniff`, contain only regular files and directories opened through their parents' pinned
   descriptors, include dot-entries only when requested, and are aborted on disconnect and
-  shutdown. Treat workspace files as untrusted: render inline only the allowlisted image,
-  PDF, audio, and video extensions, serve any other valid UTF-8 file as `text/plain`, and send
-  everything else as an attachment. Every non-PDF inline response must carry the `sandbox`
-  Content-Security-Policy and `nosniff`; never serve workspace HTML as `text/html`. File and folder
-  reads require authentication and do not record interactive activity.
+  shutdown. Treat workspace files as untrusted. Serve the allowlisted images, PDFs, audio, and
+  video inline, other valid UTF-8 files as `text/plain`, and everything else as an attachment.
+  On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
+  exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
+  512 KiB, escape embedded HTML, and resolve local image requests through the content route.
+  Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
+  Never serve workspace HTML as `text/html`. File and folder reads require authentication and
+  do not record interactive activity.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.
 - Keep all `OIDC_*` variables and `SESSION_SECRET` out of terminal and chezmoi environments.

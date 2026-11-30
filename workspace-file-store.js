@@ -89,6 +89,10 @@ function validateFilename(filename) {
   }
 }
 
+function isWorkspaceImage(name) {
+  return INLINE_TYPES.get(path.extname(name).toLowerCase())?.startsWith('image/') ?? false;
+}
+
 // Returns the only media types a workspace file may be rendered as in the browser. Anything
 // that is not an allowlisted image, PDF, audio or video file is shown as plain text or not at all.
 function inlineType(name, head) {
@@ -432,5 +436,5 @@ class WorkspaceFileStore {
   }
 }
 
-module.exports = { WorkspaceFileStore, UploadError, uploadError, inlineType, DEFAULT_UPLOAD_LIMIT_MIB,
+module.exports = { WorkspaceFileStore, UploadError, uploadError, inlineType, isWorkspaceImage, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES, STALE_PART_MS };

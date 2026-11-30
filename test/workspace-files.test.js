@@ -12,6 +12,7 @@ const { inflateRawSync } = require('node:zlib');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { WorkspaceFileStore, inlineType, UPLOAD_CHUNK_BYTES, STALE_PART_MS } = require('../workspace-file-store');
+const { MAX_MARKDOWN_BYTES, readMarkdownPreview } = require('../markdown-preview');
 const { createWebTerminal } = require('../app');
 const { authenticate, cookieHeader, createFakeOpenidClient, oidcServiceOptions } = require('./oidc-test-helpers');
 
@@ -618,6 +619,133 @@ test('file content is served inline only as inert types and otherwise as an atta
   assert.equal(empty.status, 200);
   assert.equal(empty.headers.get('content-length'), '0');
   assert.equal(await empty.text(), '');
+});
+
+test('Markdown preview renders document navigation and keeps raw bytes available', async (t) => {
+  const { base, headers, directory, advance } = await serviceFixture(t);
+  const project = path.join(directory, 'project');
+  const name = 'Café & "notes"#?.MD';
+  const file = contentUrl(base, project, name);
+  const previewUrl = file + '?view=markdown';
+  const source = [
+    '# Project guide',
+    '',
+    '[Jump](#über-code) [Read more](<guide café.MARKDOWN#next>) [Source file](../notes.txt?view=markdown)',
+    '[Absolute file](' + directory + '/notes.txt) [Website](https://example.com/docs)',
+    '',
+    '## Über `code`',
+    '',
+    '## Über `code`',
+    '',
+    '![Local graphic](<assets/plot%23%3F.png>) ![Remote graphic](https://example.com/remote.png)',
+    '',
+    '| Name | Value |',
+    '| ---- | ----: |',
+    '| Item |    42 |',
+    '',
+    '```js',
+    '  const value = 42;',
+    '```',
+    '',
+    '<b>literal HTML</b> [Unsafe](javascript:noop) [Network path](//example.com/docs)',
+  ].join('\n');
+  await fs.writeFile(path.join(project, name), source);
+  await fs.writeFile(path.join(project, 'guide café.MARKDOWN'), '# Next');
+  await fs.writeFile(path.join(directory, 'notes.txt'), 'notes');
+  await fs.mkdir(path.join(project, 'assets'));
+  const image = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  await fs.writeFile(path.join(project, 'assets', 'plot#?.png'), image);
+
+  const anonymous = await fetch(previewUrl, { redirect: 'manual' });
+  assert.equal(anonymous.status, 302);
+  assert.equal(anonymous.headers.get('location'), '/');
+  assert.equal(anonymous.headers.get('cache-control'), 'no-store');
+
+  advance(23 * 60 * 60 * 1000);
+  const preview = await fetch(previewUrl, { headers });
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get('content-type'), /^text\/html/);
+  assert.equal(preview.headers.get('cache-control'), 'no-store');
+  assert.equal(preview.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(preview.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(preview.headers.get('content-security-policy'), /^sandbox allow-same-origin allow-downloads;/);
+  assert.match(preview.headers.get('content-security-policy'), /script-src 'none'/);
+  const html = await preview.text();
+  assert.match(html, /<title>Café &amp; &quot;notes&quot;#\?\.MD — Terminal<\/title>/);
+  assert.match(html, /<h1 id="md-project-guide">Project guide<\/h1>/);
+  assert.match(html, /<h2 id="md-über-code">Über <code>code<\/code><\/h2>/);
+  assert.match(html, /<h2 id="md-über-code-1">Über <code>code<\/code><\/h2>/);
+  assert.match(html, /<a href="#md-%C3%BCber-code">Jump<\/a>/);
+  assert.match(html, /guide%20caf%C3%A9\.MARKDOWN\?view=markdown#md-next/);
+  assert.match(html, /<a href="[^"]+\/notes\.txt">Source file<\/a>/);
+  assert.match(html, /<a href="[^"]+\/notes\.txt">Absolute file<\/a>/);
+  assert.match(html, /<a href="https:\/\/example\.com\/docs">Website<\/a>/);
+  assert.match(html, /<img src="[^"]+\/assets\/plot%23%3F\.png" alt="Local graphic"/);
+  assert.match(html, /Remote graphic/);
+  assert.match(html, /<div class="markdown-table"[^>]+ tabindex="0"><table>/);
+  assert.match(html, /<pre><code class="language-js">  const value = 42;/);
+  assert.match(html, /&lt;b&gt;literal HTML&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /<b>|href="(?:javascript:|\/\/)|src="https?:/);
+  assert.match(html, /">View source<\/a>/);
+  assert.match(html, /\?download=1" download>Download<\/a>/);
+
+  const linked = await fetch(contentUrl(base, project, 'guide café.MARKDOWN') + '?view=markdown', { headers });
+  assert.match(await linked.text(), /<h1 id="md-next">Next<\/h1>/);
+  const graphic = await fetch(contentUrl(base, project, 'assets', 'plot#?.png'), { headers });
+  assert.equal(graphic.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await graphic.arrayBuffer()), image);
+  const raw = await fetch(file, { headers });
+  assert.equal(raw.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(await raw.text(), source);
+  const download = await fetch(previewUrl + '&download=1', { headers });
+  assert.match(download.headers.get('content-disposition'), /^attachment;/);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), Buffer.from(source));
+
+  advance(61 * 60 * 1000);
+  assert.equal((await fetch(previewUrl, { headers, redirect: 'manual' })).status, 302);
+});
+
+test('Markdown preview handles empty, oversized, invalid, and unavailable files', async (t) => {
+  const { base, headers, directory, store } = await serviceFixture(t);
+  const files = [
+    ['empty.md', '\n   ', 200, /This file is empty/],
+    ['limit.md', Buffer.alloc(MAX_MARKDOWN_BYTES, 0x20), 200, /This file is empty/],
+    ['too-large.md', Buffer.alloc(MAX_MARKDOWN_BYTES + 1, 0x20), 413, /512 KiB preview limit/],
+    ['invalid.md', Buffer.concat([Buffer.alloc(8192, 0x20), Buffer.from([0xff])]), 415, /valid UTF-8/],
+    ['binary.md', Buffer.from([0x00, 0x41]), 415, /valid UTF-8/],
+    ['page.html', '<b>HTML</b>', 415, /Choose a \.md or \.markdown file/],
+    ['missing.md', null, 404, /This file is unavailable/],
+  ];
+  for (const [name, content, status, message] of files) {
+    if (content !== null) await fs.writeFile(path.join(directory, name), content);
+    const response = await fetch(contentUrl(base, directory, name) + '?view=markdown', { headers });
+    assert.equal(response.status, status, name);
+    const html = await response.text();
+    assert.match(html, message, name);
+    if (status === 413) assert.match(html, /View source<\/a>/);
+    if (name === 'invalid.md') {
+      assert.match(html, /Download<\/a>/);
+      assert.doesNotMatch(html, /View source<\/a>/);
+    }
+  }
+
+  await fs.symlink('empty.md', path.join(directory, 'link.md'));
+  const symlink = await fetch(contentUrl(base, directory, 'link.md') + '?view=markdown', { headers });
+  assert.equal(symlink.status, 404);
+  assert.match(await symlink.text(), /This file is unavailable/);
+
+  if (process.getuid() !== 0) {
+    await fs.writeFile(path.join(directory, 'unreadable.md'), 'Private', { mode: 0o000 });
+    const unreadable = await fetch(contentUrl(base, directory, 'unreadable.md') + '?view=markdown', { headers });
+    assert.equal(unreadable.status, 403);
+    assert.match(await unreadable.text(), /permission to read this file/);
+  }
+
+  const growPath = path.join(directory, 'limit.md');
+  const growing = await store.openFile(growPath);
+  await fs.appendFile(growPath, 'x');
+  assert.equal((await readMarkdownPreview(growing, growPath)).status, 413);
+  assert.equal(growing.handle.fd, -1);
 });
 
 test('folder archive API streams authenticated ZIP attachments', async (t) => {

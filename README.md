@@ -364,12 +364,15 @@ or control unrelated native Wayland windows.
   **Location** bar shows hidden files and directories (names starting with `.`) until the page
   reloads. Symlinks are omitted from the list. To open a directory symlink, type its path.
   File previews and downloads require regular files.
-- Click a file to open it in a new browser tab, where the browser's own viewer displays it:
-  PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, and ICO images, PDFs, MP3, M4A, WAV, Ogg, Opus, and FLAC
-  audio, and MP4, M4V, MOV, and WebM video. Any other file that is valid UTF-8 text opens as
-  plain text, so source code, logs, Markdown, JSON, and HTML are shown as source and never
-  rendered or executed. Files the browser cannot display are downloaded instead. The download
-  arrow on each row always saves the file to your computer, with no size limit.
+- Click a file to open it in a new browser tab. Markdown files (`.md` and `.markdown`) open in
+  a reader with **View source** and **Download**. Previews support UTF-8 documents up to 512 KiB,
+  including headings, section links, tables, code blocks, and local images. Relative references
+  start in the document's folder, and paths starting with `/` start at the filesystem root.
+  Embedded HTML appears as text, and remote images appear as their alt text.
+- The browser's own viewer displays PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, and ICO images, PDFs,
+  MP3, M4A, WAV, Ogg, Opus, and FLAC audio, and MP4, M4V, MOV, and WebM video. Source code, logs,
+  JSON, HTML, and other UTF-8 files open as plain text. Files the browser cannot display are
+  downloaded instead. The download arrow on each row saves the original file with no size limit.
 - Folders download as ZIP files: use the download arrow on a folder row, or the arrow at the end of
   the **Location** bar for the folder being viewed. `images` downloads as `images.zip`, which
   extracts to a single `images` folder with every subfolder, including empty ones, and keeps

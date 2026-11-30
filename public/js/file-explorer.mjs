@@ -1,3 +1,5 @@
+import { fileContentUrl, fileOpenUrl } from './workspace-file-urls.mjs';
+
 // A transfer with no upload progress or response for this long is treated as a lost connection.
 const STALL_MS = 30_000;
 // Consecutive failures without progress retry after these delays, then the file fails.
@@ -245,11 +247,6 @@ export function isHidden(entry) {
   return (entry.name ?? entry).startsWith('.');
 }
 
-export function fileContentUrl(path, { download = false } = {}) {
-  const encoded = path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-  return `/api/files/content/${encoded}${download ? '?download=1' : ''}`;
-}
-
 export function folderName(directory) {
   return directory.split('/').filter(Boolean).pop() || 'root';
 }
@@ -450,7 +447,7 @@ export function bindFileExplorer({
     const filePath = `${destination.replace(/\/$/, '')}/${file.name}`;
     const entry = element('div', '', 'files-entry files-entry-file');
     const link = element('a', '', 'app-list-row files-file');
-    link.href = fileContentUrl(filePath);
+    link.href = fileOpenUrl(filePath);
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = filePath;

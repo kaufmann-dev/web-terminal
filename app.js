@@ -9,6 +9,8 @@ const path = require('path');
 const { pipeline } = require('stream');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
+const { MARKDOWN_CSP, readMarkdownPreview, renderMarkdownPage } = require('./markdown-preview');
+const { isMarkdownFile } = require('./public/js/workspace-file-urls.mjs');
 const { JobError, ScheduledJobManager } = require('./scheduled-job-manager');
 const { renderErrorPage } = require('./error-page');
 const express = require('express');
@@ -43,6 +45,18 @@ const VOICE_MODEL_DIRECTORY = '/opt/web-terminal/voice-model';
 
 function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
+}
+
+function requestsMarkdownPreview(query) {
+  return query.view === 'markdown' && query.download !== '1';
+}
+
+function sendMarkdownPreview(res, filePath, preview) {
+  return res.status(preview.status ?? 200).set({
+    'Content-Security-Policy': MARKDOWN_CSP,
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+  }).type('html').send(renderMarkdownPage(filePath, preview));
 }
 
 const SERVER_ONLY_ENVIRONMENT = [
@@ -682,13 +696,34 @@ function createWebTerminal(options = {}) {
   });
 
   // The absolute path is part of the URL so browser tabs and viewers show the filename.
-  app.get('/api/files/content/*path', requireApiAuth, async (req, res) => {
+  app.get('/api/files/content/*path', (req, res, next) => {
+    if (requestsMarkdownPreview(req.query)) {
+      res.set('Cache-Control', 'no-store');
+      return requireAuth(req, res, next);
+    }
+    return requireApiAuth(req, res, next);
+  }, async (req, res) => {
+    const filePath = `/${req.params.path.join('/')}`;
+    const preview = requestsMarkdownPreview(req.query);
     res.set('Cache-Control', 'no-store');
+    if (preview && !isMarkdownFile(filePath)) {
+      return sendMarkdownPreview(res, filePath, {
+        status: 415, message: 'Choose a .md or .markdown file to preview.',
+      });
+    }
     let file;
     try {
-      file = await workspaceFileStore.openFile(`/${req.params.path.join('/')}`);
+      file = await workspaceFileStore.openFile(filePath);
+      if (preview) return sendMarkdownPreview(res, filePath, await readMarkdownPreview(file, filePath));
     } catch (error) {
       const failure = uploadError(error);
+      if (preview) {
+        const status = failure.status === 400 ? 404 : failure.status;
+        const message = status === 404 ? 'This file is unavailable. It may have been moved or deleted.'
+          : status === 403 ? 'The server does not have permission to read this file.'
+            : 'The Markdown preview could not be opened.';
+        return sendMarkdownPreview(res, filePath, { status, message });
+      }
       return res.status(failure.status).json({ error: failure.message });
     }
     const inline = file.type && req.query.download !== '1';

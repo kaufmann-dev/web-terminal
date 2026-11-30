@@ -10,7 +10,6 @@ const projectRoot = path.join(__dirname, '..');
 test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, and file links', async () => {
   const {
     breadcrumbSegments,
-    fileContentUrl,
     filterEntries,
     folderArchiveUrl,
     folderName,
@@ -19,6 +18,7 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     formatModified,
     parentDirectory,
   } = await import('../public/js/file-explorer.mjs');
+  const { fileContentUrl, fileOpenUrl } = await import('../public/js/workspace-file-urls.mjs');
 
   assert.equal(formatBytes(0), '0 B');
   assert.equal(formatBytes(1023), '1023 B');
@@ -54,6 +54,10 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
   assert.equal(fileContentUrl('/code/a b/é&#?.txt'), '/api/files/content/code/a%20b/%C3%A9%26%23%3F.txt');
   assert.equal(fileContentUrl('/code/a.zip', { download: true }), '/api/files/content/code/a.zip?download=1');
   assert.equal(fileContentUrl('/tmp/a.txt'), '/api/files/content/tmp/a.txt');
+  assert.equal(fileOpenUrl('/code/a b/é&#?.MD'), '/api/files/content/code/a%20b/%C3%A9%26%23%3F.MD?view=markdown');
+  assert.equal(fileOpenUrl('/code/notes.markdown'), '/api/files/content/code/notes.markdown?view=markdown');
+  assert.equal(fileOpenUrl('/code/notes.md.txt'), fileContentUrl('/code/notes.md.txt'));
+  assert.equal(fileOpenUrl('/code/page.html'), fileContentUrl('/code/page.html'));
 
   assert.equal(folderName('/code/scratchpads/clothes/images'), 'images');
   assert.equal(folderName('/code'), 'code');
