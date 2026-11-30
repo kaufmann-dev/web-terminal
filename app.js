@@ -93,6 +93,8 @@ function createTerminalEnvironment({
       path.join(__dirname, 'node_modules', '.bin'),
       '/usr/local/bin',
       process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+      path.join(terminalHome, '.linuxbrew', 'bin'),
+      path.join(terminalHome, '.linuxbrew', 'sbin'),
     ].join(path.delimiter),
     NPM_CONFIG_PREFIX: path.join(terminalHome, '.local'),
     TERM: 'xterm-256color',

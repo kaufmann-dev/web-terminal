@@ -14,6 +14,9 @@ npm ci
   when newer compatible stable releases are available.
 - Keep coding assistants and Git Wrangler as user-installed tools in the persistent terminal
   home. Each project declares and pins its own test runner.
+- Initialize Homebrew in the container as the terminal user at `$TERMINAL_HOME/.linuxbrew`
+  with the checksum-verified installer. Reuse an existing installation across redeployments.
+  Keep the Homebrew bin and sbin directories after the image commands on the shell and job PATH.
 - Keep `allowScripts` limited to version-pinned approvals for `agent-browser` and `node-pty`.
   Their installation scripts provide required native executables. Update each approval with
   its dependency version.

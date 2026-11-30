@@ -17,7 +17,8 @@ readonly XDG_RUNTIME_DIR_VALUE="/tmp/web-terminal-runtime-$RUNTIME_UID"
 readonly REGISTRY_AUTH_FILE_VALUE="$XDG_CONFIG_HOME_VALUE/containers/auth.json"
 readonly PODMAN_API_SOCKET="$XDG_RUNTIME_DIR_VALUE/podman/podman.sock"
 readonly DOCKER_HOST_VALUE="unix://$PODMAN_API_SOCKET"
-readonly TERMINAL_PATH="$TERMINAL_HOME_VALUE/.local/bin:$APP_ROOT/node_modules/.bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+readonly HOMEBREW_PATH="$TERMINAL_HOME_VALUE/.linuxbrew/bin:$TERMINAL_HOME_VALUE/.linuxbrew/sbin"
+readonly TERMINAL_PATH="$TERMINAL_HOME_VALUE/.local/bin:$APP_ROOT/node_modules/.bin:/usr/local/bin:${PATH:-/usr/bin:/bin}:$HOMEBREW_PATH"
 readonly NPM_CONFIG_PREFIX_VALUE="$TERMINAL_HOME_VALUE/.local"
 readonly WEB_TERMINAL_STATE_DIR="$TERMINAL_HOME_VALUE/.local/state/web-terminal"
 readonly OWNERSHIP_MIGRATION_MARKER="$WEB_TERMINAL_STATE_DIR/uid-1000-v1"
@@ -389,6 +390,8 @@ migrate_terminal_ownership
 if is_container_environment; then
   configure_rootless_podman_environment
   validate_rootless_podman
+  run_in_terminal_environment timeout --kill-after=5s 120s bash "$APP_ROOT/scripts/install-homebrew.sh" \
+    || printf 'Warning: Homebrew setup failed. Setup will retry on the next start.\n' >&2
 fi
 sync_dotfiles
 start_rootless_podman_api

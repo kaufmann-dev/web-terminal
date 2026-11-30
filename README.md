@@ -114,7 +114,7 @@ Add one Coolify persistent volume:
 - **Destination Path:** `/code`.
 
 With the default settings, `/code` is both the workspace and terminal home. Projects, dotfiles,
-Git and SSH configuration, `gh` login, user-installed tool state, chezmoi state, and optional
+Git and SSH configuration, `gh` login, Homebrew packages, user-installed tool state, chezmoi state, and optional
 agent-browser profiles survive redeploys in this volume. Rootless Podman images, volumes, and
 registry credentials are also stored there.
 
@@ -156,6 +156,7 @@ The terminal includes:
   X11 clients inside those displays
 - rootless Podman 6 or newer with Netavark, Aardvark DNS, Pasta, rootlessport, and fuse-overlayfs
 - Python 3 with PyYAML, plus uv for Python projects
+- Homebrew for user-installed development tools
 - Poppler utilities (`pdftoppm`, `pdftotext`) for rendering and extracting PDFs
 - Railpack 0.43.0 for inspecting the Coolify build plans of other projects
 - `gh`, Git, SSH, and `git-filter-repo`
@@ -166,6 +167,12 @@ The browser terminal PATH starts with `~/.local/bin` and `/app/node_modules/.bin
 `/usr/local/bin` for the Node command links, and preserves the native CentOS image PATH.
 npm's global prefix is `~/.local`. Tools installed in the persistent terminal home survive
 redeployments.
+
+The container sets up Homebrew as the terminal user in `$TERMINAL_HOME/.linuxbrew` on first
+startup. The same volume holds Brew and its packages. New terminal sessions and scheduled
+jobs can find Brew and the tools it installs on PATH, after the image commands. The first
+installation needs access to GitHub and Homebrew's package registry. The resolved prefix must
+fit Homebrew's Linux limit of 26 bytes.
 
 Railpack can generate and inspect build plans for other projects with `railpack plan` and
 `railpack info`; `railpack build` also needs a reachable BuildKit daemon (`BUILDKIT_HOST`), which
@@ -200,8 +207,9 @@ file such as `~/.codex/config.toml` is replaced instead of blocking the containe
 GitHub is temporarily unavailable, the last local dotfiles state is applied instead.
 
 To use the GitHub CLI, run `gh auth login`. Install your preferred coding and Git tools in the
-persistent terminal home and authenticate them as needed. For test runners such as Vitest, use
-the version declared by each project.
+persistent terminal home and authenticate them as needed. Use `brew install` for Homebrew
+formulae, `npm install --global` for npm tools, and `uv tool install` for Python CLIs. For test
+runners such as Vitest, use the version declared by each project.
 
 Agent-browser runs headlessly by default, and every managed terminal
 receives the native `/etc/fonts` Fontconfig configuration automatically, so ordinary unprefixed

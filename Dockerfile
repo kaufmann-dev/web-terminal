@@ -18,6 +18,7 @@ RUN dnf --assumeyes update \
       chromium \
       curl \
       fd-find \
+      file \
       fontconfig \
       fuse-overlayfs \
       fzf \

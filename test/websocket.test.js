@@ -225,7 +225,7 @@ test('WebSocket input activity is debounced and heartbeat expiry closes only the
   assert.equal((await getStoredSessions(service.sessionStore)).length, 0);
 });
 
-test('terminal uses a persistent user npm prefix ahead of bundled image commands', () => {
+test('terminal uses a persistent npm prefix and exposes Homebrew tools', () => {
   const originalPath = process.env.PATH;
   process.env.PATH = '/opt/toolchain/bin:/usr/bin';
   try {
@@ -233,11 +233,14 @@ test('terminal uses a persistent user npm prefix ahead of bundled image commands
       terminalHome: '/terminal-home',
       terminalWorkdir: '/terminal-workdir',
     });
-    assert.deepEqual(environment.PATH.split(path.delimiter).slice(0, 4), [
+    assert.deepEqual(environment.PATH.split(path.delimiter), [
       '/terminal-home/.local/bin',
       path.join(__dirname, '..', 'node_modules', '.bin'),
       '/usr/local/bin',
       '/opt/toolchain/bin',
+      '/usr/bin',
+      '/terminal-home/.linuxbrew/bin',
+      '/terminal-home/.linuxbrew/sbin',
     ]);
     assert.equal(environment.NPM_CONFIG_PREFIX, '/terminal-home/.local');
   } finally {
@@ -405,6 +408,7 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   for (const imagePackage of [
     'cage',
     'chromium',
+    'file',
     'fuse-overlayfs',
     'mesa-dri-drivers',
     'nodejs24',
@@ -614,7 +618,7 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   );
   assert.match(
     startupScript,
-    /if is_container_environment; then\s+configure_rootless_podman_environment\s+validate_rootless_podman\s+fi/,
+    /if is_container_environment; then\s+configure_rootless_podman_environment\s+validate_rootless_podman\s+run_in_terminal_environment timeout [^\r\n]+"[$]APP_ROOT\/scripts\/install-homebrew\.sh"/,
   );
   assert.doesNotMatch(terminalBashRc, /\/etc\/bash\.bashrc/);
   assert.doesNotMatch(terminalBashRc, /\/etc\/bashrc/);
