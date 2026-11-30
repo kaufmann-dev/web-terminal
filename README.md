@@ -1,8 +1,8 @@
 # Private Browser Terminal
 
 A private, OIDC-protected development terminal that runs in your browser. A provider-authorized
-operator uses persistent named shells powered by xterm.js and `node-pty`, with Node.js 24, AI coding
-tools, GitHub tooling, a Chromium automation CLI, and a persistent workspace.
+operator uses persistent shells powered by xterm.js and `node-pty`, with Node.js 24, GitHub tooling,
+a Chromium automation CLI, and a persistent workspace.
 
 The browser connects to Express through an authenticated, same-origin WebSocket. Each named shell
 is a process-local PTY whose output is also retained in a bounded headless xterm for reconnect
@@ -114,7 +114,7 @@ Add one Coolify persistent volume:
 - **Destination Path:** `/code`.
 
 With the default settings, `/code` is both the workspace and terminal home. Projects, dotfiles,
-Git and SSH configuration, `gh` login, Codex/OpenCode state, chezmoi state, and optional
+Git and SSH configuration, `gh` login, user-installed tool state, chezmoi state, and optional
 agent-browser profiles survive redeploys in this volume. Rootless Podman images, volumes, and
 registry credentials are also stored there.
 
@@ -151,9 +151,6 @@ user namespaces, or the rootless Podman configuration is unavailable.
 The terminal includes:
 
 - Node.js 24 (the current LTS line), npm, npx, and pnpm 11.18.0
-- Vitest 4.1.12
-- `codex` 0.146.0, `opencode` 1.18.9, and Claude Code (`claude`) 2.1.282
-- Muse Code (`muse`) 1.4.0-R4161.1, installed from Meta's checksum-verified Linux binary
 - `agent-browser` 0.33.1 with headless Chromium and native Fontconfig
 - `xwfb-run` with Cage for isolated Xwayland displays, plus xdotool 4.20260303.1 for controlling
   X11 clients inside those displays
@@ -161,15 +158,14 @@ The terminal includes:
 - Python 3 with PyYAML, plus uv for Python projects
 - Poppler utilities (`pdftoppm`, `pdftotext`) for rendering and extracting PDFs
 - Railpack 0.43.0 for inspecting the Coolify build plans of other projects
-- `gh`, `git-wrangler` 2.1.0, Git, SSH, and `git-filter-repo`
+- `gh`, Git, SSH, and `git-filter-repo`
 - `chezmoi`, `micro`, `bat`, `openssl`, `fzf`, `rg`, `fd`, `jq`, `yq`, and common archive/build tools
 - focused process, network, and DNS diagnostics
 
-The browser terminal PATH starts with `~/.local/bin` and `/app/node_modules/.bin`, explicitly
-includes `/usr/local/bin` for Muse Code, Git Wrangler, and the stable Node command links, and then
-preserves the native CentOS image PATH. npm's global prefix is `~/.local`, so user-installed
-commands stored on `/code` override locked image commands and survive redeployments. Locked npm
-commands remain available as fallbacks alongside Git Wrangler, Muse Code, and DNF packages.
+The browser terminal PATH starts with `~/.local/bin` and `/app/node_modules/.bin`, includes
+`/usr/local/bin` for the Node command links, and preserves the native CentOS image PATH.
+npm's global prefix is `~/.local`. Tools installed in the persistent terminal home survive
+redeployments.
 
 Railpack can generate and inspect build plans for other projects with `railpack plan` and
 `railpack info`; `railpack build` also needs a reachable BuildKit daemon (`BUILDKIT_HOST`), which
@@ -203,49 +199,14 @@ updates. Startup applies the managed dotfiles state non-interactively, so a conf
 file such as `~/.codex/config.toml` is replaced instead of blocking the container for input. If
 GitHub is temporarily unavailable, the last local dotfiles state is applied instead.
 
-Authenticate the tools you use:
+To use the GitHub CLI, run `gh auth login`. Install your preferred coding and Git tools in the
+persistent terminal home and authenticate them as needed. For test runners such as Vitest, use
+the version declared by each project.
 
-```bash
-gh auth login
-codex login
-opencode auth login
-git-wrangler init
-```
-
-Run `claude` or `muse` in a project directory to follow their first-run sign-in prompts.
-
-These logins persist below `/code` with the default volume. Git Wrangler Bash completion is
-available automatically. Agent-browser runs headlessly by default, and every managed terminal
+Agent-browser runs headlessly by default, and every managed terminal
 receives the native `/etc/fonts` Fontconfig configuration automatically, so ordinary unprefixed
 `agent-browser open`, `snapshot`, and `close` commands work. Use persistent profile or state
 options only when a task needs browser login state to survive.
-
-Codex, OpenCode, and Claude Code have exact versions in the deployment image and are available
-immediately as `codex`, `opencode`, and `claude`. To manually install newer releases into the
-persistent user prefix, run:
-
-```bash
-npm install --global @openai/codex@latest opencode-ai@latest @anthropic-ai/claude-code@latest
-```
-
-The user-installed commands take precedence over the image copies. Run
-`npm uninstall --global @openai/codex opencode-ai @anthropic-ai/claude-code` to return to the
-bundled versions.
-
-Muse Code's pinned native binary is installed at image build time for x86_64 or ARM64, verified against
-Meta's release checksum, and checked with `muse --version`. The `@muse-code/sdk` npm package is for
-integrations and does not install the CLI. To
-update Muse Code in the running web terminal and keep that version across redeployments, run:
-
-```bash
-curl -fsSL https://dev.meta.ai/install.sh | bash
-hash -r
-muse --version
-```
-
-Meta's installer places the user copy in `~/.local/bin`, ahead of the bundled copy on PATH. Remove
-`~/.local/bin/muse` to return to the bundled version. Redeploy an image with an updated installer
-pin to update the bundled version.
 
 For an X11-only GUI command, start it with `xwfb-run`; the wrapper creates a dedicated headless
 Cage/Xwayland session. xdotool can automate X11 clients launched in that session. It cannot inspect
@@ -498,9 +459,6 @@ documented for Coolify.
   `TERMINAL_WORKDIR` and `TERMINAL_HOME` are absolute, writable directories.
 - **Sessions disappeared after deployment:** This is expected when the application process or
   container restarts; only files stored on a persistent volume survive redeployment.
-- **`codex: command not found`:** Run `command -v codex`. A user-installed copy comes from
-  `~/.local/bin`; the bundled fallback comes from `/app/node_modules/.bin`. Redeploy the latest
-  image if neither is available.
 - **Agent-browser reports a Fontconfig error or loses Chromium:** Redeploy the latest image and
   verify `FONTCONFIG_FILE=/etc/fonts/fonts.conf`, `FONTCONFIG_PATH=/etc/fonts`, and
   `command -v chromium-browser`. Do not run agent-browser's browser installer.

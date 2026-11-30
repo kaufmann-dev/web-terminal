@@ -99,7 +99,6 @@ function createTerminalEnvironment({
     COLORTERM: 'truecolor',
     EDITOR: process.env.EDITOR || 'micro',
     VISUAL: process.env.VISUAL || 'micro',
-    OPENCODE_DISABLE_AUTOUPDATE: '1',
     AGENT_BROWSER_CONTENT_BOUNDARIES: '1',
     TERMINAL_WORKDIR: terminalWorkdir,
     TERMINAL_HOME: terminalHome,

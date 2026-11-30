@@ -82,7 +82,6 @@ run_in_terminal_environment() {
     "${terminal_identity_environment[@]}" \
     "EDITOR=${EDITOR:-micro}" \
     "VISUAL=${VISUAL:-micro}" \
-    "OPENCODE_DISABLE_AUTOUPDATE=1" \
     "AGENT_BROWSER_CONTENT_BOUNDARIES=1" \
     "${podman_environment[@]}" \
     "$@"

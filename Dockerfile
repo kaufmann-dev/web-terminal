@@ -101,16 +101,11 @@ RUN npm ci --omit=dev \
     && node -e 'require("node-pty")' \
     && node -e 'require("sherpa-onnx-node")' \
     && ./node_modules/.bin/agent-browser --version \
-    && ./node_modules/.bin/claude --version \
-    && ./node_modules/.bin/opencode --version \
     && npm cache clean --force
 
 COPY . .
 
-RUN bash scripts/install-git-wrangler.sh \
-    && bash scripts/install-railpack.sh \
-    && bash scripts/install-muse-code.sh \
-    && /usr/local/bin/muse --version \
+RUN bash scripts/install-railpack.sh \
     && bash scripts/install-voice-model.sh \
     && bash scripts/install-rootless-podman.sh
 

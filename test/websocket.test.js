@@ -363,10 +363,6 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   const packageJson = JSON.parse(
     fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'),
   );
-  const gitWranglerInstaller = fs.readFileSync(
-    path.join(__dirname, '..', 'scripts', 'install-git-wrangler.sh'),
-    'utf8',
-  );
   const railpackInstaller = fs.readFileSync(
     path.join(__dirname, '..', 'scripts', 'install-railpack.sh'),
     'utf8',
@@ -453,8 +449,6 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
     'npm ci --omit=dev',
     `node -e 'require("node-pty")'`,
     './node_modules/.bin/agent-browser --version',
-    './node_modules/.bin/opencode --version',
-    'bash scripts/install-git-wrangler.sh',
     'bash scripts/install-railpack.sh',
     'bash scripts/install-rootless-podman.sh',
   ]) {
@@ -475,20 +469,13 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   assert.match(dockerignore, /^node_modules$/m);
 
   assert.equal(packageJson.engines.node, '24.x');
-  assert.equal(packageJson.dependencies['@openai/codex'], '0.146.0');
-  assert.equal(packageJson.dependencies['@anthropic-ai/claude-code'], '2.1.282');
   assert.equal(packageJson.dependencies['agent-browser'], '0.33.1');
-  assert.equal(packageJson.dependencies['opencode-ai'], '1.18.9');
   assert.equal(packageJson.dependencies.pnpm, '11.18.0');
   assert.deepEqual(packageJson.allowScripts, {
-    [`@anthropic-ai/claude-code@${packageJson.dependencies['@anthropic-ai/claude-code']}`]: true,
     [`agent-browser@${packageJson.dependencies['agent-browser']}`]: true,
     [`node-pty@${packageJson.dependencies['node-pty']}`]: true,
-    [`opencode-ai@${packageJson.dependencies['opencode-ai']}`]: true,
   });
 
-  assert.match(gitWranglerInstaller, /^readonly GIT_WRANGLER_VERSION="2\.1\.0"$/m);
-  assert.match(gitWranglerInstaller, /sha256sum --check --strict/);
   assert.match(railpackInstaller, /^readonly RAILPACK_VERSION="0\.43\.0"$/m);
   assert.match(railpackInstaller, /sha256sum --check --strict/);
   assert.match(xdotoolInstaller, /^readonly XDOTOOL_VERSION="4\.20260303\.1"$/m);

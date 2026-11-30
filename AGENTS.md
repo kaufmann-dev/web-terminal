@@ -9,17 +9,14 @@
 npm ci
 ```
 
-- Keep these terminal CLIs as exact production dependencies so `npm ci` installs them into the
-  immutable image: `@openai/codex@0.146.0`, `opencode-ai@1.18.9`,
-  `@anthropic-ai/claude-code@2.1.282`, `agent-browser@0.33.1`, `pnpm@11.18.0`, and
-  `vitest@4.1.12`. Do not replace them with runtime installers or global npm installs. Exact
-  dependency locks make an individual image reproducible;
-  they are not promises to retain old releases. Advance them, their lockfile entries, and the
-  documented versions when newer compatible stable releases are available.
-- Keep `allowScripts` limited to version-pinned approvals for `agent-browser`, `node-pty`,
-  `opencode-ai`, and `@anthropic-ai/claude-code`. Their installation scripts provide required native
-  executables; update each approval with its dependency version instead of allowing all dependency
-  scripts.
+- Keep `agent-browser@0.33.1` and `pnpm@11.18.0` as exact production dependencies so `npm ci`
+  installs them into the immutable image. Advance the pins, lockfile, and documented versions
+  when newer compatible stable releases are available.
+- Keep coding assistants and Git Wrangler as user-installed tools in the persistent terminal
+  home. Each project declares and pins its own test runner.
+- Keep `allowScripts` limited to version-pinned approvals for `agent-browser` and `node-pty`.
+  Their installation scripts provide required native executables. Update each approval with
+  its dependency version.
 - Keep `sherpa-onnx-node@2.0.1` as an exact production dependency. It has no installation script;
   its native runtime comes from the platform optional dependencies, so it needs no `allowScripts`
   approval.
@@ -146,14 +143,10 @@ node --test test/*.test.js
   build dependencies natively with DNF; do not add a Nix runtime or Nix store paths.
 - Keep `poppler-utils` in the DNF list. Claude Code's Read tool needs `pdftoppm` to open PDFs, and
   `pdftotext` extracts their text; the Dockerfile verifies both at build time.
-- Git Wrangler v2.1.0, Railpack v0.43.0, Muse Code 1.4.0-R4161.1, and xdotool v4.20260303.1 are
-  the current checksum-verified artifact releases. Their installers must support the documented architectures,
-  reject unknown artifacts, and be advanced when newer compatible stable releases exist. Railpack
-  is a bundled terminal command for working on other projects, not this application's build pack.
-- Install Muse Code's checksum-verified x86_64 or ARM64 Linux binary at `/usr/local/bin/muse`
-  during the image build and verify it with `muse --version`. Keep its version and architecture
-  checksums pinned in `scripts/install-muse-code.sh`; users authenticate on the first `muse` run
-  after deployment.
+- Railpack v0.43.0 and xdotool v4.20260303.1 are the current checksum-verified artifact releases.
+  Their installers must support the documented architectures, reject unknown artifacts, and
+  advance when newer compatible stable releases exist. Railpack is bundled for use in other
+  projects. Coolify builds this application with its Dockerfile.
 - Install the architecture-independent Parakeet TDT 0.6B v3 int8 sherpa-onnx model during the image
   build with `scripts/install-voice-model.sh`, which pins its release asset URL and SHA-256 and
   installs only the encoder, decoder, joiner, and tokens into `/opt/web-terminal/voice-model`. Keep
