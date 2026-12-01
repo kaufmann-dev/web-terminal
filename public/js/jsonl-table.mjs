@@ -136,18 +136,22 @@ function layoutColumns() {
   if (!doc) return;
   const gutter = Math.max(48, String(doc.lines.length).length * 8 + 28);
   const names = columns();
-  const result = columnWidths({
+  const dataWidths = columnWidths({
     columns: names.map((column) => ({ natural: layouts.get(column).natural, resized: widths.get(column) })),
     available: scroll.clientWidth - gutter - FILLER_WIDTH,
   });
-  const all = [gutter, ...result.widths, FILLER_WIDTH + result.filler];
-  const total = all.reduce((sum, width) => sum + width, 0);
-  while (columnGroup.children.length > all.length) columnGroup.lastChild.remove();
-  while (columnGroup.children.length < all.length) columnGroup.append(element('col'));
-  all.forEach((width, index) => { columnGroup.children[index].style.width = `${width}px`; });
-  grid.style.width = `${total}px`;
+  const fixed = [gutter, ...dataWidths];
+  const total = fixed.reduce((sum, width) => sum + width, FILLER_WIDTH);
+  while (columnGroup.children.length > fixed.length + 1) columnGroup.lastChild.remove();
+  while (columnGroup.children.length < fixed.length + 1) columnGroup.append(element('col'));
+  fixed.forEach((width, index) => { columnGroup.children[index].style.width = `${width}px`; });
+  // The trailing filler has no width of its own, so a table that fits is exactly as wide as the view.
+  // Setting that width from clientWidth, which is rounded, would leave a fraction of a pixel to scroll.
+  columnGroup.lastChild.style.width = '';
+  const wide = total > scroll.clientWidth;
+  grid.style.minWidth = wide ? `${total}px` : '';
   grid.style.setProperty('--jsonl-gutter', `${gutter}px`);
-  grid.classList.toggle('is-wide', total > scroll.clientWidth);
+  grid.classList.toggle('is-wide', wide);
   // Cells scrolled into view stay clear of the sticky header and the sticky "Add row".
   scroll.style.scrollPaddingBlock = `${head.offsetHeight}px ${grid.tFoot.offsetHeight}px`;
 }

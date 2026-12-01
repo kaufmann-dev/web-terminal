@@ -67,19 +67,15 @@ test('dates are entered day first and stored year first', async () => {
 
 test('column widths follow content, fill spare room, and keep user widths', async () => {
   const { columnWidths, fittedWidth } = await load();
-  assert.deepEqual(columnWidths({ columns: [{ natural: 40 }, { natural: 100 }], available: 1000 }),
-    { widths: [72, 100], filler: 828 });
+  assert.deepEqual(columnWidths({ columns: [{ natural: 40 }, { natural: 100 }], available: 1000 }), [72, 100]);
   // Only columns whose content needs more than the base width grow.
-  assert.deepEqual(columnWidths({ columns: [{ natural: 100 }, { natural: 620 }], available: 1000 }),
-    { widths: [100, 620], filler: 280 });
-  assert.deepEqual(columnWidths({ columns: [{ natural: 520 }, { natural: 420 }], available: 790 }),
-    { widths: [420, 370], filler: 0 });
-  assert.deepEqual(columnWidths({ columns: [{ natural: 5000 }], available: 3000 }), { widths: [960], filler: 2040 });
-  assert.deepEqual(columnWidths({ columns: [{ natural: 900 }, { natural: 900 }], available: 300 }),
-    { widths: [320, 320], filler: 0 });
+  assert.deepEqual(columnWidths({ columns: [{ natural: 100 }, { natural: 620 }], available: 1000 }), [100, 620]);
+  assert.deepEqual(columnWidths({ columns: [{ natural: 520 }, { natural: 420 }], available: 790 }), [420, 370]);
+  assert.deepEqual(columnWidths({ columns: [{ natural: 5000 }], available: 3000 }), [960]);
+  assert.deepEqual(columnWidths({ columns: [{ natural: 900 }, { natural: 900 }], available: 300 }), [320, 320]);
   assert.deepEqual(columnWidths({ columns: [{ natural: 900, resized: 50 }, { natural: 400 }], available: 600 }),
-    { widths: [50, 400], filler: 150 });
-  assert.deepEqual(columnWidths({ columns: [], available: 100 }), { widths: [], filler: 100 });
+    [50, 400]);
+  assert.deepEqual(columnWidths({ columns: [], available: 100 }), []);
   assert.deepEqual([10, 500, 5000].map(fittedWidth), [72, 500, 960]);
 });
 

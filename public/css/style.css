@@ -819,7 +819,7 @@ body.preview-wide {
 .jsonl-more { border-color: var(--border); color: var(--text); }
 
 .jsonl-scroll { min-height: 200px; flex: 1; overflow: auto; overscroll-behavior: contain; }
-.jsonl-grid { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.jsonl-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .jsonl-grid button { padding: 0; background: transparent; color: inherit; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }
 .jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--bg); border: 0 solid var(--line-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
 .jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); border-bottom-color: var(--line); }

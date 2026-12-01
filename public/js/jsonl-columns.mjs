@@ -115,7 +115,7 @@ export function listSource(text) {
 }
 
 // Columns first get the width of their content up to a limit. Spare room goes to the columns whose
-// content needs more, and what is left is the trailing filler.
+// content needs more, and what is left is for the trailing filler.
 export function columnWidths({ columns, available }) {
   const base = columns.map(({ natural, resized }) => resized ?? Math.min(BASE_WIDTH, Math.max(MIN_WIDTH, natural)));
   const wanted = columns.map(({ natural, resized }, index) => (
@@ -123,8 +123,7 @@ export function columnWidths({ columns, available }) {
   const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
   const spare = Math.max(0, available - sum(base));
   const share = Math.min(1, spare / (sum(wanted) || 1));
-  const widths = base.map((width, index) => width + Math.floor(wanted[index] * share));
-  return { widths, filler: Math.max(0, available - sum(widths)) };
+  return base.map((width, index) => width + Math.floor(wanted[index] * share));
 }
 
 export function fittedWidth(natural) {
