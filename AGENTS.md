@@ -17,6 +17,7 @@ npm ci
 - Initialize Homebrew in the container as the terminal user at `$TERMINAL_HOME/.linuxbrew`
   with the checksum-verified installer. Reuse an existing installation across redeployments.
   Keep the Homebrew bin and sbin directories after the image commands on the shell and job PATH.
+  The resolved prefix must fit Homebrew's 26-byte limit on Linux.
 - Keep `allowScripts` limited to version-pinned approvals for `agent-browser` and `node-pty`.
   Their installation scripts provide required native executables. Update each approval with
   its dependency version.
@@ -62,6 +63,18 @@ node --test test/*.test.js
 - Use `npm start` only when a runtime check is necessary. The app exits unless the three `OIDC_*`
   variables, `SESSION_SECRET`, and `PUBLIC_ORIGIN` are set and discovery succeeds.
 - After shell-script changes, run `bash -n` on every file under `scripts/`.
+- For a full local run, install chezmoi and the `node-pty` build dependencies (compiler, make,
+  Python, pkg-config), copy `.env.example` to `.env` with writable absolute terminal paths, register
+  `http://localhost:3000/auth/callback` and `http://localhost:3000/` with a development OIDC client,
+  and set `NODE_ENV=development` when running without HTTPS:
+
+```bash
+set -a; source .env; set +a
+bash scripts/start.sh
+```
+
+- The system toolset, Chromium, and nested Podman come from the image, not from `npm ci`. Run the
+  image with the devices and security options listed in the README.
 
 ## Security and Architecture
 
@@ -75,6 +88,10 @@ node --test test/*.test.js
   the ID token only for `id_token_hint`, and regenerate a bounded local application session.
 - Enforce the 24-hour interactive idle and seven-day absolute local-session deadlines on protected
   HTTP, WebSocket upgrade, and heartbeat paths. Passive traffic must not extend either deadline.
+  Only terminal-page navigation, session creation and deletion, image and photo uploads, accepted
+  upload chunks, JSONL saves, accepted transcription submissions, job changes and manual runs, and
+  accepted terminal input extend the idle deadline. Logout destroys the local session before the
+  provider's logout; expiry destroys only the local session.
 - Keep terminal WebSockets in `ws` no-server mode at `/ws/terminal`. Authenticate upgrades with
   the Express session middleware, require `Origin` to exactly match the normalized
   `PUBLIC_ORIGIN`, validate session IDs, and never create a session during an upgrade. Do not
@@ -98,7 +115,9 @@ node --test test/*.test.js
   `$TERMINAL_HOME/.local/state/web-terminal/jobs` with atomic owner-only writes. Each run is a
   detached `bash -c` process in `TERMINAL_WORKDIR` with the secret-free terminal environment, no
   TTY, and output capped at 1 MiB per run for the last 20 runs. A job never overlaps itself;
-  scheduled runs that would overlap are recorded as skipped. Job stop, timeout, deletion, and
+  scheduled runs that would overlap are recorded as skipped. Schedules are five-field cron
+  expressions or `@hourly` to `@yearly` in an IANA timezone. Runs receive `WEB_TERMINAL_JOB_ID` and
+  `WEB_TERMINAL_JOB_NAME` and finish when every process holding their output has closed it. Job stop, timeout, deletion, and
   application shutdown signal the run's Linux session with SIGTERM, then SIGKILL survivors after
   two seconds. Missed runs are not replayed after downtime, and runs active at shutdown are
   recorded as interrupted. Job APIs require authentication, mutations require CSRF, and only
@@ -110,6 +129,22 @@ node --test test/*.test.js
   Parakeet TDT 0.6B v3 model from `/opt/web-terminal/voice-model` through `sherpa-onnx-node`, decodes
   one request at a time, and is stopped after ten idle minutes, on timeout, and on shutdown. Log
   worker failures without audio or transcript content. No audio leaves the server.
+  Recordings stop at five minutes and are refused over 10 MiB; each login session runs one
+  transcription at a time with a 60-second timeout and no retries. Insert the cleaned text once into
+  the terminal where recording began, without pressing Enter. Hiding the page, logging out,
+  switching sessions, or disconnecting cancels it, and results never replay after a reconnect.
+- Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
+  `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
+  identified by name, size, and modification time, so uploads resume after a reload, logout, or
+  redeployment. Never overwrite an existing file. Partials untouched for 24 hours are pruned by the
+  next upload into that folder. Uploads never insert terminal input.
+- Pasted images and camera photos (PNG, JPEG, WebP, up to 10 MiB) are stored in
+  `$TERMINAL_HOME/.cache/web-terminal/clipboard-images`, pruned after 24 hours, and their absolute
+  path is inserted once without executing anything. The browser re-encodes photos as JPEG at most
+  2048 pixels wide or high, which drops metadata such as GPS location. A photo's path may be
+  inserted up to 30 seconds after the terminal reconnects.
+- Apply OSC 52 clipboard writes and ignore OSC 52 reads. `Ctrl+V` is reserved for browser paste of
+  text or images; `Ctrl+Shift+V` is text only.
 - Keep workspace file access in `workspace-file-store.js`, opening at `TERMINAL_WORKDIR`, with
   access to any path the server user can reach, resolved from `/` through pinned directory
   descriptors with `O_NOFOLLOW`. `/api/files/content/*` serves single
@@ -150,6 +185,15 @@ node --test test/*.test.js
   through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
   so adjacent block-character rows remain continuous. Do not copy package artifacts into the
   repository or add a bundler.
+- At widths of 720px or less, the key toolbar stays usable while the software keyboard is open:
+  `100dvh` layout that does not shrink with the keyboard, 44px rows, and controls that fire exactly
+  once per touch. Only Ctrl and Alt open the keyboard; all other controls leave focus and the
+  keyboard unchanged, and consuming a modifier clears all armed modifiers. One-finger drags scroll
+  the history, or become wheel input in alternate-screen and mouse-tracking programs.
+- The Files dialog opens in the active terminal's working directory, else in `TERMINAL_WORKDIR`. It
+  omits symlinks from lists, and shows hidden entries only while the eye button is on.
+- Dialogs close with Close, Escape, or an outside click, except that an outside click never closes a
+  job being created or edited. Show errors next to the action and no routine success messages.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.
   The terminal view alone gets the icon sprite inserted at startup.
 - Take every color from the theme tokens at the top of `public/css/style.css`, and define each token
@@ -186,15 +230,17 @@ node --test test/*.test.js
 - Railpack v0.43.0 and xdotool v4.20260303.1 are the current checksum-verified artifact releases.
   Their installers must support the documented architectures, reject unknown artifacts, and
   advance when newer compatible stable releases exist. Railpack is bundled for use in other
-  projects. Coolify builds this application with its Dockerfile.
+  projects; `railpack build` needs a BuildKit daemon, which the image does not provide. Coolify builds this application with its Dockerfile.
 - Install the architecture-independent Parakeet TDT 0.6B v3 int8 sherpa-onnx model during the image
   build with `scripts/install-voice-model.sh`, which pins its release asset URL and SHA-256 and
   installs only the encoder, decoder, joiner, and tokens into `/opt/web-terminal/voice-model`. Keep
   `bzip2` in the DNF list to extract it. Advance the model when a newer compatible sherpa-onnx
   export is a measured improvement for short German and English dictation on a four-core CPU.
 - Chromium and the native `/etc/fonts` configuration support `agent-browser`; do not use
-  agent-browser's runtime browser installer. Keep `FONTCONFIG_FILE`, `FONTCONFIG_PATH`, and
-  `AGENT_BROWSER_CONTENT_BOUNDARIES=1` in the terminal environment.
+  agent-browser's runtime browser installer. Keep `FONTCONFIG_FILE=/etc/fonts/fonts.conf`,
+  `FONTCONFIG_PATH=/etc/fonts`, and `AGENT_BROWSER_CONTENT_BOUNDARIES=1` in the terminal
+  environment. Keep `XDG_DATA_DIRS=/usr/local/share:/usr/share` and
+  `LIBGL_DRIVERS_PATH=/usr/lib64/dri` in the image so locally built GUIs find X11 and Vulkan.
 - CentOS Stream 10 has no Xvfb package. Keep `xwfb-run` from `xwayland-run` configured with the Cage
   headless Wayland compositor, and build the current checksum-verified xdotool release. xdotool
   controls X11 clients in that dedicated Xwayland session; it does not control unrelated native
@@ -216,7 +262,7 @@ node --test test/*.test.js
   intentionally removes legacy containers, images, volumes, runtime data, and custom networks
   while preserving registry credentials and unrelated terminal data. It must validate every
   deletion target, retry after an interruption, and never reset state again after writing its
-  completion marker. The Node shutdown path must close WebSockets and terminate all child PTYs
+  completion marker, `~/.local/state/web-terminal/podman6-storage-reset-v1`. The Node shutdown path must close WebSockets and terminate all child PTYs
   and running scheduled jobs.
 - The PTY environment sets `HOME`, XDG directories, PATH, `TERM=xterm-256color`, and
   `COLORTERM=truecolor`; the Express process keeps the container's original HOME while running as
@@ -230,15 +276,17 @@ node --test test/*.test.js
 - Keep nested Podman rootless in single-UID mode, with no subordinate UID/GID ranges and
   `ignore_chown_errors` enabled for fuse-overlayfs storage under `TERMINAL_HOME`. Keep Buildah
   chroot isolation, file events, and inner cgroups disabled. Keep the SQLite database, Netavark
-  network backend, Pasta rootless command, and rootlessport bridge port forwarder explicit. Never
+  network backend, Pasta rootless command, and rootlessport bridge port forwarder explicit; startup
+  expects `podman info` to report `sqlite netavark pasta rootlessport`. Never
   add `--privileged`, `SYS_ADMIN`, or a host Docker/Podman socket. Coolify must pass `/dev/fuse` and
   `/dev/net/tun`, and use unconfined seccomp, AppArmor, and system paths through Custom Docker
   Options.
 - On first startup, initialize and apply `https://github.com/kaufmann-dev/dotfiles.git`. On later
   starts, update it; if the remote update fails, apply the existing local source. Do not continue
   after first-time initialization or local apply failures.
-- Document Coolify UI-only settings and operator environment variables in the managed
-  `## Coolify Deployment` README section, not in image build files.
+- Keep sign-in settings, environment variables, and Coolify settings together in the single
+  `## Coolify Deployment` README section, not in separate sections or image build files. Keep the
+  README short and user-facing; implementation details belong in this file.
 - Build and test the repository Dockerfile with Podman, never Docker. Before starting a local
   project container, follow the repository's instance-enumeration rule. Building this system image
   requires rootful Podman or a rootless host with subordinate IDs because RPM payloads contain
