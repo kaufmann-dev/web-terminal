@@ -7,6 +7,7 @@ import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './js
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
 import { icon } from './icons.mjs';
+import { bindTheme } from './theme.mjs';
 
 const PAGE_ROWS = 500;
 const MAX_COLUMNS = 200;
@@ -999,6 +1000,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 new ResizeObserver(layoutColumns).observe(scroll);
 
+bindTheme();
 widths = new Map(Object.entries(readPreference(widthsKey, {})).filter(([, width]) => Number.isFinite(width)));
 renderToggles();
 load();

@@ -65,6 +65,27 @@ const PREVIEWS = new Map([
   }],
 ]);
 
+const THEMES = ['dark', 'light'];
+const THEME_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
+function themeOf(req) {
+  return req.cookies?.theme === 'light' ? 'light' : 'dark';
+}
+
+// Pages carry their theme in the markup: the Markdown reader runs no script, and no page may flash the
+// other theme first.
+function readThemedView(name, icons = '') {
+  const html = fs.readFileSync(path.join(__dirname, 'views', name), 'utf8')
+    .replace('<!-- icons -->', () => icons);
+  return new Map(THEMES.map((theme) => [theme, html.replace('<html lang="en" data-theme="dark">',
+    `<html lang="en" data-theme="${theme}">`)]));
+}
+
+function sendThemedPage(res, html) {
+  if (!res.get('Cache-Control')) res.set('Cache-Control', 'no-cache');
+  return res.type('html').send(html);
+}
+
 const FILE_UNAVAILABLE = 'This file is unavailable. It may have been moved or deleted.';
 const FILE_CONTENT_ROUTE = '/api/files/content/*path';
 
@@ -77,7 +98,7 @@ function sendPreview(res, filePath, preview, page) {
     'Content-Security-Policy': preview.csp,
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
-  }).type('html').send(renderPreviewPage(filePath, { ...preview.layout, ...page }));
+  }).type('html').send(renderPreviewPage(filePath, { theme: themeOf(res.req), ...preview.layout, ...page }));
 }
 
 const SERVER_ONLY_ENVIRONMENT = [
@@ -523,11 +544,12 @@ function createWebTerminal(options = {}) {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
+  const loginPages = readThemedView('login.html');
   app.get('/', (req, res) => {
     if (req.session && req.session.authenticated) {
       return res.redirect('/terminal');
     }
-    return res.sendFile(path.join(__dirname, 'views', 'login.html'));
+    return sendThemedPage(res, loginPages.get(themeOf(req)));
   });
 
   app.get('/login', async (req, res) => {
@@ -1067,11 +1089,16 @@ function createWebTerminal(options = {}) {
     return res.send(log);
   }));
 
-  const terminalPage = fs.readFileSync(path.join(__dirname, 'views', 'terminal.html'), 'utf8')
-    .replace('<!-- icons -->', () => ICON_SPRITE);
+  const terminalPages = readThemedView('terminal.html', ICON_SPRITE);
   app.get('/terminal', requireAuth, (req, res) => {
     recordHttpActivity(req);
-    res.type('html').send(terminalPage);
+    // Safari keeps cookies written by scripts for only seven days, so the server renews this one.
+    if (THEMES.includes(req.cookies.theme)) {
+      res.cookie('theme', req.cookies.theme, {
+        maxAge: THEME_COOKIE_MAX_AGE_MS, path: '/', sameSite: 'lax', secure: config.nodeEnv === 'production',
+      });
+    }
+    sendThemedPage(res, terminalPages.get(themeOf(req)));
   });
 
   app.post('/logout', requireAuth, doubleCsrfProtection, (req, res) => {
@@ -1103,7 +1130,7 @@ function createWebTerminal(options = {}) {
     if (req.path.startsWith('/api/')) {
       return res.status(404).json({ error: 'Not found.' });
     }
-    return res.status(404).type('html').send(renderErrorPage(404));
+    return sendThemedPage(res.status(404), renderErrorPage(404, themeOf(req)));
   });
 
   app.use((err, req, res, next) => {
@@ -1139,7 +1166,7 @@ function createWebTerminal(options = {}) {
         error: status < 500 && err.expose ? err.message : 'Request failed.',
       });
     }
-    return res.status(status).type('html').send(renderErrorPage(status));
+    return sendThemedPage(res.status(status), renderErrorPage(status, themeOf(req)));
   });
 
   let server;

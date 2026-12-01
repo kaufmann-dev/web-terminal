@@ -546,6 +546,7 @@ test('mobile and sidebar input rows place the camera before the microphone', () 
     assert.equal([...group.matchAll(/data-photo-action/g)].length, 1);
     assert.ok(group.indexOf('data-photo-action') < group.indexOf('data-voice-action'));
     assert.match(group, /<button[^>]*data-photo-action[^>]*aria-label="Insert photo"[^>]*disabled>/);
+    assert.match(group, /<button[^>]*data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>\s*<svg [^>]*><use href="#icon-x">/);
   }
   assert.ok(mobile.indexOf('data-voice-status') < mobile.indexOf('data-voice-cancel'));
   assert.ok(sidebar.indexOf('data-voice-cancel') < sidebar.indexOf('data-voice-status'));

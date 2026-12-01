@@ -43,6 +43,7 @@ node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
 node --check public/js/icons.mjs
+node --check public/js/theme.mjs
 node --check public/js/jsonl-document.mjs
 node --check public/js/jsonl-columns.mjs
 node --check public/js/jsonl-cells.mjs
@@ -120,8 +121,9 @@ node --test test/*.test.js
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
-  scripts are the same-origin `public/js/jsonl-*.mjs` and `icons.mjs` modules; its policy keeps `script-src 'self'`
-  and `style-src 'self'` without inline script or style, and it builds the DOM with text nodes only.
+  scripts are the same-origin `public/js/jsonl-*.mjs`, `icons.mjs`, and `theme.mjs` modules; its
+  policy keeps `script-src 'self'` and `style-src 'self'` without inline script or style, and it builds
+  the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
   display, editors, and filters, never what is stored. `PUT /api/files/content/*` is the only route
@@ -147,6 +149,10 @@ node --test test/*.test.js
   repository or add a bundler.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.
   The terminal view alone gets the icon sprite inserted at startup.
+- Take every color from the theme tokens at the top of `public/css/style.css`, and define each token
+  for both the dark and the light theme. The server reads the `theme` cookie and puts `data-theme` on
+  `<html>` in every page, because the Markdown reader runs no script and no page may use inline
+  script. Dark is the default, and the terminal area stays dark in both themes.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
   than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in

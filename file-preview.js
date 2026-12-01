@@ -11,7 +11,7 @@ const { escapeHtml } = new MarkdownIt().utils;
 // Renders the page around a file preview, with the same header for every type. `content` and
 // `headerContent` are trusted HTML; everything else is escaped.
 function renderPreviewPage(documentPath, {
-  type, bodyClass, mainClass, titleTag = 'strong', headerContent, content, message, source, download,
+  theme, type, bodyClass, mainClass, titleTag = 'strong', headerContent, content, message, source, download,
 }) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
@@ -19,7 +19,7 @@ function renderPreviewPage(documentPath, {
   const downloadLink = download
     ? '<a href="' + escapeHtml(fileContentUrl(documentPath, { download: true })) + '" download>Download</a>' : '';
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="${theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,7 +27,7 @@ function renderPreviewPage(documentPath, {
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="dark preview-page${bodyClass ? ' ' + bodyClass : ''}">
+<body class="preview-page${bodyClass ? ' ' + bodyClass : ''}">
   ${ICON_SPRITE}
   <header class="preview-header">
     <div class="preview-header-inner">

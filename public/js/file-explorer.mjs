@@ -304,6 +304,7 @@ export function bindFileExplorer({
   const get = (id) => document.getElementById(id);
   const dialog = get('upload-dialog');
   const opener = get('upload-open');
+  const progress = get('upload-progress');
   const picker = get('upload-files');
   const pathInput = get('upload-directory');
   const folders = get('upload-folders');
@@ -558,7 +559,9 @@ export function bindFileExplorer({
     cancel.hidden = !queue.running;
     const current = queue.items.find((item) => item.status === 'uploading');
     const percent = current ? Math.min(100, Math.round(current.loaded / Math.max(1, current.file.size) * 100)) : 0;
-    opener.textContent = queue.running ? `Files · ${percent}%` : 'Files';
+    progress.hidden = !queue.running;
+    progress.textContent = `${percent}%`;
+    opener.setAttribute('aria-label', queue.running ? `Files, uploading ${percent}%` : 'Files');
     summary.textContent = selectionSummary(queue.items, destination, queue.running, queue.maxBytes);
     renderFiles();
   }

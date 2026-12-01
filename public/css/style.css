@@ -57,11 +57,6 @@ input {
   font: inherit;
 }
 
-/* Native scrollbars and form controls follow the dark theme. */
-:root {
-  color-scheme: dark;
-}
-
 [hidden] {
   display: none !important;
 }
@@ -78,7 +73,10 @@ input {
   border: 0;
 }
 
-.dark {
+/* Themes. A nested theme applies to its part of the page; the terminal area is always dark. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b0c10;
   --panel: #11151b;
   --panel-raised: #171c24;
@@ -87,11 +85,46 @@ input {
   --muted: #7f8996;
   --accent: #45a29e;
   --accent-bright: #66fcf1;
+  --on-accent: #0b0c10;
   --error: #ff6b6b;
   --file-document: #7aa2f7;
   --file-table: #8ccf7e;
+  --mark: #f0c05a;
+  --on-mark: #0b0c10;
+  --backdrop: rgb(0 0 0 / 64%);
+  --tag: 0.33 0.055;
+  --on-tag: 0.9 0.06;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #f6f7f9;
+  --panel-raised: #eceff3;
+  --border: #d3d9e1;
+  --text: #1b1f26;
+  --muted: #5b6573;
+  --accent: #177a76;
+  --accent-bright: #0b5f5c;
+  --on-accent: #ffffff;
+  --error: #c02b2b;
+  --file-document: #2b5fc7;
+  --file-table: #2f7d32;
+  --mark: #f0c05a;
+  --on-mark: #0b0c10;
+  --backdrop: rgb(27 31 38 / 40%);
+  --tag: 0.93 0.045;
+  --on-tag: 0.38 0.09;
+}
+
+/* Derived colors are computed where they are declared, so each theme declares them again. */
+:root,
+[data-theme] {
   --line: color-mix(in srgb, var(--border) 70%, var(--bg));
   --line-soft: color-mix(in srgb, var(--border) 38%, var(--bg));
+  --tint: color-mix(in srgb, var(--accent) 16%, var(--bg));
+  --row-hover: color-mix(in srgb, var(--panel-raised) 55%, var(--bg));
+  --error-tint: color-mix(in srgb, var(--error) 8%, transparent);
 }
 
 /* Icons are Lucide symbols from the sprite in each page. */
@@ -111,7 +144,7 @@ input {
   pointer-events: none;
 }
 
-body.dark {
+body {
   background: var(--bg);
   color: var(--text);
   font-family: "Inter", sans-serif;
@@ -171,7 +204,7 @@ body.dark {
   height: 44px;
   padding: 0 16px;
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   border: 1px solid var(--accent);
   cursor: pointer;
   font-weight: 600;
@@ -305,7 +338,7 @@ body.dark {
   height: 36px;
   padding: 0;
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   border: 1px solid var(--accent);
   cursor: pointer;
   font-size: 12px;
@@ -398,7 +431,7 @@ body.dark {
 }
 
 .session-delete:hover {
-  background: rgb(255 107 107 / 8%);
+  background: var(--error-tint);
   color: var(--error);
 }
 
@@ -425,6 +458,7 @@ body.dark {
   min-width: 0;
   min-height: 0;
   background: var(--bg);
+  color: var(--text);
 }
 
 .terminal-host {
@@ -497,7 +531,7 @@ body.dark {
 .sidebar-actions {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 12px 4px 8px;
   border-top: 1px solid var(--border);
@@ -517,10 +551,21 @@ body.dark {
 }
 
 .sidebar-action {
+  display: flex;
   width: 100%;
   min-height: 38px;
-  font-size: 13px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 12px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="light"] .theme-icon-light,
+:root:not([data-theme="light"]) .theme-icon-dark {
+  display: none;
 }
 
 .sidebar-action:disabled,
@@ -537,12 +582,12 @@ body.dark {
 
   .app-dialog .btn-dialog-primary:hover:not(:disabled) {
     background: var(--accent-bright);
-    color: var(--bg);
+    color: var(--on-accent);
     border-color: var(--accent-bright);
   }
 
   .app-dialog .btn-dialog-danger:hover:not(:disabled) {
-    background: rgb(255 107 107 / 8%);
+    background: var(--error-tint);
     color: var(--error);
     border-color: var(--error);
   }
@@ -561,11 +606,11 @@ body.dark {
 
   .jsonl-button:hover:not(:disabled),
   .preview-header nav a:hover { background: var(--panel-raised); border-color: transparent; color: var(--accent-bright); }
-  .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background: var(--jsonl-hover); }
+  .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background: var(--row-hover); }
   .jsonl-grid thead th:not(.is-current):hover,
-  .jsonl-filters td:hover { background: var(--jsonl-hover); }
+  .jsonl-filters td:hover { background: var(--row-hover); }
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-row, .jsonl-add-column):hover:not(:disabled) { color: var(--accent-bright); }
-  .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background: var(--jsonl-hover); }
+  .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background: var(--row-hover); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
   th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .icon { visibility: hidden; }
   th:hover:not([aria-sort]) .jsonl-arrow { visibility: visible; }
@@ -595,7 +640,7 @@ body.dark {
 }
 
 .app-dialog[open] { display: flex; flex-direction: column; }
-.app-dialog::backdrop { background: rgb(0 0 0 / 64%); }
+.app-dialog::backdrop { background: var(--backdrop); }
 .app-dialog-header,
 .app-dialog-footer { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 12px 16px; }
 .app-dialog-header { justify-content: space-between; border-bottom: 1px solid var(--border); }
@@ -619,7 +664,7 @@ body.dark {
 .app-dialog input.input-compact { min-height: 32px; padding: 4px 8px; font-size: 13px; }
 .app-dialog-checkbox { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .app-dialog-checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.app-dialog .btn-dialog-primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+.app-dialog .btn-dialog-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 .app-dialog .btn-dialog-primary:disabled { background: var(--panel); color: var(--muted); border-color: var(--border); font-weight: 500; }
 .app-dialog .btn-dialog-danger { color: var(--error); }
 .app-dialog .btn-compact { min-height: 32px; padding: 0 10px; }
@@ -641,7 +686,7 @@ body.dark {
 .tag,
 .status-badge { display: inline-block; flex-shrink: 0; padding: 0 8px; overflow: hidden; background: var(--panel-raised); color: var(--text); font-size: 12px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .tag[data-hue],
-.status-badge:not([data-tone="idle"]) { background: oklch(0.33 0.055 var(--hue)); color: oklch(0.9 0.06 var(--hue)); }
+.status-badge:not([data-tone="idle"]) { background: oklch(var(--tag) var(--hue)); color: oklch(var(--on-tag) var(--hue)); }
 .tag[data-hue="0"],
 .status-badge[data-tone="running"] { --hue: 255; }
 .tag[data-hue="1"] { --hue: 215; }
@@ -747,8 +792,6 @@ body.preview-page {
 /* JSONL table */
 body.preview-wide {
   --jsonl-row: 32px;
-  --jsonl-tint: color-mix(in srgb, var(--accent) 16%, var(--bg));
-  --jsonl-hover: color-mix(in srgb, var(--panel-raised) 55%, var(--bg));
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -803,7 +846,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-filters select { appearance: none; color: var(--muted); text-overflow: ellipsis; cursor: pointer; }
 .jsonl-filters option { color: var(--text); background: var(--panel-raised); }
 .jsonl-filters .icon { position: absolute; top: 10px; left: 11px; width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
-.jsonl-filters .is-active { background: var(--jsonl-tint); color: var(--accent-bright); }
+.jsonl-filters .is-active { background: var(--tint); color: var(--accent-bright); }
 .jsonl-filters .is-active + .icon { color: var(--accent-bright); }
 
 .jsonl-grid .jsonl-row-menu { display: flex; width: 100%; height: calc(var(--jsonl-row) - 1px); align-items: center; justify-content: space-between; padding: 0 10px 0 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -816,15 +859,15 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-probe { position: absolute; top: 0; left: 0; font-variant-numeric: tabular-nums; visibility: hidden; white-space: nowrap; }
 .jsonl-pad::after { content: attr(data-pad); visibility: hidden; }
 .jsonl-dash { color: var(--muted); }
-.jsonl-value mark { background: #f0c05a; color: var(--bg); }
+.jsonl-value mark { background: var(--mark); color: var(--on-mark); }
 .jsonl-value .tag { max-width: 100%; margin-right: 4px; vertical-align: top; }
 .jsonl-value .tag:last-child { margin-right: 0; }
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: inherit; }
 
-.jsonl-grid .is-current { background: var(--jsonl-tint); }
+.jsonl-grid .is-current { background: var(--tint); }
 .jsonl-grid .is-current :is(.jsonl-sort, .jsonl-row-menu) { color: var(--accent-bright); }
-.jsonl-grid td[aria-selected="true"] { background: var(--jsonl-tint); outline: 2px solid var(--accent); outline-offset: -2px; }
+.jsonl-grid td[aria-selected="true"] { background: var(--tint); outline: 2px solid var(--accent); outline-offset: -2px; }
 .jsonl-grid td[aria-selected="true"]:focus-visible { outline-color: var(--accent-bright); }
 .jsonl-grid td.is-editing { z-index: 4; outline: 0; }
 .preview-page :is(.preview-header, .jsonl-grid, .jsonl-footer, .jsonl-menu) :focus-visible { outline-offset: -2px; }
@@ -865,7 +908,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 
 /* Files dialog */
 .upload-dialog .upload-dropzone { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; }
-.upload-dialog .upload-dropzone[data-dragging] { background: rgb(69 162 158 / 10%); color: var(--text); border-color: var(--accent-bright); }
+.upload-dialog .upload-dropzone[data-dragging] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); border-color: var(--accent-bright); }
 .upload-dialog .upload-dropzone:disabled { opacity: 0.6; }
 .upload-dropzone-icon { width: 20px; height: 20px; }
 .upload-dropzone-link { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
@@ -1142,6 +1185,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
     transform: translateX(0);
   }
 
+  .sidebar-action {
+    min-height: 44px;
+  }
+
   .sidebar-backdrop {
     position: absolute;
     inset: 0;
@@ -1149,7 +1196,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
     width: 100%;
     height: 100%;
     padding: 0;
-    background: rgb(0 0 0 / 64%);
+    background: var(--backdrop);
     border: 0;
   }
 

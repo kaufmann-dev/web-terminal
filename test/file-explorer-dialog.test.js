@@ -113,7 +113,7 @@ test('files dialog markup puts the folder listing first and keeps a single path 
   assert.ok(location.indexOf('id="upload-edit-path"') < location.indexOf('id="upload-download-folder"'));
   assert.match(location, /<a id="upload-download-folder" class="icon-button files-download" aria-disabled="true"/);
   assert.match(dialog, /<h2 id="upload-title">Files<\/h2>/);
-  assert.match(view, /<button id="upload-open" class="sidebar-action" type="button" disabled>Files<\/button>/);
+  assert.match(view, /<button id="upload-open" class="sidebar-action" type="button" aria-label="Files" title="Files" disabled>\s*<svg [^>]*><use href="#icon-folder"><\/use><\/svg>\s*<span id="upload-progress" hidden><\/span>\s*<\/button>/);
   assert.match(dialog, /<div id="upload-path-editor" class="upload-path-row" hidden>/);
   assert.match(dialog, /id="upload-directory"[^>]*enterkeyhint="go"/);
   assert.match(dialog, /<button id="upload-submit" class="btn-dialog-primary"/);

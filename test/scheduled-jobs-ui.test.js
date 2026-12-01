@@ -76,7 +76,7 @@ test('the sidebar exposes a jobs dialog beside files', () => {
   const script = fs.readFileSync(path.join(projectRoot, 'public', 'js', 'terminal.js'), 'utf8');
   assert.match(
     view,
-    /<div class="sidebar-actions">\s*<button id="upload-open" class="sidebar-action"[^>]*>Files<\/button>\s*<button id="jobs-open" class="sidebar-action" type="button" disabled>Jobs<\/button>/,
+    /<div class="sidebar-actions">\s*<button id="upload-open"[\s\S]*?<\/button>\s*<button id="jobs-open" class="sidebar-action" type="button" aria-label="Scheduled jobs" title="Scheduled jobs" disabled>/,
   );
   assert.match(view, /<dialog id="jobs-dialog" class="app-dialog jobs-dialog"/);
   assert.match(script, /import\('\/static\/js\/scheduled-jobs\.mjs'\)/);

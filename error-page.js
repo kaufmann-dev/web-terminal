@@ -13,10 +13,10 @@ function errorCopy(status) {
   return status >= 500 ? ERROR_COPY[500] : ['Request could not be completed', 'The request was invalid.'];
 }
 
-function renderErrorPage(status) {
+function renderErrorPage(status, theme) {
   const [title, message] = errorCopy(status);
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="${theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,7 +24,7 @@ function renderErrorPage(status) {
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="dark">
+<body>
   <main class="login-container">
     <div class="login-card">
       <p class="error-status">Error ${status}</p>

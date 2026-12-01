@@ -20,6 +20,7 @@
     { bindScheduledJobs },
     { preparePhoto },
     { icon },
+    { bindTheme },
   ] = await Promise.all([
     import('/vendor/xterm/xterm.mjs'),
     import('/vendor/xterm/addon-fit.mjs'),
@@ -31,6 +32,7 @@
     import('/static/js/scheduled-jobs.mjs'),
     import('/static/js/photo-capture.mjs'),
     import('/static/js/icons.mjs'),
+    import('/static/js/theme.mjs'),
   ]);
   await Promise.all([
     document.fonts.load(`400 ${desktopTerminalFontSize}px "JetBrains Mono"`),
@@ -105,6 +107,14 @@
     isMobile: () => mobileLayoutQuery.matches,
     onAuthExpired: () => { window.location.href = '/'; },
   });
+
+  const themeToggle = document.getElementById('theme-toggle');
+  const toggleTheme = bindTheme((theme) => {
+    const label = `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`;
+    themeToggle.setAttribute('aria-label', label);
+    themeToggle.title = label;
+  });
+  themeToggle.addEventListener('click', toggleTheme);
 
   function applyMobileViewportOffset() {
     mobileViewportSyncFrame = null;

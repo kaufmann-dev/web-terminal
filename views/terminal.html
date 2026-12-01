@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/vendor/xterm/xterm.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="dark terminal-body">
+<body class="terminal-body">
   <!-- icons -->
   <main class="terminal-main">
     <div id="mobile-terminal-controls" class="mobile-terminal-controls" role="group" aria-label="Terminal and session controls">
@@ -25,7 +25,9 @@
           <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
         </button>
         <span class="voice-status" data-voice-status>Checking voice availability…</span>
-        <button class="input-button" type="button" data-voice-cancel disabled>Cancel</button>
+        <button class="input-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
+          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+        </button>
       </div>
       <button id="sidebar-toggle" class="mobile-terminal-key sidebar-toggle" type="button" aria-controls="session-sidebar" aria-expanded="false" aria-label="Show terminal sessions" title="Show terminal sessions">
         <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>
@@ -70,8 +72,17 @@
 
       <div id="session-list" class="session-list" aria-label="Available sessions"></div>
       <div class="sidebar-actions">
-        <button id="upload-open" class="sidebar-action" type="button" disabled>Files</button>
-        <button id="jobs-open" class="sidebar-action" type="button" disabled>Jobs</button>
+        <button id="upload-open" class="sidebar-action" type="button" aria-label="Files" title="Files" disabled>
+          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-folder"></use></svg>
+          <span id="upload-progress" hidden></span>
+        </button>
+        <button id="jobs-open" class="sidebar-action" type="button" aria-label="Scheduled jobs" title="Scheduled jobs" disabled>
+          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-calendar-clock"></use></svg>
+        </button>
+        <button id="theme-toggle" class="sidebar-action" type="button" aria-label="Switch color theme" title="Switch color theme">
+          <svg class="icon input-icon theme-icon-light" aria-hidden="true" focusable="false"><use href="#icon-sun"></use></svg>
+          <svg class="icon input-icon theme-icon-dark" aria-hidden="true" focusable="false"><use href="#icon-moon"></use></svg>
+        </button>
       </div>
       <div class="sidebar-input">
         <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
@@ -82,7 +93,9 @@
             <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
             <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
           </button>
-          <button class="input-button" type="button" data-voice-cancel disabled>Cancel</button>
+          <button class="input-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
+            <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+          </button>
           <span class="voice-status" data-voice-status>Checking voice availability…</span>
         </div>
       </div>
@@ -90,7 +103,7 @@
 
     <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Hide terminal sessions"></button>
 
-    <section class="terminal-workspace" aria-label="Active terminal">
+    <section class="terminal-workspace" data-theme="dark" aria-label="Active terminal">
       <div id="terminal-placeholder" class="terminal-placeholder">
         <p id="terminal-placeholder-message">Loading terminal sessions…</p>
       </div>

@@ -232,7 +232,13 @@ or control unrelated native Wayland windows.
   a full-height terminal beside the sidebar, with no top bar. Desktop and mobile share the sidebar session controls and
   Logout button; mobile opens the sidebar with the menu button and closes it by tapping outside.
   Session actions show errors beside the creation form; routine progress and success messages
-  are omitted. The desktop sidebar ends with the camera and microphone controls.
+  are omitted. The sidebar ends with the icon buttons **Files**, **Scheduled jobs**, and the theme
+  switch; on desktop the camera, microphone, and **Cancel dictation** buttons follow.
+- The sun or moon button in the sidebar switches between the dark theme, which is the default, and the
+  light theme. It applies to the sidebar, mobile controls, dialogs, sign-in and error pages, Markdown
+  documents, and tables; the terminal itself always stays dark, because terminal programs choose their
+  colors for a dark background. The choice is kept per browser in a cookie. Open tables follow when
+  their tab gets focus, and open Markdown documents when they are reloaded.
 - The application and every terminal session run as the fixed non-root UID/GID 1000. Use rootless
   Podman for container builds; `sudo` and host-level container access are intentionally absent.
 - Closing the page, losing the connection, refreshing, or clicking **Logout** detaches the browser.
@@ -261,8 +267,8 @@ or control unrelated native Wayland windows.
   behind the keyboard. If Safari pans the visual viewport during or after keyboard focus, the
   control grid follows that top offset without moving or resizing the terminal. An always-visible
   input row sits above 16 controls in two non-scrolling rows of eight equal-width buttons. The camera,
-  microphone, and Cancel buttons each match one button column, with dictation status spanning the
-  five columns between the microphone and Cancel.
+  microphone, and **Cancel dictation** (×) buttons each match one button column, with dictation
+  status spanning the five columns between the microphone and ×.
   All three rows are 44px high in an edge-to-edge grid with 1px internal dividers and a bottom
   border, without individual button borders or outer padding. The first button in the second
   row opens the session sidebar, where Logout appears while the sidebar is open. The remaining
@@ -293,7 +299,7 @@ or control unrelated native Wayland windows.
   terminal, HTTPS (or a secure localhost context), browser microphone permission, MediaRecorder,
   Web Audio decoding, and the bundled voice model. WebM/Opus, MP4/AAC, MP4, or Ogg/Opus is recorded
   as the browser supports. Controls preserve the software keyboard's visibility and ignore armed modifiers.
-  **Cancel** discards recording or transcription. Hiding/leaving the page, logging out, changing
+  The **×** button discards recording or transcription. Hiding/leaving the page, logging out, changing
   sessions, or disconnecting cancels pending work and releases the microphone; results never
   replay after reconnecting.
 - Recordings automatically stop and submit at five minutes; recordings over 10 MiB are discarded.
@@ -321,7 +327,8 @@ or control unrelated native Wayland windows.
   terminal where the button was pressed. If leaving for the camera app disconnected the terminal,
   the path is inserted after it reconnects, for up to 30 seconds. Nothing is executed; press
   **Enter** yourself.
-- **Files** is in the session sidebar on desktop and mobile. Each time it opens, it starts in
+- **Files** (the folder button) is in the session sidebar on desktop and mobile and shows the upload
+  progress while files transfer. Each time it opens, it starts in
   the active terminal's current working directory. If that folder is unavailable or no session
   is selected, it opens at `TERMINAL_WORKDIR`. Reopening during an upload shows the upload's
   destination. You can browse the whole filesystem with the permissions of the server user.
@@ -404,7 +411,8 @@ or control unrelated native Wayland windows.
   volume. Folder uploads, folder creation, deleting or renaming files, editing files
   other than JSONL tables, and automatic archive extraction are not provided; use the terminal, and
   upload a ZIP file when needed.
-- **Jobs** is next to **Files** in the session sidebar and manages scheduled background commands.
+- **Scheduled jobs** (the calendar button) is next to **Files** in the session sidebar and manages
+  scheduled background commands.
   The list shows each job's schedule in words (for example "Weekdays at 09:00 · Europe/Vienna"),
   when it runs next, when it last ran, and its last result, with a **Run** or **Stop** button.
   Click a job to open its details: the command, schedule and raw cron expression, next run,
