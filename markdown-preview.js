@@ -4,12 +4,12 @@ const path = require('node:path').posix;
 const MarkdownIt = require('markdown-it');
 const GithubSlugger = require('github-slugger').default;
 const { isWorkspaceImage } = require('./workspace-file-store');
-const { fileContentUrl, fileOpenUrl, isMarkdownFile } = require('./public/js/workspace-file-urls.mjs');
+const { escapeHtml } = require('./file-preview');
+const { fileContentUrl, fileOpenUrl, filePreviewType } = require('./public/js/workspace-file-urls.mjs');
 
 const MAX_MARKDOWN_BYTES = 512 * 1024;
 const HEADING_PREFIX = 'md-';
 const markdown = new MarkdownIt({ html: false, linkify: false });
-const { escapeHtml } = markdown.utils;
 
 const MARKDOWN_CSP = [
   'sandbox allow-same-origin allow-downloads',
@@ -48,7 +48,7 @@ function linkTarget(url, documentPath) {
   if (!reference) return null;
   const { filePath, fragment } = reference;
   const hash = fragment === null ? ''
-    : '#' + (fragment && isMarkdownFile(filePath) ? HEADING_PREFIX : '') + encodeURIComponent(fragment);
+    : '#' + (fragment && filePreviewType(filePath) === 'markdown' ? HEADING_PREFIX : '') + encodeURIComponent(fragment);
   return url.startsWith('#') ? hash : fileOpenUrl(filePath) + hash;
 }
 
@@ -125,38 +125,4 @@ async function readMarkdownPreview(file, documentPath) {
   return { content, message: content ? '' : 'This file is empty.', ...actions };
 }
 
-function renderMarkdownPage(documentPath, { content, message, source, download }) {
-  const filename = escapeHtml(path.basename(documentPath));
-  const folder = escapeHtml(path.dirname(documentPath));
-  const sourceLink = source ? '<a href="' + escapeHtml(fileContentUrl(documentPath)) + '">View source</a>' : '';
-  const downloadLink = download
-    ? '<a href="' + escapeHtml(fileContentUrl(documentPath, { download: true })) + '" download>Download</a>' : '';
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${filename} — Terminal</title>
-  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/style.css">
-</head>
-<body class="dark markdown-reader">
-  <header class="markdown-header">
-    <div class="markdown-header-inner">
-      <div class="markdown-file">
-        <strong>${filename}</strong>
-        <span>${folder}</span>
-      </div>
-      ${source || download ? '<nav aria-label="File actions">' + sourceLink + downloadLink + '</nav>' : ''}
-    </div>
-  </header>
-  <main class="markdown-prose" aria-label="${filename}">
-    ${message ? '<p class="markdown-message">' + escapeHtml(message) + '</p>' : ''}
-    ${content || ''}
-  </main>
-</body>
-</html>
-`;
-}
-
-module.exports = { MARKDOWN_CSP, MAX_MARKDOWN_BYTES, readMarkdownPreview, renderMarkdownPage };
+module.exports = { MARKDOWN_CSP, MAX_MARKDOWN_BYTES, readMarkdownPreview };

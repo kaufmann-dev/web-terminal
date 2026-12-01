@@ -9,8 +9,10 @@ const path = require('path');
 const { pipeline } = require('stream');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
-const { MARKDOWN_CSP, readMarkdownPreview, renderMarkdownPage } = require('./markdown-preview');
-const { isMarkdownFile } = require('./public/js/workspace-file-urls.mjs');
+const { renderPreviewPage } = require('./file-preview');
+const { MARKDOWN_CSP, readMarkdownPreview } = require('./markdown-preview');
+const { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-preview');
+const { filePreviewType } = require('./public/js/workspace-file-urls.mjs');
 const { JobError, ScheduledJobManager } = require('./scheduled-job-manager');
 const { renderErrorPage } = require('./error-page');
 const express = require('express');
@@ -47,16 +49,32 @@ function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
 }
 
-function requestsMarkdownPreview(query) {
-  return query.view === 'markdown' && query.download !== '1';
+const PREVIEWS = new Map([
+  ['markdown', {
+    csp: MARKDOWN_CSP, read: readMarkdownPreview, layout: { mainClass: 'markdown-prose' },
+    wrongType: 'Choose a .md or .markdown file to preview.',
+    unavailable: 'The Markdown preview could not be opened.',
+  }],
+  ['jsonl', {
+    csp: JSONL_CSP, read: readJsonlPreview, layout: { bodyClass: 'preview-wide', mainClass: 'jsonl-page' },
+    wrongType: 'Choose a .jsonl file to preview.',
+    unavailable: 'The table could not be opened.',
+  }],
+]);
+
+const FILE_UNAVAILABLE = 'This file is unavailable. It may have been moved or deleted.';
+const FILE_CONTENT_ROUTE = '/api/files/content/*path';
+
+function requestedPreview(query) {
+  return query.download === '1' ? undefined : PREVIEWS.get(query.view);
 }
 
-function sendMarkdownPreview(res, filePath, preview) {
-  return res.status(preview.status ?? 200).set({
-    'Content-Security-Policy': MARKDOWN_CSP,
+function sendPreview(res, filePath, preview, page) {
+  return res.status(page.status ?? 200).set({
+    'Content-Security-Policy': preview.csp,
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
-  }).type('html').send(renderMarkdownPage(filePath, preview));
+  }).type('html').send(renderPreviewPage(filePath, { ...preview.layout, ...page }));
 }
 
 const SERVER_ONLY_ENVIRONMENT = [
@@ -697,33 +715,31 @@ function createWebTerminal(options = {}) {
   });
 
   // The absolute path is part of the URL so browser tabs and viewers show the filename.
-  app.get('/api/files/content/*path', (req, res, next) => {
-    if (requestsMarkdownPreview(req.query)) {
+  app.get(FILE_CONTENT_ROUTE, (req, res, next) => {
+    if (requestedPreview(req.query)) {
       res.set('Cache-Control', 'no-store');
       return requireAuth(req, res, next);
     }
     return requireApiAuth(req, res, next);
   }, async (req, res) => {
     const filePath = `/${req.params.path.join('/')}`;
-    const preview = requestsMarkdownPreview(req.query);
+    const preview = requestedPreview(req.query);
     res.set('Cache-Control', 'no-store');
-    if (preview && !isMarkdownFile(filePath)) {
-      return sendMarkdownPreview(res, filePath, {
-        status: 415, message: 'Choose a .md or .markdown file to preview.',
-      });
+    if (preview && filePreviewType(filePath) !== req.query.view) {
+      return sendPreview(res, filePath, preview, { status: 415, message: preview.wrongType });
     }
     let file;
     try {
       file = await workspaceFileStore.openFile(filePath);
-      if (preview) return sendMarkdownPreview(res, filePath, await readMarkdownPreview(file, filePath));
+      if (preview) return sendPreview(res, filePath, preview, await preview.read(file, filePath));
     } catch (error) {
       const failure = uploadError(error);
       if (preview) {
         const status = failure.status === 400 ? 404 : failure.status;
-        const message = status === 404 ? 'This file is unavailable. It may have been moved or deleted.'
+        const message = status === 404 ? FILE_UNAVAILABLE
           : status === 403 ? 'The server does not have permission to read this file.'
-            : 'The Markdown preview could not be opened.';
-        return sendMarkdownPreview(res, filePath, { status, message });
+            : preview.unavailable;
+        return sendPreview(res, filePath, preview, { status, message });
       }
       return res.status(failure.status).json({ error: failure.message });
     }
@@ -737,6 +753,7 @@ function createWebTerminal(options = {}) {
       'Accept-Ranges': 'bytes',
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${filename}`,
       'X-Content-Type-Options': 'nosniff',
+      'X-File-Version': file.version,
     });
     // Workspace files are untrusted: a sandboxed document has an opaque origin and cannot run
     // script. Chromium's PDF viewer does not load in a sandboxed document, and a PDF has no
@@ -766,6 +783,32 @@ function createWebTerminal(options = {}) {
     }
     return pipeline(file.handle.createReadStream({ start, end }), res, () => {});
   });
+
+  // Saves an edited table over the version it was loaded from.
+  app.put(FILE_CONTENT_ROUTE, requireApiAuth, doubleCsrfProtection,
+    express.raw({ type: 'application/octet-stream', limit: MAX_JSONL_BYTES, inflate: false }),
+    async (req, res) => {
+      const filePath = `/${req.params.path.join('/')}`;
+      res.set('Cache-Control', 'no-store');
+      if (filePreviewType(filePath) !== 'jsonl' || !Buffer.isBuffer(req.body)) {
+        return res.status(415).json({ error: 'Send a .jsonl file as application/octet-stream.' });
+      }
+      if (!recordHttpActivity(req)) {
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
+      try {
+        await saveRequestSession(req);
+        const version = await workspaceFileStore.replaceFile(filePath, { version: req.query.version, data: req.body });
+        return res.json({ version });
+      } catch (error) {
+        const failure = uploadError(error);
+        const status = failure.status === 400 ? 404 : failure.status;
+        const message = status === 404 ? FILE_UNAVAILABLE
+          : status === 403 ? 'The server does not have permission to change this file.'
+            : failure.message;
+        return res.status(status).json({ error: message });
+      }
+    });
 
   // Folders download as streamed ZIP attachments; hidden entries are included only on request.
   app.get('/api/files/archive', requireApiAuth, async (req, res) => {
@@ -1068,6 +1111,9 @@ function createWebTerminal(options = {}) {
         error: err.type === 'entity.too.large'
           ? 'Recording exceeds the 10 MiB limit.' : 'Invalid audio upload.',
       });
+    }
+    if (err.type === 'entity.too.large' && req.route?.path === FILE_CONTENT_ROUTE) {
+      return res.status(413).json({ error: 'This file exceeds the 5 MiB limit.' });
     }
     if (err && err.type === 'entity.too.large' && req.path === '/api/clipboard-images') {
       return res.status(413).json({ error: 'Clipboard image exceeds the 10 MiB limit.' });

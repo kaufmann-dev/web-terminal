@@ -83,6 +83,8 @@ input {
   --accent: #45a29e;
   --accent-bright: #66fcf1;
   --error: #ff6b6b;
+  --file-document: #7aa2f7;
+  --file-table: #8ccf7e;
 }
 
 body.dark {
@@ -539,6 +541,12 @@ body.dark {
     background: transparent;
   }
 
+  .jsonl > :not(dialog) button:hover:not(:disabled) {
+    background: var(--panel-raised);
+    color: var(--accent-bright);
+    border-color: var(--accent);
+  }
+
   .files-file:hover,
   .app-dialog .files-download:hover {
     background: var(--panel-raised);
@@ -614,26 +622,26 @@ body.dark {
 .status-badge[data-tone="error"] { border-color: var(--error); color: var(--error); }
 .code-block { margin: 0; padding: 10px 12px; overflow: auto; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; }
 
-/* Markdown reader */
-body.markdown-reader {
-  --markdown-gutter: clamp(16px, 5vw, 40px);
+/* File preview pages */
+body.preview-page {
+  --preview-gutter: clamp(16px, 5vw, 40px);
   color-scheme: dark;
   font-size: 16px;
   line-height: 1.65;
 }
 
-.markdown-header {
+.preview-header {
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
 
-.markdown-header-inner,
+.preview-header-inner,
 .markdown-prose {
-  width: min(75ch, calc(100% - 2 * var(--markdown-gutter)));
+  width: min(var(--preview-width, 75ch), calc(100% - 2 * var(--preview-gutter)));
   margin-inline: auto;
 }
 
-.markdown-header-inner {
+.preview-header-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -642,18 +650,18 @@ body.markdown-reader {
   padding-block: 12px;
 }
 
-.markdown-file {
+.preview-file {
   display: grid;
   flex: 1 1 10rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.markdown-file strong { font-size: 14px; font-weight: 600; }
-.markdown-file span { color: var(--muted); font: 12px/1.5 "JetBrains Mono", monospace; }
-.markdown-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview-file strong { font-size: 14px; font-weight: 600; }
+.preview-file span { color: var(--muted); font: 12px/1.5 "JetBrains Mono", monospace; }
+.preview-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.markdown-header nav a {
+.preview-header nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -665,13 +673,13 @@ body.markdown-reader {
   text-decoration: none;
 }
 
-.markdown-header nav a:hover {
+.preview-header nav a:hover {
   background: var(--panel-raised);
   border-color: var(--accent);
   color: var(--accent-bright);
 }
 
-.markdown-reader :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+.preview-page :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
 
 .markdown-prose {
   padding-block: clamp(24px, 5vw, 48px) 48px;
@@ -719,7 +727,84 @@ body.markdown-reader {
   text-align: start;
 }
 .markdown-table th { background: var(--panel-raised); font-weight: 600; }
-.markdown-message { color: var(--muted); }
+.preview-message { color: var(--muted); }
+
+/* JSONL table */
+body.preview-wide {
+  --preview-gutter: 16px;
+  --preview-width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.jsonl-page,
+.jsonl { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.jsonl-page > .preview-message { margin: 0; padding: 24px 16px; font-size: 16px; }
+.jsonl-toolbar { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+.jsonl-find { display: flex; min-width: 0; flex: 1 1 320px; align-items: center; gap: 12px; }
+.jsonl-find input { min-width: 0; flex: 0 1 320px; }
+.jsonl-count { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.jsonl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.jsonl-save { display: flex; flex: 0 1 auto; align-items: center; gap: 8px; color: var(--muted); }
+.jsonl-save [data-error="true"] { color: var(--error); }
+
+.jsonl > :not(dialog) button {
+  min-height: 36px;
+  padding: 0 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.jsonl > :not(dialog) button:disabled { color: var(--muted); cursor: default; }
+
+.jsonl-find input,
+.jsonl-filters input,
+.jsonl-scroll textarea {
+  min-height: 36px;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font: inherit;
+}
+
+.jsonl-notice { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 8px 16px; border-top: 1px solid var(--border); color: var(--muted); }
+.jsonl-notice p { margin: 0; }
+.jsonl-notice[role="alert"] { color: var(--error); }
+
+.jsonl-scroll { min-height: 240px; flex: 1; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--border); }
+.jsonl-scroll table { border-collapse: separate; border-spacing: 0; }
+.jsonl-scroll thead { position: sticky; top: 0; z-index: 1; }
+.jsonl-scroll :is(th, td) { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
+.jsonl-scroll thead :is(th, td) { background: var(--panel-raised); vertical-align: middle; }
+.jsonl-scroll th { padding: 8px 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.jsonl-scroll th:has(> button) { padding: 0; }
+.jsonl-scroll th[scope="row"] { font-weight: 400; font-variant-numeric: tabular-nums; text-align: end; }
+.jsonl > .jsonl-scroll th > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; background: transparent; border: 0; font-weight: 600; text-align: start; }
+.jsonl-arrow { color: var(--accent-bright); font-size: 10px; }
+.jsonl-scroll thead td { padding: 4px; }
+.jsonl-filters input { width: 100%; min-width: 7rem; }
+.jsonl-scroll tbody td { min-width: 7rem; max-width: 24rem; padding: 8px 12px; cursor: default; }
+.jsonl-scroll td[data-type="number"] { font-variant-numeric: tabular-nums; text-align: end; }
+.jsonl-scroll td[data-type="json"] { font-family: "JetBrains Mono", monospace; font-size: 12px; }
+.jsonl-scroll td[aria-selected="true"] { background: rgb(69 162 158 / 14%); }
+.jsonl-scroll td[aria-selected="true"]:not(:focus-visible) { outline: 1px solid var(--accent); outline-offset: -1px; }
+.jsonl-scroll td:focus-visible,
+.jsonl-scroll button:focus-visible { outline-offset: -2px; }
+.jsonl-value { display: -webkit-box; min-height: 1.5em; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+.jsonl-scroll td.is-editing { width: 24rem; min-width: 16rem; padding: 0; text-align: start; }
+.jsonl-scroll textarea { display: block; width: 100%; padding: 8px 12px; border-color: var(--accent); resize: vertical; }
+.jsonl-cell-error { margin: 0; padding: 4px 12px 8px; color: var(--error); font-family: "Inter", sans-serif; font-size: 12px; }
+.jsonl-empty { margin: 0; padding: 24px 16px; color: var(--muted); }
+.jsonl > .jsonl-scroll .jsonl-more { margin: 12px 16px; }
 
 /* Files dialog */
 .upload-dialog .upload-dropzone { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; }
@@ -773,6 +858,8 @@ body.markdown-reader {
 .files-action-spacer { flex: 0 0 40px; }
 .app-dialog .files-file { min-width: 0; flex: 1; color: inherit; text-decoration: none; transition: background 120ms ease; }
 .files-file .app-list-icon { color: var(--muted); }
+.files-file[data-preview="markdown"] .app-list-icon { color: var(--file-document); }
+.files-file[data-preview="jsonl"] .app-list-icon { color: var(--file-table); }
 .files-meta { flex-shrink: 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .app-dialog .files-download { flex-basis: 40px; width: 40px; min-height: 40px; align-self: stretch; }
 .app-dialog .files-download:not([href]) { opacity: 0.4; pointer-events: none; }
@@ -932,6 +1019,19 @@ body.markdown-reader {
   .jobs-detail-actions .btn-dialog-danger { margin-left: 0; }
   .jobs-run-time { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jobs-run-detail { display: none; }
+  /* The software keyboard would cover the buttons of a full-height dialog. */
+  .jsonl .app-dialog { height: fit-content; }
+  .jsonl-find { flex-wrap: wrap; }
+  .jsonl-find input { flex: 1 1 100%; }
+  .jsonl-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; }
+  .jsonl-actions button { flex: 0 0 auto; }
+  .jsonl > :not(dialog) button,
+  .jsonl-find input,
+  .jsonl-filters input,
+  .jsonl-scroll textarea { min-height: 44px; }
+  .jsonl-find input,
+  .jsonl-filters input,
+  .jsonl-scroll textarea { font-size: 16px; }
 
   .login-container {
     padding: 16px;

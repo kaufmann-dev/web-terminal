@@ -3,7 +3,7 @@
 const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { PassThrough } = require('node:stream');
 const { finished } = require('node:stream/promises');
 const { ZipFile } = require('yazl');
@@ -87,6 +87,11 @@ function validateFilename(filename) {
     || /[\\/\x00-\x1f\x7f]/.test(filename) || Buffer.byteLength(filename) > 255) {
     throw new UploadError(400, 'Use a filename without slashes or control characters, up to 255 bytes.');
   }
+}
+
+// Identifies the content a caller has read, so that a later save can tell whether it changed.
+function fileVersion(stats) {
+  return `${stats.ino}-${stats.size}-${stats.mtimeMs}`;
 }
 
 function isWorkspaceImage(name) {
@@ -238,11 +243,57 @@ class WorkspaceFileStore {
       if (!stats.isFile()) throw new UploadError(400, 'Choose a regular file.');
       const sample = Buffer.alloc(Math.min(TYPE_SAMPLE_BYTES, stats.size));
       const { bytesRead } = await handle.read(sample, 0, sample.length, 0);
-      return { handle, name, size: stats.size, type: inlineType(name, sample.subarray(0, bytesRead)) };
+      return { handle, name, size: stats.size, version: fileVersion(stats),
+        type: inlineType(name, sample.subarray(0, bytesRead)) };
     } catch (error) {
       await handle?.close();
       throw error;
     } finally {
+      await target.handle.close();
+    }
+  }
+
+  // Replaces a regular file's content unless it no longer has the version the caller read.
+  async replaceFile(value, { version, data }) {
+    if (typeof value !== 'string' || !value || /[\x00-\x1f\x7f]/.test(value)) {
+      throw new UploadError(400, 'Choose a regular file.');
+    }
+    const name = path.basename(value);
+    validateFilename(name);
+    const target = await this.openDirectory(path.dirname(value));
+    const filePath = `${target.anchoredPath}/${name}`;
+    const partial = `${target.anchoredPath}/${PART_PREFIX}${randomUUID()}${PART_SUFFIX}`;
+    let current;
+    let replacement;
+    try {
+      // A rename ignores the file's own mode, so opening it for writing rejects read-only files.
+      current = await fs.open(filePath, constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      const stats = await current.stat();
+      if (!stats.isFile()) throw new UploadError(400, 'Choose a regular file.');
+      if (fileVersion(stats) !== version) {
+        // A retry after a lost response finds its own content already saved.
+        if (stats.size === data.length && (await current.readFile()).equals(data)) return fileVersion(stats);
+        throw new UploadError(412, 'This file changed on disk.');
+      }
+      replacement = await fs.open(partial,
+        constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+      try {
+        await replacement.chmod(stats.mode & 0o777);
+        await replacement.writeFile(data);
+        await replacement.sync();
+        const replaced = fileVersion(await replacement.stat());
+        if (fileVersion(await fs.lstat(filePath)) !== version) {
+          throw new UploadError(412, 'This file changed on disk.');
+        }
+        await fs.rename(partial, filePath);
+        return replaced;
+      } catch (error) {
+        await removeEntry(partial);
+        throw error;
+      }
+    } finally {
+      await replacement?.close();
+      await current?.close();
       await target.handle.close();
     }
   }

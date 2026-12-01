@@ -33,12 +33,16 @@ node --check terminal-session-manager.js
 node --check voice-transcription.js
 node --check transcription-worker.js
 node --check workspace-file-store.js
+node --check file-preview.js
 node --check markdown-preview.js
+node --check jsonl-preview.js
 node --check scheduled-job-manager.js
 node --check error-page.js
 node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
+node --check public/js/jsonl-document.mjs
+node --check public/js/jsonl-table.mjs
 node --check public/js/scheduled-jobs.mjs
 node --check public/js/terminal.js
 node --check public/js/terminal-clipboard.mjs
@@ -109,6 +113,14 @@ node --test test/*.test.js
   On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
+  On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
+  script is the same-origin `public/js/jsonl-table.mjs`; its policy keeps `script-src 'self'` without
+  inline script, and it builds the DOM with text nodes only. Its document model in
+  `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited values and lines are
+  written back exactly. `PUT /api/files/content/*` is the only route that changes workspace content
+  besides uploads: it replaces existing regular `.jsonl` files, requires authentication and CSRF,
+  records interactive activity, refuses a version other than the `X-File-Version` the caller loaded,
+  and publishes by atomic rename with the file's mode preserved.
   Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
   Never serve workspace HTML as `text/html`. File and folder reads require authentication and
   do not record interactive activity.

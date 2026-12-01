@@ -1,4 +1,4 @@
-import { fileContentUrl, fileOpenUrl } from './workspace-file-urls.mjs';
+import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 // A transfer with no upload progress or response for this long is treated as a lost connection.
 const STALL_MS = 30_000;
@@ -299,6 +299,11 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const FOLDER_ICON = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z';
 const PARENT_ICON = 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v5';
 const FILE_ICON = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5';
+// Files that open in a reader have their own icon and color.
+const PREVIEW_ICONS = {
+  markdown: `${FILE_ICON}M9 13h6M9 17h6`,
+  jsonl: `${FILE_ICON}M5 12h14M5 16.5h14M11 12v9`,
+};
 const DOWNLOAD_ICON = 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14';
 const ENTRY_FILTER_THRESHOLD = 8;
 
@@ -451,7 +456,9 @@ export function bindFileExplorer({
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = filePath;
-    link.append(icon(FILE_ICON, 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
+    const preview = filePreviewType(file.name);
+    if (preview) link.dataset.preview = preview;
+    link.append(icon(PREVIEW_ICONS[preview] ?? FILE_ICON, 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
       element('span', `${formatBytes(file.size)} · ${formatModified(file.modified)}`, 'files-meta'));
     const download = element('a', '', 'icon-button icon-button-compact files-download');
     download.href = fileContentUrl(filePath, { download: true });

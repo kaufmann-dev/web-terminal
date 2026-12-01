@@ -13,6 +13,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { WorkspaceFileStore, inlineType, UPLOAD_CHUNK_BYTES, STALE_PART_MS } = require('../workspace-file-store');
 const { MAX_MARKDOWN_BYTES, readMarkdownPreview } = require('../markdown-preview');
+const { MAX_JSONL_BYTES } = require('../jsonl-preview');
 const { createWebTerminal } = require('../app');
 const { authenticate, cookieHeader, createFakeOpenidClient, oidcServiceOptions } = require('./oidc-test-helpers');
 
@@ -746,6 +747,142 @@ test('Markdown preview handles empty, oversized, invalid, and unavailable files'
   await fs.appendFile(growPath, 'x');
   assert.equal((await readMarkdownPreview(growing, growPath)).status, 413);
   assert.equal(growing.handle.fd, -1);
+});
+
+test('JSONL preview serves the table page without file content', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const name = 'Bud&get".JSONL';
+  await fs.writeFile(path.join(directory, name), '{"name":"<b>Hosting</b>"}\n');
+  const previewUrl = contentUrl(base, directory, name) + '?view=jsonl';
+
+  const anonymous = await fetch(previewUrl, { redirect: 'manual' });
+  assert.equal(anonymous.status, 302);
+  assert.equal(anonymous.headers.get('cache-control'), 'no-store');
+
+  const preview = await fetch(previewUrl, { headers });
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get('content-type'), /^text\/html/);
+  assert.equal(preview.headers.get('cache-control'), 'no-store');
+  assert.equal(preview.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(preview.headers.get('x-content-type-options'), 'nosniff');
+  const policy = preview.headers.get('content-security-policy');
+  assert.match(policy, /^sandbox /);
+  assert.match(policy, /default-src 'none'; script-src 'self'; connect-src 'self';/);
+  assert.doesNotMatch(policy, /unsafe|allow-forms|allow-popups|allow-top-navigation/);
+  const html = await preview.text();
+  assert.match(html, /<title>Bud&amp;get&quot;\.JSONL — Terminal<\/title>/);
+  assert.match(html, /data-content-url="\/api\/files\/content\/[^"]+\/Bud%26get%22\.JSONL" data-max-bytes="5242880"/);
+  assert.match(html, /<script type="module" src="\/static\/js\/jsonl-table\.mjs"><\/script>/);
+  assert.match(html, /">View source<\/a>/);
+  assert.match(html, /\?download=1" download>Download<\/a>/);
+  assert.doesNotMatch(html, /Hosting|<form/);
+  // Every element the page script looks up exists in the markup.
+  const script = await (await fetch(`${base}/static/js/jsonl-table.mjs`)).text();
+  for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="jsonl-${id}"`), id);
+
+  const files = [
+    ['empty.jsonl', '', 200, /id="jsonl-grid"/],
+    ['limit.jsonl', Buffer.alloc(MAX_JSONL_BYTES, 0x20), 200, /id="jsonl-grid"/],
+    ['too-large.jsonl', Buffer.alloc(MAX_JSONL_BYTES + 1, 0x20), 413, /5 MiB table limit/],
+    ['binary.jsonl', Buffer.from([0x00, 0x41]), 415, /not valid UTF-8/],
+    ['page.md', '# Title', 415, /Choose a \.jsonl file/],
+    ['missing.jsonl', null, 404, /This file is unavailable/],
+  ];
+  for (const [file, content, status, message] of files) {
+    if (content !== null) await fs.writeFile(path.join(directory, file), content);
+    const response = await fetch(contentUrl(base, directory, file) + '?view=jsonl', { headers });
+    assert.equal(response.status, status, file);
+    assert.match(await response.text(), message, file);
+  }
+  if (process.getuid() !== 0) {
+    await fs.writeFile(path.join(directory, 'unreadable.jsonl'), '{}', { mode: 0o000 });
+    const unreadable = await fetch(contentUrl(base, directory, 'unreadable.jsonl') + '?view=jsonl', { headers });
+    assert.equal(unreadable.status, 403);
+  }
+  for (const view of ['view=other', 'view=jsonl&view=markdown', 'view=jsonl&download=1']) {
+    const raw = await fetch(contentUrl(base, directory, name) + `?${view}`, { headers });
+    assert.doesNotMatch(raw.headers.get('content-type'), /html/, view);
+  }
+});
+
+test('JSONL saves replace only the version that was loaded', async (t) => {
+  const { base, headers, directory, root, advance } = await serviceFixture(t);
+  const file = path.join(directory, 'budget.jsonl');
+  const original = '{"name":"Hosting"}\n';
+  await fs.writeFile(file, original, { mode: 0o640 });
+  await fs.chmod(file, 0o640);
+  const url = contentUrl(base, file);
+  const loadVersion = async () => {
+    const response = await fetch(url, { headers });
+    await response.arrayBuffer();
+    return response.headers.get('x-file-version');
+  };
+  const save = (version, body, { target = url, ...extra } = {}) => fetch(`${target}?${new URLSearchParams({ version })}`,
+    { method: 'PUT', headers: { ...headers, ...extra }, body });
+
+  const version = await loadVersion();
+  assert.equal((await fetch(`${url}?version=${version}`, { method: 'PUT', body: 'x' })).status, 401);
+  assert.equal((await fetch(`${url}?version=${version}`, { method: 'PUT', body: 'x',
+    headers: { Cookie: headers.Cookie, 'Content-Type': 'application/octet-stream' } })).status, 403);
+  assert.equal((await save(version, 'x', { 'Content-Type': 'application/json' })).status, 415);
+  const oversized = await save(version, Buffer.alloc(MAX_JSONL_BYTES + 1, 0x20));
+  assert.equal(oversized.status, 413);
+  assert.match((await oversized.json()).error, /5 MiB limit/);
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+
+  // A save is interactive activity; the reads around it are not.
+  advance(23 * 60 * 60 * 1000);
+  const edited = '{"name":"Hosting","amount":120}\n';
+  const saved = await save(version, edited);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.headers.get('cache-control'), 'no-store');
+  const { version: savedVersion } = await saved.json();
+  assert.equal(savedVersion, await loadVersion());
+  assert.equal(await fs.readFile(file, 'utf8'), edited);
+  assert.equal((await fs.stat(file)).mode & 0o777, 0o640);
+  assert.deepEqual(await partials(directory), []);
+  advance(2 * 60 * 60 * 1000);
+  assert.equal(await loadVersion(), savedVersion);
+
+  // The response was lost and the same content is sent again.
+  const retried = await save(version, edited);
+  assert.equal(retried.status, 200);
+  assert.equal((await retried.json()).version, savedVersion);
+
+  await fs.appendFile(file, '{"name":"Insurance"}\n');
+  const conflict = await save(savedVersion, '{"name":"Lost"}\n');
+  assert.equal(conflict.status, 412);
+  assert.equal((await conflict.json()).error, 'This file changed on disk.');
+  assert.equal(await fs.readFile(file, 'utf8'), `${edited}{"name":"Insurance"}\n`);
+  assert.equal((await save('', '{"name":"Lost"}\n')).status, 412);
+
+  const emptied = await save(await loadVersion(), '');
+  assert.equal(emptied.status, 200);
+  assert.equal((await fs.stat(file)).size, 0);
+
+  await fs.writeFile(path.join(directory, 'notes.md'), '# Notes');
+  assert.equal((await save('x', '# Changed', { target: contentUrl(base, directory, 'notes.md') })).status, 415);
+  const missing = await save('x', 'x', { target: contentUrl(base, directory, 'missing.jsonl') });
+  assert.equal(missing.status, 404);
+  assert.match((await missing.json()).error, /This file is unavailable/);
+  await assert.rejects(fs.stat(path.join(directory, 'missing.jsonl')), { code: 'ENOENT' });
+
+  await fs.writeFile(path.join(root, 'outside.jsonl'), original);
+  await fs.symlink(path.join(root, 'outside.jsonl'), path.join(directory, 'link.jsonl'));
+  assert.equal((await save('x', 'x', { target: contentUrl(base, directory, 'link.jsonl') })).status, 404);
+  assert.equal(await fs.readFile(path.join(root, 'outside.jsonl'), 'utf8'), original);
+
+  if (process.getuid() !== 0) {
+    await fs.writeFile(path.join(directory, 'locked.jsonl'), original, { mode: 0o444 });
+    const locked = contentUrl(base, directory, 'locked.jsonl');
+    const response = await fetch(locked, { headers });
+    await response.arrayBuffer();
+    const denied = await save(response.headers.get('x-file-version'), 'x', { target: locked });
+    assert.equal(denied.status, 403);
+    assert.match((await denied.json()).error, /permission to change this file/);
+    assert.equal(await fs.readFile(path.join(directory, 'locked.jsonl'), 'utf8'), original);
+  }
+  assert.deepEqual(await partials(directory), []);
 });
 
 test('folder archive API streams authenticated ZIP attachments', async (t) => {

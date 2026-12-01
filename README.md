@@ -239,9 +239,9 @@ or control unrelated native Wayland windows.
   Commands, Codex jobs, and other processes keep running in the application-managed PTY.
 - Login sessions expire after 24 hours without accepted interactive activity and always expire
   seven days after the original OIDC login. Terminal-page navigation, session creation/deletion,
-  clipboard-image and photo uploads, accepted file-upload chunks, accepted transcription submissions,
-  scheduled-job changes and manual runs, and accepted terminal input or paste extend the idle
-  deadline. Folder browsing, opening and downloading files and folders, upload progress, job list and log
+  clipboard-image and photo uploads, accepted file-upload chunks, JSONL table saves, accepted
+  transcription submissions, scheduled-job changes and manual runs, and accepted terminal input or
+  paste extend the idle deadline. Folder browsing, opening and downloading files and folders, upload progress, job list and log
   viewing, schedule previews,
   polling, voice availability checks, transcription processing, CSRF
   retrieval, WebSocket reconnect/resize/heartbeat traffic, PTY output, static assets, health checks,
@@ -338,6 +338,22 @@ or control unrelated native Wayland windows.
   including headings, section links, tables, code blocks, and local images. Relative references
   start in the document's folder, and paths starting with `/` start at the filesystem root.
   Embedded HTML appears as text, and remote images appear as their alt text.
+- JSONL files (`.jsonl`, one JSON object per line, up to 5 MiB) open as an editable table. Columns
+  are the objects' keys. Click a header to sort ascending, descending, then in file order again.
+  The search box covers all columns, and the field under each header filters that column: text
+  matches anywhere in the cell, `=` and `!=` compare the whole value, and `>`, `>=`, `<`, and `<=`
+  compare numbers, dates such as `2026-12-01`, and text. `=` alone finds empty cells. Sorting and
+  filtering never change the file. Lines that are not JSON objects stay in the file but are not
+  shown.
+- Select a table cell and click it again, or press Enter, to edit it. Enter saves, Shift+Enter adds a
+  line break, and Escape cancels. Text cells keep text; in other cells, numbers, `true`, `false`, and
+  JSON objects and arrays are recognized, and an emptied cell becomes `null`. **Add row**, **Delete
+  row**, **Add column**, **Rename column**, and **Delete column** act on the selected cell's row or
+  column. Every change is saved at once, and only edited lines are rewritten. **Undo** (Ctrl/Cmd+Z)
+  reverts changes made since the file was loaded. Returning to the tab loads changes made by other
+  programs. If the file changed on disk before a save, the save is refused and **Load current
+  version** shows the new content.
+- Markdown files have a blue document icon and JSONL files a green table icon in the file list.
 - The browser's own viewer displays PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, and ICO images, PDFs,
   MP3, M4A, WAV, Ogg, Opus, and FLAC audio, and MP4, M4V, MOV, and WebM video. Source code, logs,
   JSON, HTML, and other UTF-8 files open as plain text. Files the browser cannot display are
@@ -375,8 +391,9 @@ or control unrelated native Wayland windows.
   hours are deleted when another upload starts in that folder. If a connection fails after the
   server saved a file, check the destination before retrying.
 - Uploaded files remain until manually deleted and survive redeployment only on a mounted persistent
-  volume. Folder uploads, folder creation, deleting, renaming, and automatic
-  archive extraction are not provided; use the terminal, and upload a ZIP file when needed.
+  volume. Folder uploads, folder creation, deleting or renaming files, editing files
+  other than JSONL tables, and automatic archive extraction are not provided; use the terminal, and
+  upload a ZIP file when needed.
 - **Jobs** is next to **Files** in the session sidebar and manages scheduled background commands.
   The list shows each job's schedule in words (for example "Weekdays at 09:00 · Europe/Vienna"),
   when it runs next, when it last ran, and its last result, with a **Run** or **Stop** button.
