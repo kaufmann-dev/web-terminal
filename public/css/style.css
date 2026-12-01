@@ -73,9 +73,8 @@ input {
   border: 0;
 }
 
-/* Themes. A nested theme applies to its part of the page; the terminal area is always dark. */
-:root,
-[data-theme="dark"] {
+/* Themes. The terminal's colors are in public/js/theme.mjs. */
+:root {
   color-scheme: dark;
   --bg: #0b0c10;
   --panel: #11151b;
@@ -97,7 +96,7 @@ input {
   --on-tag: 0.9 0.06;
 }
 
-[data-theme="light"] {
+:root[data-theme="light"] {
   color-scheme: light;
   --bg: #ffffff;
   --panel: #f6f7f9;
@@ -119,9 +118,8 @@ input {
   --on-tag: 0.38 0.09;
 }
 
-/* Derived colors are computed where they are declared, so each theme declares them again. */
-:root,
-[data-theme] {
+/* Derived colors */
+:root {
   --line: color-mix(in srgb, var(--border) 70%, var(--bg));
   --line-soft: color-mix(in srgb, var(--border) 38%, var(--bg));
   --tint: color-mix(in srgb, var(--accent) 16%, var(--bg));
@@ -460,7 +458,6 @@ body {
   min-width: 0;
   min-height: 0;
   background: var(--bg);
-  color: var(--text);
 }
 
 .terminal-host {
@@ -565,7 +562,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-[data-theme="light"] .theme-icon-light,
+:root[data-theme="light"] .theme-icon-light,
 :root:not([data-theme="light"]) .theme-icon-dark {
   display: none;
 }

@@ -153,7 +153,9 @@ node --test test/*.test.js
 - Take every color from the theme tokens at the top of `public/css/style.css`, and define each token
   for both the dark and the light theme. The server reads the `theme` cookie and puts `data-theme` on
   `<html>` in every page, because the Markdown reader runs no script and no page may use inline
-  script. Dark is the default, and the terminal area stays dark in both themes.
+  script. Dark is the default. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
+  keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
+  background, and keep the dark entry free of it.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
   than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in

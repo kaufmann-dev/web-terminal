@@ -18,8 +18,8 @@ function block(selector) {
   return stylesheet.slice(start, stylesheet.indexOf('\n}', start) + 2);
 }
 
-const darkBlock = block(':root,\n[data-theme="dark"]');
-const lightBlock = block('[data-theme="light"]');
+const darkBlock = block(':root');
+const lightBlock = block(':root[data-theme="light"]');
 const tokens = (css) => Object.fromEntries([...css.matchAll(/(--[a-z-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
 
 function contrast(first, second) {
@@ -39,7 +39,7 @@ test('both themes define the same colors and nothing else does', () => {
   const rest = stylesheet.replace(darkBlock, '').replace(lightBlock, '').replace('transparent, #000 32px', '');
   assert.deepEqual(rest.match(/#[0-9a-f]{3,8}\b(?=[;,\s)])|rgba?\([^)]*\)|oklch\(\d[^)]*\)/gi) ?? [], []);
   // Every token in use exists in a theme block or as a derived color.
-  const derived = tokens(block(':root,\n[data-theme]'));
+  const derived = tokens(block('/* Derived colors */\n:root'));
   for (const [, name] of rest.matchAll(/var\((--[a-z-]+)/g)) {
     if (!/^--(?:hue|preview-|jsonl-|mobile-)/.test(name)) assert.ok(dark[name] ?? derived[name], name);
   }
@@ -62,10 +62,25 @@ test('text stays readable in both themes', () => {
   }
 });
 
-test('the terminal area stays dark', () => {
-  const background = tokens(darkBlock)['--bg'];
-  assert.match(read('views', 'terminal.html'), /<section class="terminal-workspace" data-theme="dark"/);
-  assert.match(read('public', 'js', 'terminal.js'), new RegExp(`background: '${background}'`));
+test('the terminal follows the theme and stays readable in light', async () => {
+  const { TERMINAL_THEMES } = await import('../public/js/theme.mjs');
+  assert.deepEqual(TERMINAL_THEMES.dark, {
+    minimumContrastRatio: 1,
+    theme: { background: '#0b0c10', foreground: '#d5d9df', cursor: '#66fcf1', selectionBackground: '#285f5c' },
+  });
+  assert.equal(TERMINAL_THEMES.dark.theme.background, tokens(darkBlock)['--bg']);
+  const { minimumContrastRatio, theme } = TERMINAL_THEMES.light;
+  assert.equal(theme.background, tokens(lightBlock)['--bg']);
+  assert.equal(minimumContrastRatio, 4.5);
+  const { background, cursor, cursorAccent, foreground, selectionBackground, ...ansi } = theme;
+  assert.equal(Object.keys(ansi).length, 16);
+  for (const [name, color] of Object.entries({ foreground, cursor, ...ansi })) {
+    assert.ok(contrast(color, background) >= 4.5, name);
+  }
+  assert.ok(contrast(cursorAccent, cursor) >= 4.5, 'text under the cursor');
+  assert.ok(contrast(foreground, selectionBackground) >= 4.5, 'selected text');
+  assert.doesNotMatch(read('public', 'js', 'terminal.js'), /#[0-9a-f]{6}/i);
+  assert.equal(read('views', 'terminal.html').split('data-theme').length, 2, 'only the page itself has a theme');
 });
 
 test('the cookie is read like the server reads it', async () => {

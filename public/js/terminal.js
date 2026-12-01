@@ -20,7 +20,7 @@
     { bindScheduledJobs },
     { preparePhoto },
     { icon },
-    { bindTheme },
+    { TERMINAL_THEMES, bindTheme, currentTheme },
   ] = await Promise.all([
     import('/vendor/xterm/xterm.mjs'),
     import('/vendor/xterm/addon-fit.mjs'),
@@ -113,6 +113,7 @@
     const label = `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`;
     themeToggle.setAttribute('aria-label', label);
     themeToggle.title = label;
+    activeController?.applyTheme(theme);
   });
   themeToggle.addEventListener('click', toggleTheme);
 
@@ -275,12 +276,7 @@
         fontWeightBold: '600',
         lineHeight: 1,
         scrollback: 10000,
-        theme: {
-          background: '#0b0c10',
-          foreground: '#d5d9df',
-          cursor: '#66fcf1',
-          selectionBackground: '#285f5c',
-        },
+        ...TERMINAL_THEMES[currentTheme()],
       });
       this.fitAddon = new FitAddon();
       this.terminal.loadAddon(this.fitAddon);
@@ -344,6 +340,10 @@
       if (!this.suspended) {
         this.connect();
       }
+    }
+
+    applyTheme(theme) {
+      if (!this.disposed) Object.assign(this.terminal.options, TERMINAL_THEMES[theme]);
     }
 
     focusTerminal = (event) => {

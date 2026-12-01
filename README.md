@@ -237,10 +237,11 @@ or control unrelated native Wayland windows.
   Dialogs close with **Close**, Escape, or a click outside them, except that a click outside does not
   close a job that is being created or edited.
 - The sun or moon button in the sidebar switches between the dark theme, which is the default, and the
-  light theme. It applies to the sidebar, mobile controls, dialogs, sign-in and error pages, Markdown
-  documents, and tables; the terminal itself always stays dark, because terminal programs choose their
-  colors for a dark background. The choice is kept per browser in a cookie. Open tables follow when
-  their tab gets focus, and open Markdown documents when they are reloaded.
+  light theme of the whole app, including the terminal. Text that a program prints in colors made for a
+  dark background is corrected until it is readable. Programs that are already running may keep other
+  colors of their own; start a new session or change the program's theme (`/theme` in Claude Code). The
+  choice is kept per browser in a cookie. Open tables follow when their tab gets focus, and open Markdown
+  documents when they are reloaded.
 - The application and every terminal session run as the fixed non-root UID/GID 1000. Use rootless
   Podman for container builds; `sudo` and host-level container access are intentionally absent.
 - Closing the page, losing the connection, refreshing, or clicking **Logout** detaches the browser.
