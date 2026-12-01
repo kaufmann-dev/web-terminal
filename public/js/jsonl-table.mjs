@@ -148,6 +148,8 @@ function layoutColumns() {
   grid.style.width = `${total}px`;
   grid.style.setProperty('--jsonl-gutter', `${gutter}px`);
   grid.classList.toggle('is-wide', total > scroll.clientWidth);
+  // Cells scrolled into view stay clear of the sticky header and the sticky "Add row".
+  scroll.style.scrollPaddingBlock = `${head.offsetHeight}px ${grid.tFoot.offsetHeight}px`;
 }
 
 function setWidth(column, width) {
@@ -961,6 +963,7 @@ function renderToggles() {
   get('toggle-wrap').setAttribute('aria-pressed', String(wrapText));
   grid.classList.toggle('is-wrapped', wrapText);
   if (head.rows[1]) head.rows[1].hidden = !showFilters;
+  layoutColumns();
 }
 
 search.addEventListener('input', updateView);
