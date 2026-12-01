@@ -94,6 +94,27 @@ test('rows and columns are added, renamed, and deleted', async () => {
   assert.deepEqual(renamed.columns, ['amount', 'b']);
   assert.equal(serializeDocument(doc.deleteColumn(table, 'b')), '{"a":1}\nbroken\n{}');
 
+  // Rows and columns go beside a neighbor, and a row without the neighboring key follows the order.
+  assert.equal(serializeDocument(doc.addRow(table, { before: 0 })), '{"a":null,"b":null}\n{"a":1,"b":"x"}\nbroken\n{"b":"y"}');
+  assert.equal(serializeDocument(doc.addRow(table, { after: 0 })), '{"a":1,"b":"x"}\n{"a":null,"b":null}\nbroken\n{"b":"y"}');
+  assert.equal(serializeDocument(doc.addRow(table, { after: 2 })), '{"a":1,"b":"x"}\nbroken\n{"b":"y"}\n{"a":null,"b":null}\n');
+  assert.equal(serializeDocument(doc.addRow(parseDocument('{"a":1}\r\n{"a":2}\r\n'), { before: 1 })),
+    '{"a":1}\r\n{"a":null}\r\n{"a":2}\r\n');
+  const spaced = parseDocument('{ "a" : 1.50 }\n{"a":2}\n');
+  const duplicated = doc.duplicateRow(spaced, 0);
+  assert.equal(serializeDocument(duplicated), '{ "a" : 1.50 }\n{ "a" : 1.50 }\n{"a":2}\n');
+  assert.equal(new Set(duplicated.lines.map((line) => line.id)).size, 3);
+  const wide = parseDocument('{"a":1,"b":2,"2024":3}\n{"2024":4}\n{"b":5}\n');
+  assert.equal(serializeDocument(doc.addColumn(wide, 'n', { before: 'b' })),
+    '{"a":1,"n":null,"b":2,"2024":3}\n{"n":null,"2024":4}\n{"n":null,"b":5}\n');
+  assert.equal(serializeDocument(doc.addColumn(wide, 'n', { after: 'b' })),
+    '{"a":1,"b":2,"n":null,"2024":3}\n{"n":null,"2024":4}\n{"b":5,"n":null}\n');
+  assert.deepEqual(doc.addColumn(wide, 'n', { after: '2024' }).columns, ['a', 'b', '2024', 'n']);
+
+  assert.equal(serializeDocument(doc.setCellSource(spaced, 0, 'a', 'true')), '{"a":true}\n{"a":2}\n');
+  assert.equal(doc.setCellSource(spaced, 0, 'a', '1.50'), spaced);
+  assert.equal(doc.setCell(spaced, 0, 'a', '1.50'), spaced);
+
   assert.equal(doc.columnNameError(table, ''), 'Enter a column name.');
   assert.equal(doc.columnNameError(table, 'a'), 'A column with this name already exists.');
   assert.equal(doc.columnNameError(table, 'a', 'a'), '');

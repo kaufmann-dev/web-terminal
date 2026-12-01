@@ -773,12 +773,21 @@ test('JSONL preview serves the table page without file content', async (t) => {
   assert.match(html, /<title>Bud&amp;get&quot;\.JSONL — Terminal<\/title>/);
   assert.match(html, /data-content-url="\/api\/files\/content\/[^"]+\/Bud%26get%22\.JSONL" data-max-bytes="5242880"/);
   assert.match(html, /<script type="module" src="\/static\/js\/jsonl-table\.mjs"><\/script>/);
+  assert.match(html, /<h1>Bud&amp;get&quot;\.JSONL<\/h1>/);
+  assert.doesNotMatch(html, / style="/);
   assert.match(html, /">View source<\/a>/);
   assert.match(html, /\?download=1" download>Download<\/a>/);
   assert.doesNotMatch(html, /Hosting|<form/);
   // Every element the page script looks up exists in the markup.
   const script = await (await fetch(`${base}/static/js/jsonl-table.mjs`)).text();
   for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="jsonl-${id}"`), id);
+  // Every module the page loads is served, and none of them parses file content as HTML.
+  const scripts = path.join(__dirname, '..', 'public', 'js');
+  for (const name of (await fs.readdir(scripts)).filter((entry) => /^jsonl-.*\.mjs$/.test(entry))) {
+    const module = await fetch(`${base}/static/js/${name}`);
+    assert.match(module.headers.get('content-type'), /javascript/, name);
+    assert.doesNotMatch(await module.text(), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, name);
+  }
 
   const files = [
     ['empty.jsonl', '', 200, /id="jsonl-grid"/],

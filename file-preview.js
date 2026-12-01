@@ -6,8 +6,11 @@ const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const { escapeHtml } = new MarkdownIt().utils;
 
-// Renders the page around a file preview. `content` is trusted HTML; everything else is escaped.
-function renderPreviewPage(documentPath, { bodyClass, mainClass, content, message, source, download }) {
+// Renders the page around a file preview. `content`, `headerIcon`, and `headerContent` are trusted
+// HTML; everything else is escaped.
+function renderPreviewPage(documentPath, {
+  bodyClass, mainClass, titleTag = 'strong', headerIcon, headerContent, content, message, source, download,
+}) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
   const sourceLink = source ? '<a href="' + escapeHtml(fileContentUrl(documentPath)) + '">View source</a>' : '';
@@ -25,10 +28,12 @@ function renderPreviewPage(documentPath, { bodyClass, mainClass, content, messag
 <body class="dark preview-page${bodyClass ? ' ' + bodyClass : ''}">
   <header class="preview-header">
     <div class="preview-header-inner">
+      ${headerIcon || ''}
       <div class="preview-file">
-        <strong>${filename}</strong>
+        <${titleTag}>${filename}</${titleTag}>
         <span>${folder}</span>
       </div>
+      ${headerContent || ''}
       ${source || download ? '<nav aria-label="File actions">' + sourceLink + downloadLink + '</nav>' : ''}
     </div>
   </header>

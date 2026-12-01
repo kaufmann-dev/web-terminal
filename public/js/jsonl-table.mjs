@@ -1,12 +1,19 @@
 import {
-  addColumn, addRow, columnNameError, deleteColumn, deleteRow, parseDocument, renameColumn,
-  selectRows, serializeDocument, setCell, skippedSummary,
+  addColumn, addRow, columnNameError, deleteColumn, deleteRow, duplicateRow, isBlank, parseDocument,
+  renameColumn, selectRows, serializeDocument, setCell, setCellSource, skippedSummary,
 } from './jsonl-document.mjs';
+import { columnStats, columnWidths, fittedWidth, listSource, valueCounts } from './jsonl-columns.mjs';
+import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
+import { openEditor } from './jsonl-editor.mjs';
+import { createMenu } from './jsonl-menu.mjs';
 
 const PAGE_ROWS = 500;
 const MAX_COLUMNS = 200;
-const MAX_CELL_TEXT = 500;
 const MAX_UNDO = 100;
+const MAX_MEASURED_CELLS = 20_000;
+const MAX_TITLE = 2000;
+const MIN_RESIZED_WIDTH = 48;
+const FILLER_WIDTH = 40;
 const SIGN_IN_AGAIN = 'Your login session has expired. Sign in again in another tab, then retry.';
 
 const get = (id) => document.getElementById(`jsonl-${id}`);
@@ -14,12 +21,14 @@ const root = document.getElementById('jsonl');
 const { contentUrl } = root.dataset;
 const maxBytes = Number(root.dataset.maxBytes);
 const grid = get('grid');
+const [columnGroup] = grid.getElementsByTagName('colgroup');
 const head = grid.tHead;
 const body = grid.tBodies[0];
 const scroll = get('scroll');
 const search = get('search');
 const dialog = get('column-dialog');
 const columnName = get('column-name');
+const menu = createMenu(get('menu'));
 
 // The document is immutable; the view lists the ids of the rows that pass the filters, in sort
 // order. Edits leave the view alone so that a row does not jump while it is being edited.
@@ -32,6 +41,11 @@ let filters = new Map();
 let selected = null;
 let editor = null;
 let undoStack = [];
+let redoStack = [];
+// How each column is shown. It is kept while editing so that a column does not change its look.
+let layouts = new Map();
+let widths = new Map();
+let changeNote = '';
 
 let version = '';
 let revision = 0;
@@ -41,27 +55,46 @@ let conflict = false;
 let csrfToken = '';
 let loadSequence = 0;
 
-const element = (tag, text, className) => {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-};
 const columns = () => doc.columns.slice(0, MAX_COLUMNS);
 const visibleRows = () => view.slice(0, limit);
 const lineOf = (id) => doc.lines[lineIndex.get(id)];
+const cellOf = (id, column) => lineOf(id)?.cells.get(column);
+const columnCells = (column) => doc.rows.map((row) => row.cells.get(column));
 const isDirty = () => revision !== savedRevision;
+const isFiltered = () => Boolean(search.value.trim()) || [...filters.values()].some((query) => query.trim());
+const plural = (count, noun) => `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`;
 
-function setStatus(text, { error = false } = {}) {
-  get('status').textContent = text;
-  get('status').dataset.error = String(error);
-  get('retry').hidden = !error;
+// Preferences are a convenience of this browser; the page works without them.
+function readPreference(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(`jsonl-${key}`)) ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-function setAlert(text = '', action = '') {
+function writePreference(key, value) {
+  try { localStorage.setItem(`jsonl-${key}`, JSON.stringify(value)); } catch { /* Not kept. */ }
+}
+
+const widthsKey = `widths:${contentUrl}`;
+const saveWidths = () => writePreference(widthsKey, Object.fromEntries(widths));
+const phone = matchMedia('(max-width: 720px)').matches;
+// Padding, sort arrow, and menu button around a column name.
+const HEADER_SPACE = phone ? 82 : 68;
+let showFilters = readPreference('filters', !phone);
+let wrapText = readPreference('wrap', false);
+
+function setStatus(text) {
+  get('status').textContent = text;
+}
+
+let alertAction = () => {};
+function setAlert(text = '', label = '', action = () => {}) {
   get('alert-text').textContent = text;
-  get('reload').textContent = action;
+  get('alert-action').textContent = label;
   get('alert').hidden = !text;
+  alertAction = action;
 }
 
 function setDocument(next) {
@@ -69,79 +102,241 @@ function setDocument(next) {
   lineIndex = new Map(doc.lines.map((line, index) => [line.id, index]));
 }
 
+function svgIcon(path) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'jsonl-icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  shape.setAttribute('d', path);
+  svg.append(shape);
+  return svg;
+}
+
+const MORE_ICON = 'M12 5h.01M12 12h.01M12 19h.01';
+const FILTER_ICON = 'M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z';
+const PLUS_ICON = 'M12 5v14M5 12h14';
+const UP_ICON = 'm6 14 6-6 6 6';
+const DOWN_ICON = 'm6 10 6 6 6-6';
+
+function iconButton(path, label, action, className) {
+  const button = element('button', '', className);
+  button.type = 'button';
+  button.setAttribute('aria-label', label);
+  button.append(svgIcon(path));
+  button.addEventListener('click', action);
+  return button;
+}
+
+// Columns
+
+function describe(column) {
+  const measured = Math.max(50, Math.min(PAGE_ROWS, Math.floor(MAX_MEASURED_CELLS / columns().length)));
+  const cells = columnCells(column);
+  const layout = describeColumn(cells);
+  layouts.set(column, { ...layout, natural: naturalWidth(column, cells.slice(0, measured), layout, HEADER_SPACE) });
+}
+
+// Describes new columns and forgets removed ones.
+function syncLayouts() {
+  const names = columns();
+  for (const column of layouts.keys()) if (!names.includes(column)) layouts.delete(column);
+  for (const column of names) if (!layouts.has(column)) describe(column);
+}
+
+function layoutColumns() {
+  if (!doc) return;
+  const gutter = Math.max(48, String(doc.lines.length).length * 8 + 28);
+  const names = columns();
+  const result = columnWidths({
+    columns: names.map((column) => ({ natural: layouts.get(column).natural, resized: widths.get(column) })),
+    available: scroll.clientWidth - gutter - FILLER_WIDTH,
+  });
+  const all = [gutter, ...result.widths, FILLER_WIDTH + result.filler];
+  const total = all.reduce((sum, width) => sum + width, 0);
+  while (columnGroup.children.length > all.length) columnGroup.lastChild.remove();
+  while (columnGroup.children.length < all.length) columnGroup.append(element('col'));
+  all.forEach((width, index) => { columnGroup.children[index].style.width = `${width}px`; });
+  grid.style.width = `${total}px`;
+  grid.style.setProperty('--jsonl-gutter', `${gutter}px`);
+  grid.classList.toggle('is-wide', total > scroll.clientWidth);
+}
+
+function setWidth(column, width) {
+  widths.set(column, Math.round(width));
+  layoutColumns();
+}
+
+function fitColumn(column) {
+  describe(column);
+  setWidth(column, fittedWidth(layouts.get(column).natural));
+  saveWidths();
+}
+
+function resizeHandle(column, header) {
+  const handle = element('span', '', 'jsonl-resize');
+  handle.title = 'Drag to resize, double-click to fit';
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = header.offsetWidth;
+    handle.setPointerCapture(event.pointerId);
+    const move = (moved) => setWidth(column, Math.max(MIN_RESIZED_WIDTH, startWidth + moved.clientX - startX));
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('lostpointercapture', () => {
+      handle.removeEventListener('pointermove', move);
+      saveWidths();
+    }, { once: true });
+  });
+  handle.addEventListener('dblclick', () => fitColumn(column));
+  return handle;
+}
+
 // Rendering
 
 function cellElement(id, column) {
-  const row = body.querySelector(`tr[data-id="${id}"]`);
-  return row?.cells[columns().indexOf(column) + 1] ?? null;
+  const index = columns().indexOf(column);
+  return index === -1 ? null : body.querySelector(`tr[data-id="${id}"]`)?.cells[index + 1] ?? null;
 }
 
 function selectedElement() {
   return selected && cellElement(selected.id, selected.column);
 }
 
-function fillCell(node, cell) {
-  const text = cell?.text ?? '';
-  node.dataset.type = cell?.type ?? 'null';
-  node.classList.remove('is-editing');
-  node.replaceChildren(element('div', text.length > MAX_CELL_TEXT ? `${text.slice(0, MAX_CELL_TEXT)}…` : text, 'jsonl-value'));
+function renderCell(node, id, column) {
+  fillCell(node, cellOf(id, column), layouts.get(column), {
+    label: `${column}, line ${lineIndex.get(id) + 1}`,
+    search: search.value.trim().toLowerCase(),
+    onToggle: () => {
+      select(id, column, { focus: true });
+      toggleSelected();
+    },
+  });
 }
 
 function rowElement(id) {
-  const line = lineOf(id);
+  const line = lineIndex.get(id) + 1;
   const row = element('tr');
   row.dataset.id = id;
-  const number = element('th', String(lineIndex.get(id) + 1));
+  const number = element('th');
   number.scope = 'row';
+  const button = element('button', '', 'jsonl-row-menu');
+  button.type = 'button';
+  button.tabIndex = -1;
+  button.setAttribute('aria-label', `Line ${line}, row actions`);
+  button.setAttribute('aria-haspopup', 'menu');
+  button.append(element('span', String(line)), svgIcon(MORE_ICON));
+  button.addEventListener('click', () => {
+    select(id, selected?.column ?? columns()[0]);
+    openRowMenu(id, button.getBoundingClientRect(), button);
+  });
+  number.append(button);
   row.append(number);
   for (const column of columns()) {
     const node = element('td');
     node.tabIndex = -1;
-    fillCell(node, line.cells.get(column));
+    renderCell(node, id, column);
     row.append(node);
   }
+  row.append(element('td', '', 'jsonl-filler'));
   return row;
+}
+
+function fillFilterOptions(control, column) {
+  const query = filters.get(column) ?? '';
+  const cells = columnCells(column);
+  const counts = valueCounts(cells);
+  const blanks = cells.filter(isBlank).length;
+  const options = [new Option('All', '')];
+  for (const [value, count] of counts) options.push(new Option(`${value} (${count.toLocaleString()})`, `=${value}`));
+  if (blanks || query === '=') options.push(new Option(`Empty (${blanks.toLocaleString()})`, '='));
+  if (query && !options.some((option) => option.value === query)) options.push(new Option(query.replace(/^=/, ''), query));
+  control.replaceChildren(...options);
+  control.value = query;
+}
+
+function filterControl(column) {
+  const { kind } = layouts.get(column);
+  const picks = kind === 'choice' || kind === 'boolean';
+  const control = element(picks ? 'select' : 'input');
+  if (picks) {
+    fillFilterOptions(control, column);
+    control.addEventListener('focus', () => fillFilterOptions(control, column));
+  } else {
+    control.type = 'search';
+    control.autocomplete = 'off';
+    control.autocapitalize = 'none';
+    control.spellcheck = false;
+    control.title = 'Contains text, or use = != > >= < <=';
+    control.value = filters.get(column) ?? '';
+  }
+  control.setAttribute('aria-label', `Filter ${column}`);
+  const mark = () => control.classList.toggle('is-active', Boolean(control.value.trim()));
+  control.addEventListener('input', () => {
+    filters.set(column, control.value);
+    mark();
+    updateView();
+  });
+  mark();
+  return control;
 }
 
 function renderHead() {
   const names = element('tr');
   const queries = element('tr', '', 'jsonl-filters');
-  const number = element('th', 'Line');
-  number.scope = 'col';
-  names.append(number);
+  const corner = element('th');
+  corner.scope = 'col';
+  corner.append(element('span', 'Line', 'sr-only'));
+  names.append(corner);
   queries.append(element('td'));
   for (const column of columns()) {
     const header = element('th');
     header.scope = 'col';
-    const direction = sort?.column === column ? sort.direction : null;
-    if (direction) header.setAttribute('aria-sort', direction);
-    const button = element('button');
+    header.dataset.kind = layouts.get(column).kind;
+    const content = element('div', '', 'jsonl-head');
+    const button = element('button', '', 'jsonl-sort');
     button.type = 'button';
-    button.append(element('span', column));
-    const arrow = element('span', direction === 'ascending' ? '▲' : direction === 'descending' ? '▼' : '', 'jsonl-arrow');
-    arrow.setAttribute('aria-hidden', 'true');
-    button.append(arrow);
+    button.title = column;
+    button.append(element('span', column), element('span', '', 'jsonl-arrow'));
     button.addEventListener('click', () => cycleSort(column));
-    header.append(button);
+    const more = iconButton(MORE_ICON, `${column}, column actions`, () => openColumnMenu(column, more), 'jsonl-column-menu');
+    more.setAttribute('aria-haspopup', 'menu');
+    content.append(button, more);
+    header.append(content, resizeHandle(column, header));
     names.append(header);
-
     const filter = element('td');
-    const input = element('input');
-    input.type = 'text';
-    input.autocomplete = 'off';
-    input.autocapitalize = 'none';
-    input.spellcheck = false;
-    input.placeholder = 'Filter';
-    input.value = filters.get(column) ?? '';
-    input.setAttribute('aria-label', `Filter ${column}`);
-    input.addEventListener('input', () => {
-      filters.set(column, input.value);
-      updateView();
-    });
-    filter.append(input);
+    filter.append(filterControl(column), svgIcon(FILTER_ICON));
     queries.append(filter);
   }
+  const add = element('th', '', 'jsonl-filler');
+  const addButton = iconButton(PLUS_ICON, 'Add column', () => openColumnDialog({ mode: 'add' }), 'jsonl-add-column');
+  addButton.title = 'Add column';
+  add.append(addButton);
+  names.append(add);
+  queries.append(element('td', '', 'jsonl-filler'));
+  queries.hidden = !showFilters;
   head.replaceChildren(names, queries);
+
+  const foot = element('tr');
+  const footCell = element('td');
+  footCell.colSpan = columns().length + 2;
+  const addRowButton = iconButton(PLUS_ICON, 'Add row', () => insertRow(), 'jsonl-add-row');
+  addRowButton.append(element('span', 'Add row'));
+  footCell.append(addRowButton);
+  foot.append(footCell);
+  grid.tFoot.replaceChildren(foot);
+  renderSort();
+}
+
+function renderSort() {
+  columns().forEach((column, index) => {
+    const header = head.rows[0].cells[index + 1];
+    const direction = sort?.column === column ? sort.direction : null;
+    if (direction) header.setAttribute('aria-sort', direction);
+    else header.removeAttribute('aria-sort');
+    header.querySelector('.jsonl-arrow').replaceChildren(svgIcon(direction === 'descending' ? DOWN_ICON : UP_ICON));
+  });
 }
 
 function renderBody() {
@@ -155,51 +350,82 @@ function renderBody() {
 }
 
 function renderSelection() {
-  for (const node of body.querySelectorAll('td[aria-selected="true"]')) {
+  for (const node of grid.querySelectorAll('[aria-selected="true"], .is-current')) {
     node.removeAttribute('aria-selected');
-    node.tabIndex = -1;
+    node.classList.remove('is-current');
   }
   for (const node of body.querySelectorAll('td[tabindex="0"]')) node.tabIndex = -1;
   const node = selectedElement();
-  if (node) node.setAttribute('aria-selected', 'true');
-  const entry = node ?? body.rows[0]?.cells[1];
+  if (node) {
+    node.setAttribute('aria-selected', 'true');
+    node.parentElement.cells[0].classList.add('is-current');
+    head.rows[0].cells[node.cellIndex].classList.add('is-current');
+  }
+  const entry = node ?? body.querySelector('td:not(.jsonl-filler)');
   if (entry) entry.tabIndex = 0;
+  renderStats(node);
   renderActions();
+}
+
+function renderStats(node) {
+  const stats = node && layouts.get(selected.column).kind === 'number'
+    ? columnStats(view.map((id) => cellOf(id, selected.column))) : null;
+  get('stats').replaceChildren(...(stats ? [
+    element('span', selected.column),
+    element('span', `Sum ${stats.sum.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
+    element('span', `Average ${stats.average.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
+    element('span', plural(stats.count, 'value')),
+  ] : []));
 }
 
 function renderActions() {
   const locked = !doc || conflict;
-  const cell = selectedElement();
   get('undo').disabled = locked || !undoStack.length;
-  get('add-row').disabled = locked || !doc.columns.length;
-  get('delete-row').disabled = locked || !cell;
-  get('add-column').disabled = locked;
-  get('rename-column').disabled = locked || !cell;
-  get('delete-column').disabled = locked || !cell;
+  get('redo').disabled = locked || !redoStack.length;
+  for (const button of grid.querySelectorAll('.jsonl-add-row, .jsonl-add-column, .jsonl-check input')) button.disabled = locked;
+}
+
+function renderHidden() {
+  const parts = [];
+  const details = [];
+  if (doc.skipped.length) {
+    parts.push(plural(doc.skipped.length, 'line'));
+    details.push(skippedSummary(doc.skipped));
+  }
+  const extra = doc.columns.length - MAX_COLUMNS;
+  if (extra > 0) {
+    parts.push(plural(extra, 'column'));
+    details.push(`Only the first ${MAX_COLUMNS} columns are shown.`);
+  }
+  get('hidden').hidden = !parts.length;
+  get('hidden').textContent = `${parts.join(' and ')} not shown`;
+  get('hidden-details').textContent = details.join(' ');
 }
 
 function renderState() {
   const total = doc.rows.length;
-  const filtered = Boolean(search.value.trim()) || [...filters.values()].some((query) => query.trim());
-  grid.hidden = !doc.columns.length;
-  get('count').textContent = `${filtered ? `${view.length.toLocaleString()} of ` : ''}${total.toLocaleString()} row${total === 1 ? '' : 's'}`;
-  get('clear').hidden = !filtered && !sort;
-  get('empty').hidden = view.length > 0 && doc.columns.length > 0;
-  get('empty').textContent = !total ? 'This file has no rows.'
-    : doc.columns.length ? 'No rows match the filters.' : 'This file has no columns.';
+  const filtered = isFiltered();
+  const hasColumns = doc.columns.length > 0;
+  grid.hidden = !hasColumns;
+  get('count').textContent = filtered ? `${view.length.toLocaleString()} of ${plural(total, 'row')}` : plural(total, 'row');
+  get('clear').hidden = !filtered;
+  const active = [...filters.values()].filter((query) => query.trim()).length;
+  get('filter-count').textContent = active ? String(active) : '';
+  const action = get('empty-action');
+  get('empty').hidden = hasColumns && (view.length > 0 || total === 0);
+  get('empty-text').textContent = hasColumns ? 'No rows match.' : 'This table is empty.';
+  action.hidden = false;
+  action.textContent = hasColumns ? 'Clear filters' : 'Add column';
   get('more').hidden = view.length <= limit;
-  const notices = [skippedSummary(doc.skipped)];
-  if (doc.columns.length > MAX_COLUMNS) {
-    notices.push(`Showing the first ${MAX_COLUMNS} of ${doc.columns.length.toLocaleString()} columns.`);
-  }
-  get('notice').textContent = notices.filter(Boolean).join(' ');
-  get('notice').hidden = !get('notice').textContent;
+  renderHidden();
   renderSelection();
 }
 
 function renderAll() {
+  syncLayouts();
   renderHead();
   renderBody();
+  layoutColumns();
 }
 
 function computeView() {
@@ -215,13 +441,24 @@ function updateView() {
   renderBody();
 }
 
+function setSort(next) {
+  sort = next;
+  updateView();
+  renderSort();
+}
+
 function cycleSort(column) {
   const direction = sort?.column !== column ? 'ascending' : sort.direction === 'ascending' ? 'descending' : null;
-  sort = direction && { column, direction };
+  setSort(direction && { column, direction });
+}
+
+function clearFilters() {
+  search.value = '';
+  filters.clear();
+  if (!doc) return;
   updateView();
   renderHead();
-  // The header was rebuilt, so the button that was pressed needs its focus back.
-  head.rows[0].cells[columns().indexOf(column) + 1].firstChild.focus({ preventScroll: true });
+  layoutColumns();
 }
 
 // Selection and editing
@@ -247,118 +484,148 @@ function positionOf(node) {
   return { id: Number(node.parentElement.dataset.id), column: columns()[node.cellIndex - 1] };
 }
 
-function startEditing() {
+const MOVES = {
+  down: [1, 0], right: [0, 1], left: [0, -1],
+  ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+  Home: [0, -Infinity], End: [0, Infinity], PageUp: [-20, 0], PageDown: [20, 0],
+};
+
+function startEditing({ typed } = {}) {
   if (conflict || !finishEditing()) return;
   const node = selectedElement();
   if (!node) return;
   const { id, column } = selected;
-  const textarea = element('textarea');
-  textarea.value = lineOf(id).cells.get(column)?.text ?? '';
-  textarea.spellcheck = false;
-  textarea.autocapitalize = 'none';
-  textarea.setAttribute('aria-label', `${column}, line ${lineIndex.get(id) + 1}`);
-  const resize = () => {
-    const lines = textarea.value.split('\n').reduce((sum, line) => sum + Math.ceil((line.length + 1) / 40), 0);
-    textarea.rows = Math.min(12, Math.max(1, lines));
-  };
-  resize();
-  // A textarea normalizes line endings, so the starting value is what it reports.
-  editor = { id, column, node, textarea, initial: textarea.value };
-  textarea.addEventListener('input', resize);
-  textarea.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.isComposing) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeEditor();
-      select(id, column, { focus: true });
-    } else if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
-      event.preventDefault();
-      if (!finishEditing()) return;
-      if (event.key === 'Tab') moveSelection(0, event.shiftKey ? -1 : 1);
-      else select(id, column, { focus: true });
-    }
-  });
-  textarea.addEventListener('blur', () => finishEditing({ focusInvalid: false }));
-  node.classList.add('is-editing');
-  node.replaceChildren(textarea);
-  textarea.focus({ preventScroll: true });
-  textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-  node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
-function closeEditor() {
-  const { id, column, node } = editor;
-  editor = null;
-  fillCell(node, lineOf(id).cells.get(column));
-}
-
-// Returns false while the editor stays open because its value is invalid.
-function finishEditing({ discardInvalid = false, focusInvalid = true } = {}) {
-  if (!editor) return true;
-  const { id, column, node, textarea, initial } = editor;
-  if (textarea.value !== initial) {
-    try {
-      const next = setCell(doc, id, column, textarea.value);
-      editor = null;
-      apply(next);
-      fillCell(node, lineOf(id).cells.get(column));
-      return true;
-    } catch (error) {
-      if (!discardInvalid) {
-        textarea.setAttribute('aria-invalid', 'true');
-        node.querySelector('.jsonl-cell-error')?.remove();
-        const message = element('p', error.message, 'jsonl-cell-error');
-        message.setAttribute('role', 'alert');
-        node.append(message);
-        if (focusInvalid) textarea.focus({ preventScroll: true });
-        return false;
-      }
-    }
+  const { kind } = layouts.get(column);
+  const cell = cellOf(id, column);
+  if (kind === 'boolean' && (isBlank(cell) || cell.type === 'boolean')) {
+    if (typed === undefined) toggleSelected();
+    return;
   }
-  closeEditor();
-  return true;
+  editor = openEditor({
+    node, kind, cell, typed,
+    label: `${column}, line ${lineIndex.get(id) + 1}`,
+    choices: kind === 'choice' ? [...valueCounts(columnCells(column)).keys()] : [],
+    commit: ({ text, source }) => apply(source === undefined
+      ? setCell(doc, id, column, text) : setCellSource(doc, id, column, source)),
+    close: (move) => {
+      editor = null;
+      refreshCell(id, column);
+      // A blur already moved the focus elsewhere.
+      if (move === 'stay') select(id, column, { focus: true });
+      else if (move) {
+        selected = { id, column };
+        moveSelection(...MOVES[move]);
+      }
+    },
+  });
+}
+
+function finishEditing(options) {
+  return editor ? editor.finish(null, options) : true;
+}
+
+// Shows a changed cell. The first value decides how an empty column is shown.
+function refreshCell(id, column) {
+  if (layouts.get(column).kind === 'empty' && !isBlank(cellOf(id, column))) {
+    layouts.delete(column);
+    renderAll();
+    return;
+  }
+  const node = cellElement(id, column);
+  if (node) renderCell(node, id, column);
+  renderStats(selectedElement());
+  renderActions();
+}
+
+function changeSelected(change) {
+  const node = selectedElement();
+  if (conflict || !node || !finishEditing()) return;
+  const { id, column } = selected;
+  const next = change({ id, column, cell: cellOf(id, column), kind: layouts.get(column).kind });
+  if (next === doc) return;
+  apply(next);
+  refreshCell(id, column);
+  selectedElement()?.focus({ preventScroll: true });
+}
+
+function toggleSelected() {
+  changeSelected(({ id, column, cell }) => setCellSource(doc, id, column, cell?.text === 'true' ? 'false' : 'true'));
+}
+
+function clearSelected() {
+  changeSelected(({ id, column, cell, kind }) => (isBlank(cell) ? doc
+    : setCellSource(doc, id, column, kind === 'list' && cell.type === 'json' ? '[]' : 'null')));
+}
+
+function pasteSelected(text) {
+  try {
+    changeSelected(({ id, column, cell, kind }) => (kind === 'list' && !/^\s*[[{]/.test(text)
+      && (isBlank(cell) || cell.type === 'json')
+      ? setCellSource(doc, id, column, listSource(text)) : setCell(doc, id, column, text)));
+  } catch (error) {
+    setStatus(`Not pasted. ${error.message}`);
+  }
 }
 
 // Changes
 
-function apply(next) {
+function apply(next, note = '') {
   undoStack.push(doc);
   if (undoStack.length > MAX_UNDO) undoStack.shift();
+  redoStack = [];
+  changeNote = note;
   setDocument(next);
   revision += 1;
   renderActions();
   save();
 }
 
-function undo() {
-  if (conflict || !finishEditing() || !undoStack.length) return;
-  setDocument(undoStack.pop());
+function restore(from, to) {
+  if (conflict || !finishEditing() || !from.length) return;
+  to.push(doc);
+  setDocument(from.pop());
+  changeNote = '';
   revision += 1;
   computeView();
   renderAll();
   save();
 }
 
-function insertRow() {
-  if (!finishEditing()) return;
-  apply(addRow(doc));
-  const { id } = doc.lines.at(-1);
-  // The new row follows the rows on screen even if the filters would hide it.
-  const position = Math.min(view.length, limit);
-  view.splice(position, 0, id);
-  limit = Math.max(limit, position + 1);
-  body.append(rowElement(id));
-  renderState();
+const undo = () => restore(undoStack, redoStack);
+const redo = () => restore(redoStack, undoStack);
+
+// Without a neighbor the new row goes to the end of the file and follows the rows on screen, even if
+// the filters would hide it.
+function insertRow({ before, after } = {}) {
+  if (conflict || !finishEditing()) return;
+  const id = doc.nextId;
+  apply(addRow(doc, { before, after }));
+  placeRow(id, before ?? after, before !== undefined);
   select(id, columns()[0], { focus: true });
   startEditing();
 }
 
-function removeRow() {
-  if (!finishEditing() || !selectedElement()) return;
-  const { id, column } = selected;
+function copyRow(id) {
+  if (conflict || !finishEditing()) return;
+  const copy = doc.nextId;
+  apply(duplicateRow(doc, id));
+  placeRow(copy, id, false);
+  select(copy, selected?.column ?? columns()[0], { focus: true });
+}
+
+function placeRow(id, neighbor, before) {
+  const index = view.indexOf(neighbor);
+  const position = index === -1 ? Math.min(view.length, limit) : index + (before ? 0 : 1);
+  view.splice(position, 0, id);
+  limit = Math.max(limit, position + 1);
+  renderBody();
+}
+
+function removeRow(id) {
+  if (conflict || !finishEditing()) return;
+  const column = selected?.column ?? columns()[0];
   const position = view.indexOf(id);
-  apply(deleteRow(doc, id));
+  apply(deleteRow(doc, id), 'Row deleted');
   view.splice(position, 1);
   const next = view[Math.min(position, view.length - 1)];
   selected = next === undefined || !doc.columns.includes(column) ? null : { id: next, column };
@@ -366,38 +633,43 @@ function removeRow() {
   selectedElement()?.focus({ preventScroll: true });
 }
 
-function removeColumn() {
-  if (!finishEditing() || !selectedElement()) return;
-  const { id, column } = selected;
+function removeColumn(column) {
+  if (conflict || !finishEditing()) return;
   const position = columns().indexOf(column);
-  apply(deleteColumn(doc, column));
+  apply(deleteColumn(doc, column), 'Column deleted');
   const filtered = filters.delete(column);
   const sorted = sort?.column === column;
   if (sorted) sort = null;
   const remaining = columns();
-  selected = remaining.length ? { id, column: remaining[Math.min(position, remaining.length - 1)] } : null;
+  if (selected) {
+    selected = remaining.length
+      ? { id: selected.id, column: remaining[Math.min(position, remaining.length - 1)] } : null;
+  }
   if (filtered || sorted) computeView();
   renderAll();
   selectedElement()?.focus({ preventScroll: true });
 }
 
-function openColumnDialog(current = null) {
-  if (!finishEditing()) return;
-  dialog.dataset.current = current ?? '';
-  dialog.dataset.mode = current === null ? 'add' : 'rename';
-  get('column-title').textContent = current === null ? 'Add column' : 'Rename column';
-  get('column-save').textContent = current === null ? 'Add column' : 'Rename column';
+// The dialog names a new column, or renames one.
+let columnTask = null;
+
+function openColumnDialog(task) {
+  if (conflict || !finishEditing()) return;
+  columnTask = task;
+  const title = task.mode === 'rename' ? 'Rename column' : 'Add column';
+  get('column-title').textContent = title;
+  get('column-save').textContent = title;
   get('column-error').hidden = true;
-  columnName.value = current ?? '';
+  columnName.value = task.column ?? '';
   dialog.showModal();
   columnName.focus();
   columnName.select();
 }
 
 function saveColumn() {
-  const current = dialog.dataset.mode === 'rename' ? dialog.dataset.current : null;
+  const { mode, column, before, after } = columnTask;
   const name = columnName.value.trim();
-  const error = columnNameError(doc, name, current);
+  const error = columnNameError(doc, name, column);
   get('column-error').textContent = error;
   get('column-error').hidden = !error;
   if (error) {
@@ -405,22 +677,84 @@ function saveColumn() {
     return;
   }
   dialog.close();
-  if (name === current) return;
-  if (current === null) {
+  if (name === column) return;
+  if (mode === 'add') {
     const firstRow = !doc.rows.length;
-    apply(addColumn(doc, name));
+    apply(addColumn(doc, name, { before, after }));
     if (firstRow) computeView();
     if (view.length) selected = { id: selectedElement() ? selected.id : view[0], column: name };
   } else {
-    apply(renameColumn(doc, current, name));
-    filters = new Map([...filters].map(([column, query]) => [column === current ? name : column, query]));
-    if (sort?.column === current) sort = { ...sort, column: name };
-    selected = { ...selected, column: name };
+    apply(renameColumn(doc, column, name));
+    const renamed = (key) => (key === column ? name : key);
+    filters = new Map([...filters].map(([key, query]) => [renamed(key), query]));
+    layouts = new Map([...layouts].map(([key, layout]) => [renamed(key), layout]));
+    widths = new Map([...widths].map(([key, width]) => [renamed(key), width]));
+    saveWidths();
+    if (sort?.column === column) sort = { ...sort, column: name };
+    if (selected?.column === column) selected = { ...selected, column: name };
   }
   renderAll();
   const node = selectedElement();
   node?.focus({ preventScroll: true });
   node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Menus
+
+function openColumnMenu(column, trigger) {
+  if (conflict || !finishEditing()) return;
+  const sorted = sort?.column === column;
+  menu.open({
+    label: `${column}, column actions`, trigger, anchor: trigger.getBoundingClientRect(),
+    items: [
+      { label: 'Sort ascending', action: () => setSort({ column, direction: 'ascending' }) },
+      { label: 'Sort descending', action: () => setSort({ column, direction: 'descending' }) },
+      ...(sorted ? [{ label: 'Clear sort', action: () => setSort(null) }] : []),
+      null,
+      { label: 'Rename…', action: () => openColumnDialog({ mode: 'rename', column }) },
+      { label: 'Insert left…', action: () => openColumnDialog({ mode: 'add', before: column }) },
+      { label: 'Insert right…', action: () => openColumnDialog({ mode: 'add', after: column }) },
+      { label: 'Fit to content', action: () => fitColumn(column) },
+      null,
+      { label: 'Delete column', danger: true, action: () => removeColumn(column) },
+    ],
+  });
+}
+
+const rowItems = (id) => [
+  { label: 'Insert above', action: () => insertRow({ before: id }) },
+  { label: 'Insert below', action: () => insertRow({ after: id }) },
+  { label: 'Duplicate row', action: () => copyRow(id) },
+  null,
+  { label: 'Delete row', danger: true, action: () => removeRow(id) },
+];
+
+function openRowMenu(id, anchor, trigger) {
+  if (conflict || !finishEditing()) return;
+  menu.open({ label: `Line ${lineIndex.get(id) + 1}, row actions`, trigger, anchor, items: rowItems(id) });
+}
+
+function openCellMenu(id, column, anchor) {
+  if (conflict || !finishEditing()) return;
+  menu.open({
+    label: `${column}, line ${lineIndex.get(id) + 1}`, anchor,
+    items: [
+      { label: 'Edit', action: () => startEditing() },
+      { label: 'Copy', action: () => copyText(cellOf(id, column)?.text ?? '') },
+      { label: 'Clear', action: clearSelected },
+      null,
+      ...rowItems(id),
+    ],
+  });
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus('Copied');
+  } catch {
+    setStatus('Not copied. Press Ctrl+C instead.');
+  }
 }
 
 // Saving and loading
@@ -456,7 +790,8 @@ async function save() {
       await sendDocument();
       savedRevision = sending;
     }
-    setStatus('Saved');
+    setStatus(changeNote ? `${changeNote}. Saved` : 'Saved');
+    setAlert();
   } catch (error) {
     // A new login needs a new token.
     csrfToken = '';
@@ -464,10 +799,13 @@ async function save() {
       conflict = true;
       finishEditing({ discardInvalid: true });
       setStatus('');
-      setAlert('This file changed on disk. Your last change was not saved.', 'Load current version');
+      setAlert('This file changed on disk. Your last change was not saved.', 'Load current version',
+        // Only a conflict may discard changes that are not saved.
+        () => load({ force: true }));
       renderActions();
     } else {
-      setStatus(error instanceof TypeError ? 'Not saved. Connection lost.' : `Not saved. ${error.message}`, { error: true });
+      setStatus('Not saved');
+      setAlert(error instanceof TypeError ? 'Not saved. Connection lost.' : `Not saved. ${error.message}`, 'Retry', save);
     }
   } finally {
     saving = false;
@@ -481,7 +819,7 @@ async function load({ force = false } = {}) {
   const superseded = () => sequence !== loadSequence
     || (!force && (editor || saving || dialog.open || revision !== startRevision));
   try {
-    const response = await fetch(contentUrl, { cache: 'no-store' });
+    const [response] = await Promise.all([fetch(contentUrl, { cache: 'no-store' }), doc ? null : loadFonts()]);
     if (!response.ok) {
       throw response.status === 401 ? new Error(SIGN_IN_AGAIN)
         : new Error(response.status === 403 ? 'The server does not have permission to read this file.'
@@ -513,6 +851,8 @@ async function load({ force = false } = {}) {
     savedRevision = revision;
     conflict = false;
     undoStack = [];
+    redoStack = [];
+    layouts.clear();
     for (const column of filters.keys()) if (!doc.columns.includes(column)) filters.delete(column);
     if (sort && !doc.columns.includes(sort.column)) sort = null;
     setAlert();
@@ -521,20 +861,23 @@ async function load({ force = false } = {}) {
     const filterFocus = head.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
     renderAll();
     if (filterFocus) {
-      [...head.querySelectorAll('input')].find((input) => input.getAttribute('aria-label') === filterFocus)
+      [...head.querySelectorAll('input, select')].find((control) => control.getAttribute('aria-label') === filterFocus)
         ?.focus({ preventScroll: true });
     }
   } catch (error) {
     if (sequence !== loadSequence) return;
-    setAlert(error instanceof TypeError ? 'The file could not be loaded. Check your connection.' : error.message, 'Retry');
-    if (!doc) get('empty').textContent = '';
+    setAlert(error instanceof TypeError ? 'The file could not be loaded. Check your connection.' : error.message,
+      'Retry', () => load({ force: conflict }));
+    if (!doc) get('empty-text').textContent = '';
   }
 }
 
 // Events
 
+const dataCell = (target) => target.closest('td:not(.jsonl-filler)');
+
 body.addEventListener('focusin', (event) => {
-  const node = event.target.closest('td');
+  const node = dataCell(event.target);
   if (!node || event.target !== node) return;
   const { id, column } = positionOf(node);
   if (selected?.id !== id || selected.column !== column) select(id, column);
@@ -543,50 +886,109 @@ body.addEventListener('focusin', (event) => {
 // Focusing a cell selects it, so a click needs to know whether the cell was selected before.
 let pressedSelected = false;
 body.addEventListener('pointerdown', (event) => {
-  const node = event.target.closest('td');
+  const node = dataCell(event.target);
   pressedSelected = Boolean(node) && node === selectedElement() && node.contains(document.activeElement);
 });
 body.addEventListener('click', (event) => {
-  const node = event.target.closest('td');
-  if (!node || node.classList.contains('is-editing')) return;
+  const node = dataCell(event.target);
+  if (!node || node.classList.contains('is-editing') || event.target.closest('.jsonl-check')) return;
   const { id, column } = positionOf(node);
-  if (pressedSelected && getSelection().isCollapsed) startEditing();
+  const toggles = layouts.get(column).kind === 'boolean' && cellOf(id, column)?.type === 'boolean';
+  if (pressedSelected && !toggles && getSelection().isCollapsed) startEditing();
   else select(id, column, { focus: true });
 });
+body.addEventListener('contextmenu', (event) => {
+  const node = dataCell(event.target);
+  if (!node || node.classList.contains('is-editing') || conflict) return;
+  event.preventDefault();
+  const { id, column } = positionOf(node);
+  select(id, column, { focus: true });
+  openCellMenu(id, column, { left: event.clientX, top: event.clientY, bottom: event.clientY });
+});
+body.addEventListener('pointerover', (event) => {
+  const node = dataCell(event.target);
+  const value = node?.querySelector('.jsonl-value');
+  if (!value) return;
+  const clipped = value.scrollWidth > value.clientWidth || value.scrollHeight > value.clientHeight + 1;
+  const text = clipped && cellOf(positionOf(node).id, positionOf(node).column)?.text;
+  if (text) node.title = text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE)}…` : text;
+  else node.removeAttribute('title');
+});
 
-const MOVES = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 body.addEventListener('keydown', (event) => {
-  if (!selectedElement() || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (MOVES[event.key]) moveSelection(...MOVES[event.key]);
-  else if (event.key === 'Home') moveSelection(0, -Infinity);
-  else if (event.key === 'End') moveSelection(0, Infinity);
-  else if (event.key === 'Enter' || event.key === 'F2') startEditing();
+  if (event.target !== selectedElement() || event.isComposing) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const { kind } = layouts.get(selected.column);
+  if (event.key === 'Tab') return;
+  if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+    openCellMenu(selected.id, selected.column, event.target.getBoundingClientRect());
+  } else if (MOVES[event.key]) moveSelection(...MOVES[event.key]);
+  else if (event.key === 'Enter' || event.key === 'F2' || (event.key === ' ' && kind === 'boolean')) startEditing();
+  else if (event.key === 'Delete' || event.key === 'Backspace') clearSelected();
+  else if ([...event.key].length === 1 && event.key !== ' ') startEditing({ typed: event.key });
   else return;
   event.preventDefault();
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey
-    || dialog.open || event.target.matches('input, textarea')) return;
+  if (!(event.ctrlKey || event.metaKey) || dialog.open || event.target.matches('input, textarea, select')) return;
+  const key = event.key.toLowerCase();
+  if (key === 'z' && !event.shiftKey) undo();
+  else if ((key === 'z' && event.shiftKey) || key === 'y') redo();
+  else return;
   event.preventDefault();
-  if (undoStack.length) undo();
 });
+
+// Clipboard shortcuts act on the selected cell unless text on the page is selected.
+const ownsClipboard = () => {
+  const node = selectedElement();
+  return node && document.activeElement === node && getSelection().isCollapsed;
+};
+for (const type of ['beforecopy', 'beforecut', 'beforepaste']) {
+  document.addEventListener(type, (event) => { if (ownsClipboard()) event.preventDefault(); });
+}
+for (const type of ['copy', 'cut']) {
+  document.addEventListener(type, (event) => {
+    if (!ownsClipboard()) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', cellOf(selected.id, selected.column)?.text ?? '');
+    if (type === 'cut') clearSelected();
+  });
+}
+document.addEventListener('paste', (event) => {
+  if (!ownsClipboard()) return;
+  event.preventDefault();
+  pasteSelected(event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\n$/, ''));
+});
+
+function renderToggles() {
+  get('toggle-filters').setAttribute('aria-pressed', String(showFilters));
+  get('toggle-wrap').setAttribute('aria-pressed', String(wrapText));
+  grid.classList.toggle('is-wrapped', wrapText);
+  if (head.rows[1]) head.rows[1].hidden = !showFilters;
+}
 
 search.addEventListener('input', updateView);
 get('clear').addEventListener('click', () => {
-  search.value = '';
-  filters.clear();
-  sort = null;
-  renderHead();
-  updateView();
+  clearFilters();
   search.focus({ preventScroll: true });
 });
+get('empty-action').addEventListener('click', () => {
+  if (!doc.columns.length) openColumnDialog({ mode: 'add' });
+  else clearFilters();
+});
 get('undo').addEventListener('click', undo);
-get('add-row').addEventListener('click', insertRow);
-get('delete-row').addEventListener('click', removeRow);
-get('add-column').addEventListener('click', () => openColumnDialog());
-get('rename-column').addEventListener('click', () => openColumnDialog(selected.column));
-get('delete-column').addEventListener('click', removeColumn);
+get('redo').addEventListener('click', redo);
+get('toggle-filters').addEventListener('click', () => {
+  showFilters = !showFilters;
+  writePreference('filters', showFilters);
+  renderToggles();
+});
+get('toggle-wrap').addEventListener('click', () => {
+  wrapText = !wrapText;
+  writePreference('wrap', wrapText);
+  renderToggles();
+});
 get('column-cancel').addEventListener('click', () => dialog.close());
 get('column-save').addEventListener('click', saveColumn);
 columnName.addEventListener('keydown', (event) => {
@@ -600,9 +1002,7 @@ get('more').addEventListener('click', () => {
   body.append(...view.slice(start, limit).map(rowElement));
   renderState();
 });
-get('retry').addEventListener('click', save);
-// Only a conflict may discard changes that are not saved.
-get('reload').addEventListener('click', () => load({ force: conflict }));
+get('alert-action').addEventListener('click', () => alertAction());
 
 window.addEventListener('focus', () => load());
 document.addEventListener('visibilitychange', () => {
@@ -611,7 +1011,10 @@ document.addEventListener('visibilitychange', () => {
   else load();
 });
 window.addEventListener('beforeunload', (event) => {
-  if (isDirty() || (editor && editor.textarea.value !== editor.initial)) event.preventDefault();
+  if (isDirty() || editor?.isChanged()) event.preventDefault();
 });
+new ResizeObserver(layoutColumns).observe(scroll);
 
+widths = new Map(Object.entries(readPreference(widthsKey, {})).filter(([, width]) => Number.isFinite(width)));
+renderToggles();
 load();

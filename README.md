@@ -339,20 +339,30 @@ or control unrelated native Wayland windows.
   start in the document's folder, and paths starting with `/` start at the filesystem root.
   Embedded HTML appears as text, and remote images appear as their alt text.
 - JSONL files (`.jsonl`, one JSON object per line, up to 5 MiB) open as an editable table. Columns
-  are the objects' keys. Click a header to sort ascending, descending, then in file order again.
-  The search box covers all columns, and the field under each header filters that column: text
-  matches anywhere in the cell, `=` and `!=` compare the whole value, and `>`, `>=`, `<`, and `<=`
-  compare numbers, dates such as `2026-12-01`, and text. `=` alone finds empty cells. Sorting and
-  filtering never change the file. Lines that are not JSON objects stay in the file but are not
-  shown.
-- Select a table cell and click it again, or press Enter, to edit it. Enter saves, Shift+Enter adds a
-  line break, and Escape cancels. Text cells keep text; in other cells, numbers, `true`, `false`, and
-  JSON objects and arrays are recognized, and an emptied cell becomes `null`. **Add row**, **Delete
-  row**, **Add column**, **Rename column**, and **Delete column** act on the selected cell's row or
-  column. Every change is saved at once, and only edited lines are rewritten. **Undo** (Ctrl/Cmd+Z)
-  reverts changes made since the file was loaded. Returning to the tab loads changes made by other
-  programs. If the file changed on disk before a save, the save is refused and **Load current
-  version** shows the new content.
+  are the objects' keys, and each is shown by what it holds: numbers with aligned decimals, dates,
+  checkboxes for `true` and `false`, tags for lists of text, and colored tags for short text that
+  repeats, such as a status. This never changes what is stored. Click a header to sort ascending,
+  descending, then in file order again; its **⋮** menu also renames, inserts, fits, and deletes
+  columns. Drag a header's edge to resize a column, or double-click it to fit the content. **Wrap
+  text** shows long text on several lines. Column widths and display choices are kept in the browser.
+- The search box covers all columns, and the row under the headers filters single columns: tags and
+  checkboxes offer their values, and other fields match text anywhere in the cell or compare with
+  `=`, `!=`, `>`, `>=`, `<`, and `<=`, which also work for dates such as `2026-12-01`. `=` alone finds
+  empty cells. The **Filters** button shows or hides that row. Sorting and filtering never change the
+  file. The bar at the bottom shows the number of rows and, for a selected number cell, the sum and
+  average of its column over the rows shown. Lines that are not JSON objects stay in the file but are
+  not shown.
+- Select a table cell and click it again, press Enter, or start typing to edit it. Enter saves and
+  moves down, Tab moves right, Shift+Enter adds a line break, Escape cancels, and Delete clears the
+  cell. Repeating text offers its existing values, dates a date picker, and lists comma-separated
+  text. Text cells keep text; in other cells, numbers, `true`, `false`, and JSON objects and arrays
+  are recognized, and an emptied cell becomes `null`. Copy, cut, and paste work on the selected cell.
+  **Add row** is below the last row, and **+** after the last header adds a column. A row number or a
+  right-click (Shift+F10) opens a menu to insert, duplicate, or delete rows.
+- Every table change is saved at once, and only edited lines are rewritten. **Undo** (Ctrl/Cmd+Z) and
+  **Redo** (Ctrl/Cmd+Shift+Z) cover changes made since the file was loaded. Returning to the tab loads
+  changes made by other programs. If the file changed on disk before a save, the save is refused and
+  **Load current version** shows the new content.
 - Markdown files have a blue document icon and JSONL files a green table icon in the file list.
 - The browser's own viewer displays PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, and ICO images, PDFs,
   MP3, M4A, WAV, Ogg, Opus, and FLAC audio, and MP4, M4V, MOV, and WebM video. Source code, logs,

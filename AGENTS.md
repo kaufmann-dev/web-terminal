@@ -42,6 +42,10 @@ node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
 node --check public/js/jsonl-document.mjs
+node --check public/js/jsonl-columns.mjs
+node --check public/js/jsonl-cells.mjs
+node --check public/js/jsonl-menu.mjs
+node --check public/js/jsonl-editor.mjs
 node --check public/js/jsonl-table.mjs
 node --check public/js/scheduled-jobs.mjs
 node --check public/js/terminal.js
@@ -114,10 +118,11 @@ node --test test/*.test.js
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
-  script is the same-origin `public/js/jsonl-table.mjs`; its policy keeps `script-src 'self'` without
-  inline script, and it builds the DOM with text nodes only. Its document model in
-  `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited values and lines are
-  written back exactly. `PUT /api/files/content/*` is the only route that changes workspace content
+  scripts are the same-origin `public/js/jsonl-*.mjs` modules; its policy keeps `script-src 'self'`
+  and `style-src 'self'` without inline script or style, and it builds the DOM with text nodes only.
+  Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
+  values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
+  display, editors, and filters, never what is stored. `PUT /api/files/content/*` is the only route that changes workspace content
   besides uploads: it replaces existing regular `.jsonl` files, requires authentication and CSRF,
   records interactive activity, refuses a version other than the `X-File-Version` the caller loaded,
   and publishes by atomic rename with the file's mode preserved.

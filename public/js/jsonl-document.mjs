@@ -99,10 +99,11 @@ function changeRows(doc, change) {
   return createDocument(lines, doc.trailingNewline, doc.nextId);
 }
 
-function appendRow(doc, columns) {
+function insertRow(doc, columns, position = doc.lines.length) {
   const cells = new Map(columns.map((column) => [column, NULL_CELL]));
-  const line = makeLine(doc.nextId, cells, lineEnd(doc.lines.at(-1)));
-  return createDocument([...doc.lines, line], true, doc.nextId + 1);
+  const line = makeLine(doc.nextId, cells, lineEnd(doc.lines[position - 1] ?? doc.lines[position]));
+  return createDocument(doc.lines.toSpliced(position, 0, line),
+    doc.trailingNewline || position === doc.lines.length, doc.nextId + 1);
 }
 
 export function columnIsText(doc, column) {
@@ -134,17 +135,30 @@ export function cellSource(text, { previous, textColumn = false } = {}) {
   return container ?? JSON.stringify(text);
 }
 
-export function setCell(doc, id, column, text) {
-  return changeRows(doc, (cells, line) => {
-    const previous = cells.get(column);
-    if (line.id !== id || text === (previous?.text ?? '')) return cells;
-    const source = cellSource(text, { previous, textColumn: columnIsText(doc, column) });
-    return new Map(cells).set(column, makeCell(source));
-  });
+export function setCellSource(doc, id, column, source) {
+  if (doc.lines.find((line) => line.id === id).cells.get(column)?.source === source) return doc;
+  return changeRows(doc, (cells, line) => (line.id === id ? new Map(cells).set(column, makeCell(source)) : cells));
 }
 
-export function addRow(doc) {
-  return appendRow(doc, doc.columns);
+export function setCell(doc, id, column, text) {
+  const previous = doc.lines.find((line) => line.id === id).cells.get(column);
+  if (text === (previous?.text ?? '')) return doc;
+  return setCellSource(doc, id, column, cellSource(text, { previous, textColumn: columnIsText(doc, column) }));
+}
+
+const lineAt = (doc, id) => doc.lines.findIndex((line) => line.id === id);
+
+// Adds an empty row before or after another one, or at the end.
+export function addRow(doc, { before, after } = {}) {
+  const position = before !== undefined ? lineAt(doc, before)
+    : after !== undefined ? lineAt(doc, after) + 1 : doc.lines.length;
+  return insertRow(doc, doc.columns, position);
+}
+
+export function duplicateRow(doc, id) {
+  const position = lineAt(doc, id);
+  const copy = { ...doc.lines[position], id: doc.nextId };
+  return createDocument(doc.lines.toSpliced(position + 1, 0, copy), doc.trailingNewline, doc.nextId + 1);
 }
 
 export function deleteRow(doc, id) {
@@ -156,9 +170,18 @@ export function columnNameError(doc, name, current = null) {
   return name !== current && doc.columns.includes(name) ? 'A column with this name already exists.' : '';
 }
 
-export function addColumn(doc, name) {
-  if (!doc.rows.length) return appendRow(doc, [name]);
-  return changeRows(doc, (cells) => new Map(cells).set(name, NULL_CELL));
+// Adds a column before or after another one, or at the end. A row without the neighboring key gets
+// the new one where the column order puts it.
+export function addColumn(doc, name, { before, after } = {}) {
+  if (!doc.rows.length) return insertRow(doc, [name]);
+  const rank = new Map(doc.columns.map((column, index) => [column, index]));
+  const position = before !== undefined ? rank.get(before)
+    : after !== undefined ? rank.get(after) + 1 : doc.columns.length;
+  return changeRows(doc, (cells) => {
+    const entries = [...cells];
+    const index = entries.findIndex(([key]) => rank.get(key) >= position);
+    return new Map(entries.toSpliced(index === -1 ? entries.length : index, 0, [name, NULL_CELL]));
+  });
 }
 
 export function renameColumn(doc, from, to) {
