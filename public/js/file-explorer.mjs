@@ -1,4 +1,4 @@
-import { FILE_ICON, PREVIEW_ICONS } from './file-icons.mjs';
+import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 // A transfer with no upload progress or response for this long is treated as a lost connection.
@@ -296,10 +296,6 @@ export function selectionSummary(items, destination, running = false, maxBytes =
   return destination ? `${files} → ${destination}` : files;
 }
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-const FOLDER_ICON = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z';
-const PARENT_ICON = 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v5';
-const DOWNLOAD_ICON = 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14';
 const ENTRY_FILTER_THRESHOLD = 8;
 
 export function bindFileExplorer({
@@ -353,17 +349,6 @@ export function bindFileExplorer({
     node.addEventListener('click', action);
     return node;
   };
-  const icon = (path, className) => {
-    const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    if (className) svg.setAttribute('class', className);
-    const shape = document.createElementNS(SVG_NAMESPACE, 'path');
-    shape.setAttribute('d', path);
-    svg.append(shape);
-    return svg;
-  };
 
   function renderLocation() {
     locationBar.hidden = editingPath;
@@ -410,20 +395,18 @@ export function bindFileExplorer({
     link.removeAttribute('aria-disabled');
   }
 
-  function folderRow(label, target, iconPath, { ariaLabel, download = true } = {}) {
+  function folderRow(label, target, iconName, { ariaLabel, download = true } = {}) {
     const entry = element('div', '', 'files-entry');
     const row = button('', () => browse(target, { focusFolders: true }), 'app-list-row upload-folder');
     const name = element('span', label, 'upload-folder-name');
-    const chevron = element('span', '›', 'app-list-chevron');
-    chevron.setAttribute('aria-hidden', 'true');
-    row.append(icon(iconPath, 'app-list-icon'), name, chevron);
+    row.append(icon(iconName, 'app-list-icon'), name, icon('chevron-right', 'app-list-chevron'));
     row.title = target;
     if (ariaLabel) row.setAttribute('aria-label', ariaLabel);
     entry.append(row);
     if (download) {
       const link = element('a', '', 'icon-button icon-button-compact files-download');
       setArchiveLink(link, target);
-      link.append(icon(DOWNLOAD_ICON));
+      link.append(icon('download'));
       entry.append(link);
     } else {
       // Keeps this row's chevron in line with the folder rows that have a download button.
@@ -453,14 +436,14 @@ export function bindFileExplorer({
     link.title = filePath;
     const preview = filePreviewType(file.name);
     if (preview) link.dataset.preview = preview;
-    link.append(icon(PREVIEW_ICONS[preview] ?? FILE_ICON, 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
+    link.append(icon(PREVIEW_ICONS[preview] ?? 'file', 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
       element('span', `${formatBytes(file.size)} · ${formatModified(file.modified)}`, 'files-meta'));
     const download = element('a', '', 'icon-button icon-button-compact files-download');
     download.href = fileContentUrl(filePath, { download: true });
     download.download = file.name;
     download.title = 'Download';
     download.setAttribute('aria-label', `Download ${file.name}`);
-    download.append(icon(DOWNLOAD_ICON));
+    download.append(icon('download'));
     entry.append(link, download);
     return entry;
   }
@@ -490,12 +473,12 @@ export function bindFileExplorer({
     }
     if (!destination) return;
     const parent = parentDirectory(destination);
-    if (parent) folders.append(folderRow('..', parent, PARENT_ICON, { ariaLabel: 'Parent folder', download: false }));
+    if (parent) folders.append(folderRow('..', parent, 'corner-left-up', { ariaLabel: 'Parent folder', download: false }));
     const query = filter.hidden ? '' : filter.value;
     const visibleFolders = filterEntries(listedFolders, query);
     const visibleFiles = filterEntries(listedFiles, query);
     for (const name of visibleFolders) {
-      folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, FOLDER_ICON));
+      folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, 'folder'));
     }
     for (const file of visibleFiles) folders.append(fileRow(file));
     if (!listedFolders.length && !listedFiles.length) {
@@ -541,12 +524,13 @@ export function bindFileExplorer({
           main.append(retry);
         }
         const action = item.status === 'saved' ? 'Dismiss' : 'Remove';
-        const remove = button('×', () => {
+        const remove = button('', () => {
           queue.remove(item);
           (fileList.querySelector('input, button') || choose).focus({ preventScroll: true });
         }, 'icon-button icon-button-compact upload-file-remove');
         remove.setAttribute('aria-label', `${action} ${item.name}`);
         remove.title = action;
+        remove.append(icon('x'));
         main.append(remove);
       }
       row.append(main);

@@ -94,7 +94,7 @@ function appendText(node, text, search) {
 }
 
 function chip(text, search, hue) {
-  const node = element('span', '', 'jsonl-chip');
+  const node = element('span', '', 'tag');
   if (hue !== undefined) node.dataset.hue = hue;
   appendText(node, text, search);
   return node;

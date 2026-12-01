@@ -33,6 +33,7 @@ node --check terminal-session-manager.js
 node --check voice-transcription.js
 node --check transcription-worker.js
 node --check workspace-file-store.js
+node --check icons.js
 node --check file-preview.js
 node --check markdown-preview.js
 node --check jsonl-preview.js
@@ -41,7 +42,7 @@ node --check error-page.js
 node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
-node --check public/js/file-icons.mjs
+node --check public/js/icons.mjs
 node --check public/js/jsonl-document.mjs
 node --check public/js/jsonl-columns.mjs
 node --check public/js/jsonl-cells.mjs
@@ -119,7 +120,7 @@ node --test test/*.test.js
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
-  scripts are the same-origin `public/js/jsonl-*.mjs` modules; its policy keeps `script-src 'self'`
+  scripts are the same-origin `public/js/jsonl-*.mjs` and `icons.mjs` modules; its policy keeps `script-src 'self'`
   and `style-src 'self'` without inline script or style, and it builds the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
@@ -145,6 +146,12 @@ node --test test/*.test.js
   so adjacent block-character rows remain continuous. Do not copy package artifacts into the
   repository or add a bundler.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.
+  The terminal view alone gets the icon sprite inserted at startup.
+- Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
+  than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
+  inline; add an icon there before referencing it through `iconMarkup`, `icon` in
+  `public/js/icons.mjs`, or `<use href="#icon-name">`. Do not hand-draw paths or use font glyphs as
+  icons. Use `.tag` and `.status-badge` for labels so that tags and statuses look alike.
 
 ## Deployment Configuration
 

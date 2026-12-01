@@ -2,7 +2,8 @@
 
 const path = require('node:path').posix;
 const MarkdownIt = require('markdown-it');
-const { PREVIEW_ICONS } = require('./public/js/file-icons.mjs');
+const { ICON_SPRITE, iconMarkup } = require('./icons');
+const { PREVIEW_ICONS } = require('./public/js/icons.mjs');
 const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const { escapeHtml } = new MarkdownIt().utils;
@@ -27,9 +28,10 @@ function renderPreviewPage(documentPath, {
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="dark preview-page${bodyClass ? ' ' + bodyClass : ''}">
+  ${ICON_SPRITE}
   <header class="preview-header">
     <div class="preview-header-inner">
-      <svg class="preview-file-icon" data-preview="${type}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PREVIEW_ICONS[type]}"/></svg>
+      <span class="preview-file-icon" data-preview="${type}">${iconMarkup(PREVIEW_ICONS[type])}</span>
       <div class="preview-file">
         <${titleTag}>${filename}</${titleTag}>
         <span>${folder}</span>

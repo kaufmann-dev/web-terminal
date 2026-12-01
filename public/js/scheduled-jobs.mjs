@@ -1,3 +1,5 @@
+import { icon } from './icons.mjs';
+
 export const SCHEDULE_PRESETS = Object.freeze([
   { label: 'Every 15 minutes', schedule: '*/15 * * * *' },
   { label: 'Every hour', schedule: '0 * * * *' },
@@ -382,9 +384,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
         element('span', scheduleText(job), 'jobs-row-meta'),
         element('span', timing.join(' · '), 'jobs-row-meta'),
       );
-      const chevron = element('span', '›', 'app-list-chevron');
-      chevron.setAttribute('aria-hidden', 'true');
-      row.append(body, chevron);
+      row.append(body, icon('chevron-right', 'app-list-chevron'));
       row.title = job.nextRunAt && job.enabled ? `Next run: ${formatDateTime(job.nextRunAt)}` : '';
       const quick = job.running
         ? button('Stop', () => perform(async () => { await stopJob(job); await refresh(); }), 'btn-compact jobs-quick', `Stop ${job.name}`)
@@ -448,8 +448,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
       }, 'app-list-row jobs-run');
       toggle.disabled = false;
       toggle.setAttribute('aria-expanded', String(expanded));
-      const chevron = element('span', '›', 'app-list-chevron jobs-run-chevron');
-      chevron.setAttribute('aria-hidden', 'true');
+      const chevron = icon('chevron-right', 'app-list-chevron jobs-run-chevron');
       const time = element('span', formatDateTime(run.startedAt), 'jobs-run-time');
       time.title = formatRelativeTime(run.startedAt);
       const detail = [

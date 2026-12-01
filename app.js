@@ -4,12 +4,14 @@ require('dotenv').config({ quiet: true });
 
 const { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError,
   cleanTranscript, createTranscriptionService } = require('./voice-transcription');
+const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { pipeline } = require('stream');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
 const { renderPreviewPage } = require('./file-preview');
+const { ICON_SPRITE } = require('./icons');
 const { MARKDOWN_CSP, readMarkdownPreview } = require('./markdown-preview');
 const { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-preview');
 const { filePreviewType } = require('./public/js/workspace-file-urls.mjs');
@@ -1065,9 +1067,11 @@ function createWebTerminal(options = {}) {
     return res.send(log);
   }));
 
+  const terminalPage = fs.readFileSync(path.join(__dirname, 'views', 'terminal.html'), 'utf8')
+    .replace('<!-- icons -->', () => ICON_SPRITE);
   app.get('/terminal', requireAuth, (req, res) => {
     recordHttpActivity(req);
-    res.sendFile(path.join(__dirname, 'views', 'terminal.html'));
+    res.type('html').send(terminalPage);
   });
 
   app.post('/logout', requireAuth, doubleCsrfProtection, (req, res) => {

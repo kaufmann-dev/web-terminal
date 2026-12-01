@@ -90,6 +90,25 @@ input {
   --error: #ff6b6b;
   --file-document: #7aa2f7;
   --file-table: #8ccf7e;
+  --line: color-mix(in srgb, var(--border) 70%, var(--bg));
+  --line-soft: color-mix(in srgb, var(--border) 38%, var(--bg));
+}
+
+/* Icons are Lucide symbols from the sprite in each page. */
+.icon-sprite {
+  display: none;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 body.dark {
@@ -108,8 +127,8 @@ body.dark {
   min-height: 100vh;
   padding: 24px;
   background:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px),
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px),
     var(--bg);
   background-size: 48px 48px;
   background-position: -1px -1px;
@@ -121,7 +140,6 @@ body.dark {
   padding: 36px;
   background: var(--panel);
   border: 1px solid var(--border);
-  box-shadow: 12px 12px 0 rgb(0 0 0 / 28%);
 }
 
 .login-card h1 {
@@ -212,13 +230,6 @@ body.dark {
 
 .sidebar-toggle {
   display: none;
-}
-
-.sidebar-toggle-icon {
-  width: 15px;
-  height: 2px;
-  background: currentColor;
-  box-shadow: 0 -5px currentColor, 0 5px currentColor;
 }
 
 .btn-logout {
@@ -376,12 +387,14 @@ body.dark {
 }
 
 .session-delete {
+  display: grid;
   flex: 0 0 34px;
+  place-items: center;
+  padding: 0;
   background: transparent;
   color: var(--muted);
   border: 0;
   cursor: pointer;
-  font-size: 18px;
 }
 
 .session-delete:hover {
@@ -553,8 +566,8 @@ body.dark {
   .jsonl-filters td:hover { background: var(--jsonl-hover); }
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-row, .jsonl-add-column):hover:not(:disabled) { color: var(--accent-bright); }
   .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background: var(--jsonl-hover); }
-  tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .jsonl-icon,
-  th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .jsonl-icon { visibility: hidden; }
+  tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
+  th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .icon { visibility: hidden; }
   th:hover:not([aria-sort]) .jsonl-arrow { visibility: visible; }
   .jsonl-resize:hover::after { background: var(--accent); }
 
@@ -612,25 +625,33 @@ body.dark {
 .app-dialog .btn-compact { min-height: 32px; padding: 0 10px; }
 .app-dialog .btn-link { min-height: 32px; padding: 0; background: transparent; color: var(--muted); border: 0; }
 .app-dialog .icon-button { display: inline-grid; flex: 0 0 40px; width: 40px; place-items: center; padding: 0; background: transparent; color: var(--muted); border: 0; }
-.app-dialog .icon-button-compact { flex-basis: 32px; width: 32px; min-height: 32px; font-size: 18px; }
-.icon-button svg,
-.app-list-icon,
-.upload-dropzone-icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.icon-button svg { width: 18px; height: 18px; }
+.app-dialog .icon-button-compact { flex-basis: 32px; width: 32px; min-height: 32px; }
+.icon-button .icon { width: 18px; height: 18px; }
+.icon-button-compact .icon { width: 16px; height: 16px; }
 .app-dialog .dashed-panel { background: var(--bg); color: var(--muted); border: 1px dashed var(--border); }
 .app-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); }
 .app-list:empty,
 .app-list[hidden] { display: none; }
 .app-list > * + * { border-top: 1px solid var(--border); }
 .app-dialog .app-list-row { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 10px; padding: 8px 12px; background: transparent; border: 0; text-align: left; }
-.app-list-icon { flex: 0 0 16px; width: 16px; height: 16px; color: var(--accent); }
-.app-list-chevron { flex: 0 0 auto; color: var(--muted); font-size: 16px; line-height: 1; }
+.app-list-icon { color: var(--accent); }
+.app-list-chevron { color: var(--muted); }
 .app-list-note { margin: 0; padding: 10px 12px; color: var(--muted); }
-.status-badge { flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 500; white-space: nowrap; }
-.status-badge[data-tone="success"] { border-color: var(--accent); color: var(--accent-bright); }
-.status-badge[data-tone="running"] { border-color: var(--accent-bright); color: var(--accent-bright); }
-.status-badge[data-tone="warning"] { border-color: #b58b2a; color: #f0c05a; }
-.status-badge[data-tone="error"] { border-color: var(--error); color: var(--error); }
+/* Tags in tables and statuses in dialogs */
+.tag,
+.status-badge { display: inline-block; flex-shrink: 0; padding: 0 8px; overflow: hidden; background: var(--panel-raised); color: var(--text); font-size: 12px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.tag[data-hue],
+.status-badge:not([data-tone="idle"]) { background: oklch(0.33 0.055 var(--hue)); color: oklch(0.9 0.06 var(--hue)); }
+.tag[data-hue="0"],
+.status-badge[data-tone="running"] { --hue: 255; }
+.tag[data-hue="1"] { --hue: 215; }
+.tag[data-hue="2"] { --hue: 290; }
+.tag[data-hue="3"] { --hue: 325; }
+.tag[data-hue="4"],
+.status-badge[data-tone="warning"] { --hue: 75; }
+.tag[data-hue="5"] { --hue: 112; }
+.status-badge[data-tone="success"] { --hue: 190; }
+.status-badge[data-tone="error"] { --hue: 25; }
 .code-block { margin: 0; padding: 10px 12px; overflow: auto; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; }
 
 /* File preview pages */
@@ -656,7 +677,8 @@ body.preview-page {
 }
 
 .preview-header-inner { display: flex; min-height: 51px; align-items: center; gap: 8px 12px; padding-inline: 12px; }
-.preview-file-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.preview-file-icon { display: grid; flex: 0 0 auto; }
+.preview-file-icon .icon { width: 20px; height: 20px; }
 .preview-file-icon[data-preview="markdown"] { color: var(--file-document); }
 .preview-file-icon[data-preview="jsonl"] { color: var(--file-table); }
 .preview-file { display: flex; min-width: 0; flex: 0 1 auto; align-items: baseline; gap: 10px; overflow: hidden; white-space: nowrap; }
@@ -725,8 +747,6 @@ body.preview-page {
 /* JSONL table */
 body.preview-wide {
   --jsonl-row: 32px;
-  --jsonl-line: color-mix(in srgb, var(--border) 70%, var(--bg));
-  --jsonl-line-soft: color-mix(in srgb, var(--border) 38%, var(--bg));
   --jsonl-tint: color-mix(in srgb, var(--accent) 16%, var(--bg));
   --jsonl-hover: color-mix(in srgb, var(--panel-raised) 55%, var(--bg));
   display: flex;
@@ -737,7 +757,6 @@ body.preview-wide {
   line-height: 20px;
 }
 
-.jsonl-icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 .jsonl-find { display: flex; min-width: 180px; flex: 1 1 480px; align-items: center; gap: 8px; margin-left: 12px; }
 .jsonl-find input { min-width: 0; height: 34px; flex: 0 1 360px; padding: 0 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); font: inherit; }
@@ -760,8 +779,8 @@ body.preview-wide {
 .jsonl-scroll { min-height: 200px; flex: 1; overflow: auto; overscroll-behavior: contain; }
 .jsonl-grid { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .jsonl-grid button { padding: 0; background: transparent; color: inherit; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; }
-.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--bg); border: 0 solid var(--jsonl-line-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
-.jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); border-bottom-color: var(--jsonl-line); }
+.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--bg); border: 0 solid var(--line-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
+.jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); border-bottom-color: var(--line); }
 .jsonl-grid .jsonl-filler { border-right: 0; }
 
 .jsonl-grid thead { position: sticky; top: 0; z-index: 5; }
@@ -783,12 +802,12 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-filters :is(input, select) { width: 100%; min-width: 0; height: 33px; padding: 0 8px 0 30px; background: transparent; color: var(--text); border: 0; border-radius: 0; font: inherit; }
 .jsonl-filters select { appearance: none; color: var(--muted); text-overflow: ellipsis; cursor: pointer; }
 .jsonl-filters option { color: var(--text); background: var(--panel-raised); }
-.jsonl-filters .jsonl-icon { position: absolute; top: 10px; left: 11px; width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
+.jsonl-filters .icon { position: absolute; top: 10px; left: 11px; width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
 .jsonl-filters .is-active { background: var(--jsonl-tint); color: var(--accent-bright); }
-.jsonl-filters .is-active + .jsonl-icon { color: var(--accent-bright); }
+.jsonl-filters .is-active + .icon { color: var(--accent-bright); }
 
 .jsonl-grid .jsonl-row-menu { display: flex; width: 100%; height: calc(var(--jsonl-row) - 1px); align-items: center; justify-content: space-between; padding: 0 10px 0 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.jsonl-row-menu .jsonl-icon { order: -1; }
+.jsonl-row-menu .icon { order: -1; }
 .jsonl-value { padding: 6px 12px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-wrapped .jsonl-value { display: -webkit-box; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 12; }
 .jsonl-grid td[data-kind="number"][data-type="number"] { text-align: end; }
@@ -798,15 +817,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-pad::after { content: attr(data-pad); visibility: hidden; }
 .jsonl-dash { color: var(--muted); }
 .jsonl-value mark { background: #f0c05a; color: var(--bg); }
-.jsonl-chip { display: inline-block; max-width: 100%; margin-right: 4px; padding: 0 8px; overflow: hidden; background: var(--panel-raised); color: var(--text); font-size: 12px; font-weight: 500; text-overflow: ellipsis; vertical-align: top; white-space: nowrap; }
-.jsonl-chip:last-child { margin-right: 0; }
-.jsonl-chip[data-hue] { background: oklch(0.33 0.055 var(--hue)); color: oklch(0.9 0.06 var(--hue)); }
-.jsonl-chip[data-hue="0"] { --hue: 255; }
-.jsonl-chip[data-hue="1"] { --hue: 215; }
-.jsonl-chip[data-hue="2"] { --hue: 290; }
-.jsonl-chip[data-hue="3"] { --hue: 325; }
-.jsonl-chip[data-hue="4"] { --hue: 75; }
-.jsonl-chip[data-hue="5"] { --hue: 112; }
+.jsonl-value .tag { max-width: 100%; margin-right: 4px; vertical-align: top; }
+.jsonl-value .tag:last-child { margin-right: 0; }
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: inherit; }
 
@@ -834,7 +846,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-grid .jsonl-add-row { display: block; width: 100%; height: var(--jsonl-row); color: var(--muted); text-align: start; }
 .jsonl-add-row > * { position: sticky; left: 16px; display: inline-block; vertical-align: middle; }
 .jsonl-add-row > span { left: calc(var(--jsonl-gutter) + 12px); margin-left: 8px; }
-.jsonl-add-row > .jsonl-icon { margin-left: 16px; }
+.jsonl-add-row > .icon { margin-left: 16px; }
 .jsonl-empty { display: flex; align-items: center; gap: 16px; padding: 24px 16px; color: var(--muted); }
 .jsonl-empty p { margin: 0; }
 .jsonl-more { margin: 12px 16px; }
@@ -883,7 +895,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .upload-location[hidden] { display: none; }
 .upload-location .icon-button { border-left: 1px solid var(--border); }
 .upload-toggle-hidden[aria-pressed="true"] { color: var(--accent); }
-.upload-toggle-hidden[aria-pressed="true"] .upload-toggle-hidden-slash { display: none; }
+.upload-toggle-hidden:not([aria-pressed="true"]) .upload-hidden-shown,
+.upload-toggle-hidden[aria-pressed="true"] .upload-hidden-off { display: none; }
 .upload-breadcrumbs { display: flex; min-width: 0; flex: 1; align-items: center; gap: 2px; padding: 0 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .upload-breadcrumbs::-webkit-scrollbar { display: none; }
 .upload-breadcrumbs-clipped { mask-image: linear-gradient(to right, transparent, #000 32px); }
@@ -922,7 +935,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jobs-item[data-enabled="false"] .jobs-row-name { color: var(--muted); }
 .jobs-row-meta { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .jobs-dialog .jobs-quick { flex: 0 0 auto; min-width: 56px; margin-right: 12px; }
-.jobs-dialog .jobs-back { margin-bottom: 8px; }
+.jobs-dialog .jobs-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .jobs-detail-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .jobs-detail-header h3 { min-width: 0; flex: 1; margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .jobs-command { max-height: 160px; margin-bottom: 12px; }
@@ -1010,8 +1023,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 }
 
 .input-button:disabled { color: var(--muted); cursor: default; }
-.input-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
-.voice-icon-stop { display: none; fill: currentcolor; stroke: none; }
+.input-icon { display: block; width: 18px; height: 18px; }
+.voice-icon-stop { display: none; fill: currentColor; }
 [data-state="recording"] .voice-icon-mic { display: none; }
 [data-state="recording"] .voice-icon-stop { display: block; }
 [data-state="recording"] [data-voice-action]:not(:disabled) { color: var(--error); }
@@ -1082,12 +1095,12 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .jsonl-grid .jsonl-add-column { height: 43px; }
   .jsonl-grid .jsonl-column-menu { flex-basis: 40px; }
   .jsonl-filters :is(input, select) { height: 43px; font-size: 16px; }
-  .jsonl-filters .jsonl-icon { top: 15px; }
+  .jsonl-filters .icon { top: 15px; }
   .jsonl-value { padding-block: 12px 11px; }
   .jsonl-check { margin-block: -12px -11px; }
   .jsonl-check input { width: 20px; height: 20px; }
   .jsonl-editor :is(textarea, input, select) { padding-block: 9px; font-size: 16px; }
-  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right-color: var(--jsonl-line-soft); }
+  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right-color: var(--line-soft); }
   .jsonl-menu button { min-height: 44px; }
   .jsonl-footer { flex-wrap: wrap; }
   .jsonl-footer .jsonl-button { min-height: 32px; }
@@ -1098,7 +1111,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 
   .login-card {
     padding: 28px 24px;
-    box-shadow: 8px 8px 0 rgb(0 0 0 / 28%);
   }
 
   .terminal-body {
@@ -1226,12 +1238,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
     display: block;
     width: 20px;
     height: 20px;
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 2;
-    stroke-linecap: square;
-    stroke-linejoin: miter;
-    vector-effect: non-scaling-stroke;
   }
 
   .mobile-terminal-key:focus-visible {

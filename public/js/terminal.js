@@ -19,6 +19,7 @@
     { bindFileExplorer },
     { bindScheduledJobs },
     { preparePhoto },
+    { icon },
   ] = await Promise.all([
     import('/vendor/xterm/xterm.mjs'),
     import('/vendor/xterm/addon-fit.mjs'),
@@ -29,6 +30,7 @@
     import('/static/js/file-explorer.mjs'),
     import('/static/js/scheduled-jobs.mjs'),
     import('/static/js/photo-capture.mjs'),
+    import('/static/js/icons.mjs'),
   ]);
   await Promise.all([
     document.fonts.load(`400 ${desktopTerminalFontSize}px "JetBrains Mono"`),
@@ -1232,7 +1234,7 @@
     deleteButton.className = 'session-delete';
     deleteButton.title = `Delete ${session.label}`;
     deleteButton.setAttribute('aria-label', `Delete terminal session ${session.label}`);
-    deleteButton.textContent = '×';
+    deleteButton.append(icon('x'));
     deleteButton.disabled = mutationInProgress;
     deleteButton.addEventListener('click', () => deleteSession(session));
 

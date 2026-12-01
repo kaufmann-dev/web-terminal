@@ -6,6 +6,7 @@ import { columnStats, columnWidths, fittedWidth, listSource, valueCounts } from 
 import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
+import { icon } from './icons.mjs';
 
 const PAGE_ROWS = 500;
 const MAX_COLUMNS = 200;
@@ -102,28 +103,11 @@ function setDocument(next) {
   lineIndex = new Map(doc.lines.map((line, index) => [line.id, index]));
 }
 
-function svgIcon(path) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'jsonl-icon');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  shape.setAttribute('d', path);
-  svg.append(shape);
-  return svg;
-}
-
-const MORE_ICON = 'M12 5h.01M12 12h.01M12 19h.01';
-const FILTER_ICON = 'M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z';
-const PLUS_ICON = 'M12 5v14M5 12h14';
-const UP_ICON = 'm6 14 6-6 6 6';
-const DOWN_ICON = 'm6 10 6 6 6-6';
-
-function iconButton(path, label, action, className) {
+function iconButton(name, label, action, className) {
   const button = element('button', '', className);
   button.type = 'button';
   button.setAttribute('aria-label', label);
-  button.append(svgIcon(path));
+  button.append(icon(name));
   button.addEventListener('click', action);
   return button;
 }
@@ -226,7 +210,7 @@ function rowElement(id) {
   button.tabIndex = -1;
   button.setAttribute('aria-label', `Line ${line}, row actions`);
   button.setAttribute('aria-haspopup', 'menu');
-  button.append(element('span', String(line)), svgIcon(MORE_ICON));
+  button.append(element('span', String(line)), icon('ellipsis-vertical'));
   button.addEventListener('click', () => {
     select(id, selected?.column ?? columns()[0]);
     openRowMenu(id, button.getBoundingClientRect(), button);
@@ -300,17 +284,17 @@ function renderHead() {
     button.title = column;
     button.append(element('span', column), element('span', '', 'jsonl-arrow'));
     button.addEventListener('click', () => cycleSort(column));
-    const more = iconButton(MORE_ICON, `${column}, column actions`, () => openColumnMenu(column, more), 'jsonl-column-menu');
+    const more = iconButton('ellipsis-vertical', `${column}, column actions`, () => openColumnMenu(column, more), 'jsonl-column-menu');
     more.setAttribute('aria-haspopup', 'menu');
     content.append(button, more);
     header.append(content, resizeHandle(column, header));
     names.append(header);
     const filter = element('td');
-    filter.append(filterControl(column), svgIcon(FILTER_ICON));
+    filter.append(filterControl(column), icon('funnel'));
     queries.append(filter);
   }
   const add = element('th', '', 'jsonl-filler');
-  const addButton = iconButton(PLUS_ICON, 'Add column', () => openColumnDialog({ mode: 'add' }), 'jsonl-add-column');
+  const addButton = iconButton('plus', 'Add column', () => openColumnDialog({ mode: 'add' }), 'jsonl-add-column');
   addButton.title = 'Add column';
   add.append(addButton);
   names.append(add);
@@ -321,7 +305,7 @@ function renderHead() {
   const foot = element('tr');
   const footCell = element('td');
   footCell.colSpan = columns().length + 2;
-  const addRowButton = iconButton(PLUS_ICON, 'Add row', () => insertRow(), 'jsonl-add-row');
+  const addRowButton = iconButton('plus', 'Add row', () => insertRow(), 'jsonl-add-row');
   addRowButton.append(element('span', 'Add row'));
   footCell.append(addRowButton);
   foot.append(footCell);
@@ -335,7 +319,7 @@ function renderSort() {
     const direction = sort?.column === column ? sort.direction : null;
     if (direction) header.setAttribute('aria-sort', direction);
     else header.removeAttribute('aria-sort');
-    header.querySelector('.jsonl-arrow').replaceChildren(svgIcon(direction === 'descending' ? DOWN_ICON : UP_ICON));
+    header.querySelector('.jsonl-arrow').replaceChildren(icon(direction === 'descending' ? 'arrow-down' : 'arrow-up'));
   });
 }
 

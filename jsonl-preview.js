@@ -1,6 +1,7 @@
 'use strict';
 
 const { escapeHtml } = require('./file-preview');
+const { iconMarkup } = require('./icons');
 const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const MAX_JSONL_BYTES = 5 * 1024 * 1024;
@@ -20,21 +21,15 @@ const JSONL_CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-const icon = (path) => `<svg class="jsonl-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
-const UNDO_ICON = icon('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3');
-const REDO_ICON = icon('m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3');
-const FILTER_ICON = icon('M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z');
-const WRAP_ICON = icon('M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m0 0 2.5-2.5M13 18l2.5 2.5M4 18h5');
-
 const HEADER_CONTENT = `<div class="jsonl-find">
         <input id="jsonl-search" type="search" placeholder="Search all columns" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
         <button id="jsonl-clear" class="jsonl-button" type="button" hidden>Clear filters</button>
       </div>
       <div class="jsonl-tools">
-        <button id="jsonl-undo" class="jsonl-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${UNDO_ICON}</button>
-        <button id="jsonl-redo" class="jsonl-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${REDO_ICON}</button>
-        <button id="jsonl-toggle-filters" class="jsonl-button" type="button" aria-label="Filters" aria-pressed="true" title="Show or hide the filter row">${FILTER_ICON}<span>Filters</span><span id="jsonl-filter-count" class="jsonl-filter-count"></span></button>
-        <button id="jsonl-toggle-wrap" class="jsonl-button" type="button" aria-label="Wrap text" aria-pressed="false" title="Show long text on several lines">${WRAP_ICON}<span>Wrap text</span></button>
+        <button id="jsonl-undo" class="jsonl-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${iconMarkup('undo-2')}</button>
+        <button id="jsonl-redo" class="jsonl-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${iconMarkup('redo-2')}</button>
+        <button id="jsonl-toggle-filters" class="jsonl-button" type="button" aria-label="Filters" aria-pressed="true" title="Show or hide the filter row">${iconMarkup('funnel')}<span>Filters</span><span id="jsonl-filter-count" class="jsonl-filter-count"></span></button>
+        <button id="jsonl-toggle-wrap" class="jsonl-button" type="button" aria-label="Wrap text" aria-pressed="false" title="Show long text on several lines">${iconMarkup('wrap-text')}<span>Wrap text</span></button>
       </div>`;
 
 // The sandbox blocks form submission, so the column dialog has no form.

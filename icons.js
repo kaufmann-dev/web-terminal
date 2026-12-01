@@ -1,0 +1,26 @@
+'use strict';
+
+const { icons } = require('@iconify-json/lucide/icons.json');
+
+// Every icon in the app is a Lucide icon from this list. Pages inline them once as a sprite and draw
+// them by reference, so they need no request and no exception in a Content-Security-Policy.
+const ICON_NAMES = [
+  'arrow-down', 'arrow-up', 'camera', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up',
+  'corner-left-up', 'download', 'ellipsis-vertical', 'eye', 'eye-off', 'file', 'file-spreadsheet',
+  'file-text', 'folder', 'funnel', 'menu', 'mic', 'pencil', 'plus', 'redo-2', 'square', 'undo-2',
+  'upload', 'wrap-text', 'x',
+];
+
+// The stylesheet draws all icons alike, so the symbols carry shapes only.
+const PRESENTATION = / (?:fill="none"|stroke="currentColor"|stroke-linecap="round"|stroke-linejoin="round"|stroke-width="2")/g;
+
+const ICON_SPRITE = `<svg class="icon-sprite" width="0" height="0" aria-hidden="true">${ICON_NAMES.map((name) => (
+  `<symbol id="icon-${name}" viewBox="0 0 24 24">${icons[name].body.replace(PRESENTATION, '')}</symbol>`)).join('')}</svg>`;
+
+// The markup of one icon, as created by public/js/icons.mjs in the browser.
+function iconMarkup(name, className = '') {
+  return `<svg class="${['icon', className].filter(Boolean).join(' ')}" aria-hidden="true" focusable="false">`
+    + `<use href="#icon-${name}"></use></svg>`;
+}
+
+module.exports = { ICON_NAMES, ICON_SPRITE, iconMarkup };

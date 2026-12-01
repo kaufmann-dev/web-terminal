@@ -125,7 +125,7 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-key-icon\s*\{[^}]*width:\s*20px;[^}]*stroke:\s*currentcolor;/s,
+    /\.mobile-terminal-key-icon\s*\{[^}]*width:\s*20px;/s,
   );
   assert.match(
     mobileStyles,
@@ -220,19 +220,19 @@ test('desktop and mobile share one sidebar and logout control without a top bar'
   assert.match(terminalScript, /button\.addEventListener\('click', logout\)/);
 });
 
-test('mobile arrow controls use one consistent hardcoded SVG path', () => {
+test('mobile arrow controls use icons from one family instead of font glyphs', () => {
   const terminalView = fs.readFileSync(terminalViewPath, 'utf8');
   const arrowButtons = [...terminalView.matchAll(
     /<button\b([^>]*data-terminal-control="arrow-[^"]+"[^>]*)>([\s\S]*?)<\/button>/g,
   )];
 
   assert.equal(arrowButtons.length, 4);
-  for (const [, , content] of arrowButtons) {
+  for (const [, attributes, content] of arrowButtons) {
+    const direction = /data-terminal-control="arrow-([a-z]+)"/.exec(attributes)[1];
     assert.match(
       content,
-      /<svg\b[^>]*class="mobile-terminal-key-icon"[^>]*aria-hidden="true"[^>]*focusable="false"/,
+      new RegExp(`<svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-${direction}">`),
     );
-    assert.match(content, /<path d="M15 5 8 12l7 7"/);
     assert.doesNotMatch(content, /[←↑↓→]/);
   }
 });

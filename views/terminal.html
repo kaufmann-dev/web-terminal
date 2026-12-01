@@ -13,28 +13,22 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="dark terminal-body">
+  <!-- icons -->
   <main class="terminal-main">
     <div id="mobile-terminal-controls" class="mobile-terminal-controls" role="group" aria-label="Terminal and session controls">
       <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
         <button class="input-button" type="button" data-photo-action aria-label="Insert photo" title="Insert photo" disabled>
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M3 7h4l2-3h6l2 3h4v13H3Z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
+          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
         </button>
         <button class="input-button" type="button" data-voice-action aria-label="Start dictation" title="Start dictation" disabled>
-          <svg class="input-icon voice-icon-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"></path>
-          </svg>
-          <svg class="input-icon voice-icon-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="7" y="7" width="10" height="10"></rect>
-          </svg>
+          <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
+          <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
         </button>
         <span class="voice-status" data-voice-status>Checking voice availability…</span>
         <button class="input-button" type="button" data-voice-cancel disabled>Cancel</button>
       </div>
       <button id="sidebar-toggle" class="mobile-terminal-key sidebar-toggle" type="button" aria-controls="session-sidebar" aria-expanded="false" aria-label="Show terminal sessions" title="Show terminal sessions">
-        <span class="sidebar-toggle-icon" aria-hidden="true"></span>
+        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>
       </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="modifier-ctrl" data-terminal-modifier="ctrl" aria-label="Toggle Control modifier" aria-pressed="false" disabled>Ctrl</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="modifier-shift" data-terminal-modifier="shift" aria-label="Toggle Shift modifier" aria-pressed="false" disabled>Shift</button>
@@ -44,24 +38,16 @@
       <button class="mobile-terminal-key" type="button" data-terminal-control="tab" aria-label="Send Tab" disabled>Tab</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="enter" aria-label="Send Enter" disabled>Enter</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="arrow-left" aria-label="Send left arrow" disabled>
-        <svg class="mobile-terminal-key-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M15 5 8 12l7 7"></path>
-        </svg>
+        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>
       </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="arrow-up" aria-label="Send up arrow" disabled>
-        <svg class="mobile-terminal-key-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M15 5 8 12l7 7" transform="rotate(90 12 12)"></path>
-        </svg>
+        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-up"></use></svg>
       </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="arrow-down" aria-label="Send down arrow" disabled>
-        <svg class="mobile-terminal-key-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M15 5 8 12l7 7" transform="rotate(-90 12 12)"></path>
-        </svg>
+        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
       </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="arrow-right" aria-label="Send right arrow" disabled>
-        <svg class="mobile-terminal-key-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M15 5 8 12l7 7" transform="rotate(180 12 12)"></path>
-        </svg>
+        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-right"></use></svg>
       </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="home" aria-label="Send Home" disabled>Home</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="end" aria-label="Send End" disabled>End</button>
@@ -90,18 +76,11 @@
       <div class="sidebar-input">
         <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
           <button class="input-button" type="button" data-photo-action aria-label="Insert photo" title="Insert photo" disabled>
-            <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 7h4l2-3h6l2 3h4v13H3Z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
+            <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
           </button>
           <button class="input-button" type="button" data-voice-action aria-label="Start dictation" title="Start dictation" disabled>
-            <svg class="input-icon voice-icon-mic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"></path>
-            </svg>
-            <svg class="input-icon voice-icon-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <rect x="7" y="7" width="10" height="10"></rect>
-            </svg>
+            <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
+            <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
           </button>
           <button class="input-button" type="button" data-voice-cancel disabled>Cancel</button>
           <span class="voice-status" data-voice-status>Checking voice availability…</span>
@@ -134,20 +113,14 @@
           <div id="upload-location" class="upload-location">
             <nav id="upload-breadcrumbs" class="upload-breadcrumbs" aria-label="Current folder"></nav>
             <button id="upload-toggle-hidden" class="icon-button upload-toggle-hidden" type="button" aria-pressed="false" aria-label="Show hidden files" title="Show hidden files">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"></path>
-                <path class="upload-toggle-hidden-slash" d="M4 4l16 16"></path>
-              </svg>
+              <svg class="icon upload-hidden-shown" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
+              <svg class="icon upload-hidden-off" aria-hidden="true" focusable="false"><use href="#icon-eye-off"></use></svg>
             </button>
             <button id="upload-edit-path" class="icon-button" type="button" aria-label="Type a folder path" title="Type a folder path">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4"></path>
-              </svg>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
             </button>
             <a id="upload-download-folder" class="icon-button files-download" aria-disabled="true" aria-label="Download this folder as ZIP" title="Download this folder as ZIP">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"></path>
-              </svg>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
             </a>
           </div>
           <div id="upload-path-editor" class="upload-path-row" hidden>
@@ -161,9 +134,7 @@
       <section class="app-dialog-section" aria-labelledby="upload-files-label">
         <h3 id="upload-files-label" class="app-dialog-label">Upload to this folder</h3>
         <button id="upload-choose" class="dashed-panel upload-dropzone" type="button">
-          <svg class="upload-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
-          </svg>
+          <svg class="icon upload-dropzone-icon" aria-hidden="true" focusable="false"><use href="#icon-upload"></use></svg>
           <span class="upload-dropzone-desktop">Drop files here or <span class="upload-dropzone-link">browse</span></span>
           <span class="upload-dropzone-touch">Choose files</span>
         </button>
@@ -194,7 +165,7 @@
         <ul id="jobs-list" class="app-list jobs-list"></ul>
       </section>
       <section id="jobs-detail-view" aria-labelledby="jobs-detail-title" hidden>
-        <button id="jobs-detail-back" class="btn-link jobs-back" type="button">‹ All jobs</button>
+        <button id="jobs-detail-back" class="btn-link jobs-back" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>All jobs</button>
         <div class="jobs-detail-header">
           <h3 id="jobs-detail-title"></h3>
           <span id="jobs-detail-status"></span>
