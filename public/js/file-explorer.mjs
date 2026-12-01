@@ -1,3 +1,4 @@
+import { FILE_ICON, PREVIEW_ICONS } from './file-icons.mjs';
 import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 // A transfer with no upload progress or response for this long is treated as a lost connection.
@@ -298,12 +299,6 @@ export function selectionSummary(items, destination, running = false, maxBytes =
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const FOLDER_ICON = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z';
 const PARENT_ICON = 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v5';
-const FILE_ICON = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5';
-// Files that open in a reader have their own icon and color.
-const PREVIEW_ICONS = {
-  markdown: `${FILE_ICON}M9 13h6M9 17h6`,
-  jsonl: `${FILE_ICON}M5 12h14M5 16.5h14M11 12v9`,
-};
 const DOWNLOAD_ICON = 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14';
 const ENTRY_FILTER_THRESHOLD = 8;
 

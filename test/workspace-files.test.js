@@ -673,6 +673,7 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.match(preview.headers.get('content-security-policy'), /script-src 'none'/);
   const html = await preview.text();
   assert.match(html, /<title>Café &amp; &quot;notes&quot;#\?\.MD — Terminal<\/title>/);
+  assert.match(html, /<svg class="preview-file-icon" data-preview="markdown"/);
   assert.match(html, /<h1 id="md-project-guide">Project guide<\/h1>/);
   assert.match(html, /<h2 id="md-über-code">Über <code>code<\/code><\/h2>/);
   assert.match(html, /<h2 id="md-über-code-1">Über <code>code<\/code><\/h2>/);
@@ -774,6 +775,7 @@ test('JSONL preview serves the table page without file content', async (t) => {
   assert.match(html, /data-content-url="\/api\/files\/content\/[^"]+\/Bud%26get%22\.JSONL" data-max-bytes="5242880"/);
   assert.match(html, /<script type="module" src="\/static\/js\/jsonl-table\.mjs"><\/script>/);
   assert.match(html, /<h1>Bud&amp;get&quot;\.JSONL<\/h1>/);
+  assert.match(html, /<svg class="preview-file-icon" data-preview="jsonl"/);
   assert.doesNotMatch(html, / style="/);
   assert.match(html, /">View source<\/a>/);
   assert.match(html, /\?download=1" download>Download<\/a>/);

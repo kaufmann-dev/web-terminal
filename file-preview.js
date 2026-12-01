@@ -2,14 +2,15 @@
 
 const path = require('node:path').posix;
 const MarkdownIt = require('markdown-it');
+const { PREVIEW_ICONS } = require('./public/js/file-icons.mjs');
 const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const { escapeHtml } = new MarkdownIt().utils;
 
-// Renders the page around a file preview. `content`, `headerIcon`, and `headerContent` are trusted
-// HTML; everything else is escaped.
+// Renders the page around a file preview, with the same header for every type. `content` and
+// `headerContent` are trusted HTML; everything else is escaped.
 function renderPreviewPage(documentPath, {
-  bodyClass, mainClass, titleTag = 'strong', headerIcon, headerContent, content, message, source, download,
+  type, bodyClass, mainClass, titleTag = 'strong', headerContent, content, message, source, download,
 }) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
@@ -28,7 +29,7 @@ function renderPreviewPage(documentPath, {
 <body class="dark preview-page${bodyClass ? ' ' + bodyClass : ''}">
   <header class="preview-header">
     <div class="preview-header-inner">
-      ${headerIcon || ''}
+      <svg class="preview-file-icon" data-preview="${type}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PREVIEW_ICONS[type]}"/></svg>
       <div class="preview-file">
         <${titleTag}>${filename}</${titleTag}>
         <span>${folder}</span>

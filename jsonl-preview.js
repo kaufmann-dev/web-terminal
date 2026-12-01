@@ -21,13 +21,11 @@ const JSONL_CSP = [
 ].join('; ');
 
 const icon = (path) => `<svg class="jsonl-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
-const TABLE_ICON = icon('M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M5 12h14M5 16.5h14M11 12v9');
 const UNDO_ICON = icon('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3');
 const REDO_ICON = icon('m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3');
 const FILTER_ICON = icon('M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z');
 const WRAP_ICON = icon('M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m0 0 2.5-2.5M13 18l2.5 2.5M4 18h5');
 
-const HEADER_ICON = `<span class="jsonl-file-icon">${TABLE_ICON}</span>`;
 const HEADER_CONTENT = `<div class="jsonl-find">
         <input id="jsonl-search" type="search" placeholder="Search all columns" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
         <button id="jsonl-clear" class="jsonl-button" type="button" hidden>Clear filters</button>
@@ -95,9 +93,7 @@ async function readJsonlPreview(file, documentPath) {
   if (!file.type?.startsWith('text/plain')) {
     return { status: 415, message: 'This file is not valid UTF-8 JSONL.', download: true };
   }
-  return {
-    titleTag: 'h1', headerIcon: HEADER_ICON, headerContent: HEADER_CONTENT, content: tableMarkup(documentPath), source: true, download: true,
-  };
+  return { headerContent: HEADER_CONTENT, content: tableMarkup(documentPath), source: true, download: true };
 }
 
 module.exports = { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview };

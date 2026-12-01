@@ -41,6 +41,7 @@ node --check error-page.js
 node --check public/js/voice-recorder.mjs
 node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
+node --check public/js/file-icons.mjs
 node --check public/js/jsonl-document.mjs
 node --check public/js/jsonl-columns.mjs
 node --check public/js/jsonl-cells.mjs
@@ -122,10 +123,11 @@ node --test test/*.test.js
   and `style-src 'self'` without inline script or style, and it builds the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
-  display, editors, and filters, never what is stored. `PUT /api/files/content/*` is the only route that changes workspace content
-  besides uploads: it replaces existing regular `.jsonl` files, requires authentication and CSRF,
-  records interactive activity, refuses a version other than the `X-File-Version` the caller loaded,
-  and publishes by atomic rename with the file's mode preserved.
+  display, editors, and filters, never what is stored. `PUT /api/files/content/*` is the only route
+  that changes workspace content besides uploads: it replaces existing regular `.jsonl` files,
+  requires authentication and CSRF, records interactive activity, refuses a version other than the
+  `X-File-Version` the caller loaded, and publishes by atomic rename with the file's mode preserved.
+  Both readers share the page header rendered by `file-preview.js`.
   Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
   Never serve workspace HTML as `text/html`. File and folder reads require authentication and
   do not record interactive activity.

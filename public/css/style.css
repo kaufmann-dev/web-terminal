@@ -57,6 +57,11 @@ input {
   font: inherit;
 }
 
+/* Native scrollbars and form controls follow the dark theme. */
+:root {
+  color-scheme: dark;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -542,7 +547,7 @@ body.dark {
   }
 
   .jsonl-button:hover:not(:disabled),
-  .preview-wide .preview-header nav a:hover { background: var(--panel-raised); border-color: transparent; color: var(--accent-bright); }
+  .preview-header nav a:hover { background: var(--panel-raised); border-color: transparent; color: var(--accent-bright); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background: var(--jsonl-hover); }
   .jsonl-grid thead th:not(.is-current):hover,
   .jsonl-filters td:hover { background: var(--jsonl-hover); }
@@ -629,60 +634,42 @@ body.dark {
 .code-block { margin: 0; padding: 10px 12px; overflow: auto; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; }
 
 /* File preview pages */
+html:has(> .preview-page) { scroll-padding-top: 68px; }
+
 body.preview-page {
   --preview-gutter: clamp(16px, 5vw, 40px);
-  color-scheme: dark;
+  height: auto;
+  min-height: 100%;
   font-size: 16px;
   line-height: 1.65;
 }
 
 .preview-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
-}
-
-.preview-header-inner,
-.markdown-prose {
-  width: min(var(--preview-width, 75ch), calc(100% - 2 * var(--preview-gutter)));
-  margin-inline: auto;
-}
-
-.preview-header-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 20px;
-  padding-block: 12px;
-}
-
-.preview-file {
-  display: grid;
-  flex: 1 1 10rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.preview-file :is(strong, h1) { margin: 0; font-size: 14px; font-weight: 600; }
-.preview-file span { color: var(--muted); font: 12px/1.5 "JetBrains Mono", monospace; }
-.preview-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.preview-header nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--border);
-  color: var(--text);
   font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
+  line-height: 20px;
 }
 
-.preview-header nav a:hover {
-  background: var(--panel-raised);
-  border-color: var(--accent);
-  color: var(--accent-bright);
+.preview-header-inner { display: flex; min-height: 51px; align-items: center; gap: 8px 12px; padding-inline: 12px; }
+.preview-file-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.preview-file-icon[data-preview="markdown"] { color: var(--file-document); }
+.preview-file-icon[data-preview="jsonl"] { color: var(--file-table); }
+.preview-file { display: flex; min-width: 0; flex: 0 1 auto; align-items: baseline; gap: 10px; overflow: hidden; white-space: nowrap; }
+.preview-file > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.preview-file :is(strong, h1) { max-width: 100%; flex: 0 0 auto; margin: 0; font-size: 14px; font-weight: 600; }
+.preview-file span { color: var(--muted); font: 12px/1.5 "JetBrains Mono", monospace; }
+.preview-header nav { display: flex; flex: 0 0 auto; margin-left: auto; }
+.jsonl-tools + nav { margin-left: 0; }
+.preview-header nav a { display: inline-flex; min-height: 36px; align-items: center; padding-inline: 10px; color: var(--muted); font-weight: 500; text-decoration: none; }
+
+.markdown-prose {
+  width: min(75ch, calc(100% - 2 * var(--preview-gutter)));
+  margin-inline: auto;
 }
 
 .preview-page :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
@@ -737,8 +724,6 @@ body.preview-page {
 
 /* JSONL table */
 body.preview-wide {
-  --preview-gutter: 12px;
-  --preview-width: 100%;
   --jsonl-row: 32px;
   --jsonl-line: color-mix(in srgb, var(--border) 70%, var(--bg));
   --jsonl-line-soft: color-mix(in srgb, var(--border) 38%, var(--bg));
@@ -752,17 +737,7 @@ body.preview-wide {
   line-height: 20px;
 }
 
-.preview-wide .preview-header { flex: 0 0 auto; }
-.preview-wide .preview-header-inner { min-height: 51px; flex-wrap: nowrap; justify-content: flex-start; gap: 8px 12px; padding-block: 0; }
-.preview-wide .preview-file { display: flex; flex: 0 1 auto; align-items: baseline; gap: 10px; overflow: hidden; white-space: nowrap; }
-.preview-wide .preview-file > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.preview-wide .preview-file h1 { max-width: 100%; flex: 0 0 auto; }
-.preview-wide .preview-header nav { flex: 0 0 auto; flex-wrap: nowrap; gap: 0; margin-left: auto; }
-.preview-wide .preview-header nav a { min-height: 36px; padding-inline: 10px; border-color: transparent; color: var(--muted); }
-.jsonl-tools + nav { margin-left: 0; }
-.jsonl-file-icon { display: grid; flex: 0 0 auto; color: var(--file-table); }
 .jsonl-icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.jsonl-file-icon .jsonl-icon { width: 20px; height: 20px; }
 
 .jsonl-find { display: flex; min-width: 180px; flex: 1 1 480px; align-items: center; gap: 8px; margin-left: 12px; }
 .jsonl-find input { min-width: 0; height: 34px; flex: 0 1 360px; padding: 0 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); font: inherit; }
@@ -840,7 +815,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-grid td[aria-selected="true"] { background: var(--jsonl-tint); outline: 2px solid var(--accent); outline-offset: -2px; }
 .jsonl-grid td[aria-selected="true"]:focus-visible { outline-color: var(--accent-bright); }
 .jsonl-grid td.is-editing { z-index: 4; outline: 0; }
-.preview-wide :is(.jsonl-grid, .jsonl-footer, .jsonl-menu, .jsonl-tools, .jsonl-find, nav) :focus-visible { outline-offset: -2px; }
+.preview-page :is(.preview-header, .jsonl-grid, .jsonl-footer, .jsonl-menu) :focus-visible { outline-offset: -2px; }
 .jsonl-editor { position: absolute; top: -1px; left: -1px; min-width: calc(100% + 2px); background: var(--panel); border: 2px solid var(--accent-bright); }
 .jsonl-editor :is(textarea, input, select) { display: block; width: 100%; min-width: 100%; min-height: calc(var(--jsonl-row) - 2px); padding: 5px 11px 4px; background: transparent; color: var(--text); border: 0; border-radius: 0; font: inherit; }
 .jsonl-editor :focus-visible { outline: 0; }
@@ -1092,10 +1067,11 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   /* The software keyboard would cover the buttons of a full-height dialog. */
   .jsonl .app-dialog { height: fit-content; }
   body.preview-wide { --jsonl-row: 44px; }
-  .preview-wide .preview-header-inner { flex-wrap: wrap; gap: 0 4px; padding-block: 2px 4px; }
-  .preview-wide .preview-file { flex: 1 1 60px; padding-left: 4px; }
-  .preview-wide .preview-file span { display: none; }
-  .preview-wide .preview-header nav a { min-height: 44px; }
+  .preview-header-inner { min-height: 47px; gap: 0 4px; }
+  .preview-wide .preview-header-inner { flex-wrap: wrap; padding-block: 2px 4px; }
+  .preview-file { flex: 1 1 60px; padding-left: 4px; }
+  .preview-file span { display: none; }
+  .preview-header nav a { min-height: 44px; }
   .jsonl-find { order: 1; min-width: 120px; flex: 1 1 120px; flex-wrap: wrap; margin-left: 0; }
   .jsonl-find input { width: 100%; height: 44px; flex: 1 1 100%; font-size: 16px; }
   .jsonl-find .jsonl-button { border-color: var(--border); color: var(--text); }
