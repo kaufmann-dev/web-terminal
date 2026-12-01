@@ -6,6 +6,7 @@ import { columnStats, columnWidths, fittedWidth, listSource, valueCounts } from 
 import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
+import { closeOnOutsideClick } from './dialogs.mjs';
 import { icon } from './icons.mjs';
 import { bindTheme } from './theme.mjs';
 
@@ -975,6 +976,7 @@ get('toggle-wrap').addEventListener('click', () => {
   renderToggles();
 });
 get('column-cancel').addEventListener('click', () => dialog.close());
+closeOnOutsideClick(dialog);
 get('column-save').addEventListener('click', saveColumn);
 columnName.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.isComposing) return;

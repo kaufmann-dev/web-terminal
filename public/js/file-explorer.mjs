@@ -1,3 +1,4 @@
+import { closeOnOutsideClick } from './dialogs.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
 
@@ -641,6 +642,7 @@ export function bindFileExplorer({
   }
   opener.addEventListener('click', () => open());
   get('upload-close').addEventListener('click', () => dialog.close());
+  closeOnOutsideClick(dialog);
   dialog.addEventListener('close', () => {
     if (editingPath) {
       editingPath = false;

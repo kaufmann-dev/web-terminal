@@ -1,3 +1,4 @@
+import { closeOnOutsideClick } from './dialogs.mjs';
 import { icon } from './icons.mjs';
 
 export const SCHEDULE_PRESETS = Object.freeze([
@@ -606,6 +607,8 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
 
   opener.addEventListener('click', open);
   get('jobs-close').addEventListener('click', () => dialog.close());
+  // Closing drops what was typed for a job, so a stray click must not do it.
+  closeOnOutsideClick(dialog, () => view !== 'editor');
   dialog.addEventListener('close', () => {
     window.clearTimeout(pollTimer);
     window.clearTimeout(previewTimer);

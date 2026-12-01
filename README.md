@@ -234,6 +234,8 @@ or control unrelated native Wayland windows.
   Session actions show errors beside the creation form; routine progress and success messages
   are omitted. The sidebar ends with the icon buttons **Files**, **Scheduled jobs**, and the theme
   switch; on desktop the camera, microphone, and **Cancel dictation** buttons follow.
+  Dialogs close with **Close**, Escape, or a click outside them, except that a click outside does not
+  close a job that is being created or edited.
 - The sun or moon button in the sidebar switches between the dark theme, which is the default, and the
   light theme. It applies to the sidebar, mobile controls, dialogs, sign-in and error pages, Markdown
   documents, and tables; the terminal itself always stays dark, because terminal programs choose their

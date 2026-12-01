@@ -44,6 +44,7 @@ node --check public/js/file-explorer.mjs
 node --check public/js/workspace-file-urls.mjs
 node --check public/js/icons.mjs
 node --check public/js/theme.mjs
+node --check public/js/dialogs.mjs
 node --check public/js/jsonl-document.mjs
 node --check public/js/jsonl-columns.mjs
 node --check public/js/jsonl-cells.mjs
@@ -121,8 +122,8 @@ node --test test/*.test.js
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
-  scripts are the same-origin `public/js/jsonl-*.mjs`, `icons.mjs`, and `theme.mjs` modules; its
-  policy keeps `script-src 'self'` and `style-src 'self'` without inline script or style, and it builds
+  scripts are the same-origin `public/js/jsonl-*.mjs`, `icons.mjs`, `theme.mjs`, and `dialogs.mjs`
+  modules; its policy keeps `script-src 'self'` and `style-src 'self'` without inline script or style, and it builds
   the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect

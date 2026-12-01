@@ -92,6 +92,7 @@ input {
   --mark: #f0c05a;
   --on-mark: #0b0c10;
   --backdrop: rgb(0 0 0 / 64%);
+  --dialog-backdrop: rgb(0 0 0 / 48%);
   --tag: 0.33 0.055;
   --on-tag: 0.9 0.06;
 }
@@ -113,6 +114,7 @@ input {
   --mark: #f0c05a;
   --on-mark: #0b0c10;
   --backdrop: rgb(27 31 38 / 40%);
+  --dialog-backdrop: rgb(27 31 38 / 28%);
   --tag: 0.93 0.045;
   --on-tag: 0.38 0.09;
 }
@@ -640,7 +642,7 @@ body {
 }
 
 .app-dialog[open] { display: flex; flex-direction: column; }
-.app-dialog::backdrop { background: var(--backdrop); }
+.app-dialog::backdrop { background: var(--dialog-backdrop); backdrop-filter: blur(6px); }
 .app-dialog-header,
 .app-dialog-footer { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 12px 16px; }
 .app-dialog-header { justify-content: space-between; border-bottom: 1px solid var(--border); }
@@ -1092,6 +1094,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
     inset: 0;
   }
 
+  .app-dialog::backdrop { background: var(--backdrop); backdrop-filter: none; }
   .app-dialog-body { flex: 1 1 auto; }
   .app-dialog button,
   .app-dialog .app-list-row { min-height: 44px; }
