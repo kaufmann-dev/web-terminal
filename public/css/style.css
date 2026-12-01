@@ -92,7 +92,7 @@ input {
   --mark: #f0c05a;
   --on-mark: #0b0c10;
   --backdrop: rgb(0 0 0 / 64%);
-  --dialog-backdrop: rgb(0 0 0 / 48%);
+  --dialog-backdrop: rgb(0 0 0 / 68%);
   --tag: 0.33 0.055;
   --on-tag: 0.9 0.06;
 }
@@ -114,7 +114,7 @@ input {
   --mark: #f0c05a;
   --on-mark: #0b0c10;
   --backdrop: rgb(27 31 38 / 40%);
-  --dialog-backdrop: rgb(27 31 38 / 28%);
+  --dialog-backdrop: rgb(255 255 255 / 72%);
   --tag: 0.93 0.045;
   --on-tag: 0.38 0.09;
 }
@@ -953,7 +953,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .upload-path-row[hidden] { display: none; }
 .upload-path-row button { flex: 0 0 auto; }
 .upload-folder-filter { margin-top: 8px; }
-.upload-folders { max-height: min(424px, 46dvh); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+/* A fixed height, filter included, keeps the dialog from resizing between folders. */
+.upload-folders { height: min(424px, 46dvh); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.upload-folder-filter:not([hidden]) + .upload-folders { height: calc(min(424px, 46dvh) - 48px); }
+.upload-folders:empty { display: block; }
 .upload-folder-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .files-entry { display: flex; align-items: center; }
 .app-list > .files-entry-file + .files-entry-file { border-top: 0; }
@@ -1114,7 +1117,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .app-dialog-actions button { width: 100%; }
   .upload-location { min-height: 44px; }
   .upload-dialog .upload-breadcrumb { min-height: 40px; }
-  .upload-folders { max-height: 40dvh; }
+  .upload-folders,
+  .upload-folder-filter:not([hidden]) + .upload-folders { height: auto; max-height: 40dvh; }
   .upload-dialog .upload-dropzone { min-height: 48px; }
   .upload-dropzone-desktop { display: none; }
   .upload-dropzone-touch { display: inline; }

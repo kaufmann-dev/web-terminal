@@ -298,6 +298,9 @@ export function selectionSummary(items, destination, running = false, maxBytes =
 }
 
 const ENTRY_FILTER_THRESHOLD = 8;
+// A folder that loads faster than this shows no loading state, and the dialog opens with its list.
+const LOADING_DELAY_MS = 150;
+const OPEN_WAIT_MS = 200;
 
 export function bindFileExplorer({
   document, apiRequest, getActiveSessionId, getCsrfToken, closeSidebar, isMobile, onAuthExpired,
@@ -328,8 +331,8 @@ export function bindFileExplorer({
   let directories = [];
   let files = [];
   let browsing = false;
-  // A refresh keeps the current list on screen until the new one arrives.
-  let refreshing = false;
+  // The current list stays on screen until the new one arrives or loading takes noticeably long.
+  let loading = false;
   let browseSequence = 0;
   let editingPath = false;
   let configured = false;
@@ -460,7 +463,6 @@ export function bindFileExplorer({
   }
 
   function renderEntries() {
-    const loading = browsing && !refreshing;
     const listedFolders = showHidden ? directories : directories.filter((name) => !isHidden(name));
     const listedFiles = showHidden ? files : files.filter((file) => !isHidden(file));
     const hiddenCount = directories.length + files.length - listedFolders.length - listedFiles.length;
@@ -579,11 +581,16 @@ export function bindFileExplorer({
   async function browse(path = '', { sessionId, focusFolders = false, refresh = false } = {}) {
     const sequence = ++browseSequence;
     browsing = true;
-    refreshing = refresh;
+    loading = false;
     setError();
     renderLocation();
     renderEntries();
     queue.render();
+    const loadingTimer = setTimeout(() => {
+      if (refresh || sequence !== browseSequence) return;
+      loading = true;
+      renderEntries();
+    }, LOADING_DELAY_MS);
     let succeeded = false;
     try {
       const location = new URLSearchParams(sessionId ? { session: sessionId } : { path });
@@ -598,8 +605,10 @@ export function bindFileExplorer({
       if (sequence !== browseSequence) return;
       setError(failure.message);
     } finally {
+      clearTimeout(loadingTimer);
       if (sequence === browseSequence) {
         browsing = false;
+        loading = false;
         if (succeeded) editingPath = false;
         renderLocation();
         renderEntries();
@@ -631,14 +640,16 @@ export function bindFileExplorer({
     }
   }
 
-  function open(files = []) {
+  async function open(files = []) {
     if (!configured) return;
     closeSidebar();
-    if (!dialog.open) {
-      dialog.showModal();
-      if (!queue.running) browse('', { sessionId: getActiveSessionId() });
-    }
+    const loaded = dialog.open || queue.running ? null : browse('', { sessionId: getActiveSessionId() });
     queue.add(files);
+    if (loaded) await Promise.race([loaded, new Promise((resolve) => { setTimeout(resolve, OPEN_WAIT_MS); })]);
+    if (dialog.open) return;
+    dialog.showModal();
+    // The breadcrumbs can only scroll to the current folder once they are visible.
+    renderLocation();
   }
   opener.addEventListener('click', () => open());
   get('upload-close').addEventListener('click', () => dialog.close());
