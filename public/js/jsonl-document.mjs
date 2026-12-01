@@ -1,3 +1,5 @@
+import { datePrefix, isDate, shownText } from './jsonl-dates.mjs';
+
 // Every cell keeps the JSON text it was read from. Editing one cell therefore leaves the others
 // in its row exactly as written, including integers and decimals JavaScript cannot represent.
 
@@ -223,15 +225,22 @@ function sortRows(rows, { column, direction }) {
 }
 
 // Returns a test for one column's cells, or null when the query filters nothing.
-export function columnFilter(query) {
+export function columnFilter(query, kind) {
   const [, operator, operand] = /^(!=|>=|<=|=|>|<)?\s*(.*)$/s.exec(query.trim());
   const value = operand.toLowerCase();
-  if (!operator) return value ? (cell) => Boolean(cell?.text.toLowerCase().includes(value)) : null;
+  // A date column is compared by the day, month, or year that the query gives.
+  const date = kind === 'date' ? datePrefix(value) : null;
+  const shown = (cell) => shownText(cell, kind).toLowerCase();
+  if (!operator) {
+    return value ? (cell) => Boolean(cell) && (shown(cell).includes(value) || cell.text === date) : null;
+  }
   const number = NUMBER.test(value);
+  const compareDate = (cell) => order(cell.text.slice(0, date.length), date);
   const equals = (cell) => {
     if (!value) return isBlank(cell);
     if (isBlank(cell)) return false;
-    return number && NUMBER.test(cell.text) ? compareNumbers(cell.text, value) === 0 : cell.text.toLowerCase() === value;
+    if (date && isDate(cell.text)) return compareDate(cell) === 0;
+    return number && NUMBER.test(cell.text) ? compareNumbers(cell.text, value) === 0 : shown(cell) === value;
   };
   if (operator === '=') return equals;
   if (operator === '!=') return (cell) => !equals(cell);
@@ -242,17 +251,20 @@ export function columnFilter(query) {
   }[operator];
   return (cell) => {
     if (isBlank(cell)) return false;
+    if (kind === 'date' && isDate(cell.text)) return date !== null && matches(compareDate(cell));
     if (number && NUMBER.test(cell.text)) return matches(compareNumbers(cell.text, value));
-    // Compares dates and text, but never a number with a word.
+    // Compares text, but never a number with a word.
     return /^\d/.test(cell.text) === /^\d/.test(value) && matches(collator.compare(cell.text, value));
   };
 }
 
-export function selectRows(doc, { search = '', filters = new Map(), sort = null } = {}) {
+// `kinds` holds the kind of each column, which decides how its cells read.
+export function selectRows(doc, { search = '', filters = new Map(), sort = null, kinds = new Map() } = {}) {
   const needle = search.trim().toLowerCase();
-  const tests = [...filters].map(([column, query]) => [column, columnFilter(query)]).filter(([, test]) => test);
+  const tests = [...filters].map(([column, query]) => [column, columnFilter(query, kinds.get(column))])
+    .filter(([, test]) => test);
   const rows = doc.rows.filter(({ cells }) => tests.every(([column, test]) => test(cells.get(column)))
-    && (!needle || [...cells.values()].some((cell) => cell.text.toLowerCase().includes(needle))));
+    && (!needle || [...cells].some(([column, cell]) => shownText(cell, kinds.get(column)).toLowerCase().includes(needle))));
   return sort ? sortRows(rows, sort) : rows;
 }
 

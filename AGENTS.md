@@ -47,6 +47,7 @@ node --check public/js/theme.mjs
 node --check public/js/dialogs.mjs
 node --check public/js/jsonl-document.mjs
 node --check public/js/jsonl-columns.mjs
+node --check public/js/jsonl-dates.mjs
 node --check public/js/jsonl-cells.mjs
 node --check public/js/jsonl-menu.mjs
 node --check public/js/jsonl-editor.mjs
@@ -127,7 +128,8 @@ node --test test/*.test.js
   the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
-  display, editors, and filters, never what is stored. `PUT /api/files/content/*` is the only route
+  display, editors, and filters, never what is stored. Date columns store `YYYY-MM-DD` and show and
+  accept `DD.MM.YYYY`, as defined in `public/js/jsonl-dates.mjs`. `PUT /api/files/content/*` is the only route
   that changes workspace content besides uploads: it replaces existing regular `.jsonl` files,
   requires authentication and CSRF, records interactive activity, refuses a version other than the
   `X-File-Version` the caller loaded, and publishes by atomic rename with the file's mode preserved.

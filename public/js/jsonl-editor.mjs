@@ -1,5 +1,7 @@
-import { isDate, listSource, listText } from './jsonl-columns.mjs';
+import { listSource, listText } from './jsonl-columns.mjs';
+import { dateText, isDate, parseDate } from './jsonl-dates.mjs';
 import { isBlank } from './jsonl-document.mjs';
+import { icon } from './icons.mjs';
 
 const NEW_VALUE = 'new';
 const VALUE_PREFIX = 'value:';
@@ -28,19 +30,58 @@ function textControl({ text, typed, numeric, toChange }) {
   };
 }
 
-function dateControl(cell) {
+// A native date input orders its fields by the browser's language, so it only provides the calendar.
+function dateControl({ cell, typed }) {
+  const current = cell?.text ?? '';
   const control = document.createElement('input');
-  control.type = 'date';
-  control.value = cell?.text ?? '';
-  const initial = control.value;
+  control.type = 'text';
+  control.inputMode = 'decimal';
+  control.autocomplete = 'off';
+  control.placeholder = 'DD.MM.YYYY';
+  control.value = typed ?? (current && dateText(current));
+
+  const picker = document.createElement('input');
+  picker.type = 'date';
+  picker.tabIndex = -1;
+  picker.setAttribute('aria-hidden', 'true');
+  picker.addEventListener('input', () => {
+    control.value = picker.value && dateText(picker.value);
+    control.focus({ preventScroll: true });
+  });
+  const showPicker = () => {
+    picker.value = parseDate(control.value) ?? '';
+    try { picker.showPicker(); } catch { /* The date can be typed. */ }
+  };
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.tabIndex = -1;
+  button.title = 'Open calendar (Alt+Down)';
+  button.setAttribute('aria-label', 'Open calendar');
+  button.append(icon('calendar'));
+  // The text keeps the focus, which would otherwise end the edit.
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('click', showPicker);
+  control.addEventListener('keydown', (event) => {
+    if (!event.altKey || event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    showPicker();
+  });
+
+  const node = document.createElement('div');
+  node.className = 'jsonl-date';
+  node.append(control, picker, button);
   return {
     control,
+    node,
     read() {
-      if (control.validity.badInput) throw new Error('Enter a full date.');
-      if (control.value === initial) return null;
-      return { source: control.value ? JSON.stringify(control.value) : 'null' };
+      const entered = control.value.trim();
+      const date = entered && parseDate(entered);
+      if (date === null) throw new Error('Enter a date such as 31.12.2026.');
+      if (date === current) return null;
+      return { source: date ? JSON.stringify(date) : 'null' };
     },
-    ready() {},
+    ready() { if (typed === undefined) control.select(); },
   };
 }
 
@@ -89,7 +130,7 @@ export function openEditor({ node, label, kind, cell, choices, typed, commit, cl
         onNew: () => mount(text({ text: '', typed: undefined, toChange: (value) => ({ source: JSON.stringify(value) }) })),
         onPick: () => finish('stay') });
     }
-    if (kind === 'date' && (isBlank(cell) || isDate(cell.text))) return dateControl(cell);
+    if (kind === 'date' && (isBlank(cell) || isDate(cell.text))) return dateControl({ cell, typed });
     if (kind === 'list' && (isBlank(cell) || listText(cell) !== null)) {
       return text({ text: cell?.type === 'json' ? listText(cell) : '', toChange: (value) => ({ source: listSource(value) }) });
     }
@@ -131,9 +172,9 @@ export function openEditor({ node, label, kind, cell, choices, typed, commit, cl
   function mount(next) {
     mounting = true;
     active = next;
-    const { control } = next;
+    const { control, node: content = control } = next;
     control.setAttribute('aria-label', label);
-    control.addEventListener('keydown', (event) => {
+    content.addEventListener('keydown', (event) => {
       event.stopPropagation();
       if (event.isComposing) return;
       if (event.key === 'Escape') cancel('stay');
@@ -142,14 +183,15 @@ export function openEditor({ node, label, kind, cell, choices, typed, commit, cl
       else return;
       event.preventDefault();
     });
-    control.addEventListener('blur', () => {
+    content.addEventListener('focusout', (event) => {
       // A native picker can take the window's focus while its control stays the active element.
-      const picking = control.tagName !== 'TEXTAREA' && document.activeElement === control;
+      const picking = control.tagName !== 'TEXTAREA'
+        && (content.contains(document.activeElement) || content.contains(event.relatedTarget));
       if (mounting || picking || !open) return;
       if (next.discardOnBlur) cancel(null);
       else finish(null, { focusInvalid: false });
     });
-    wrapper.replaceChildren(control);
+    wrapper.replaceChildren(content);
     control.focus({ preventScroll: true });
     mounting = false;
     next.ready();

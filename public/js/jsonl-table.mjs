@@ -3,6 +3,7 @@ import {
   renameColumn, selectRows, serializeDocument, setCell, setCellSource, skippedSummary,
 } from './jsonl-document.mjs';
 import { columnStats, columnWidths, fittedWidth, listSource, valueCounts } from './jsonl-columns.mjs';
+import { enteredDate, shownText } from './jsonl-dates.mjs';
 import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
@@ -62,6 +63,7 @@ const columns = () => doc.columns.slice(0, MAX_COLUMNS);
 const visibleRows = () => view.slice(0, limit);
 const lineOf = (id) => doc.lines[lineIndex.get(id)];
 const cellOf = (id, column) => lineOf(id)?.cells.get(column);
+const shownCell = (id, column) => shownText(cellOf(id, column), layouts.get(column).kind);
 const columnCells = (column) => doc.rows.map((row) => row.cells.get(column));
 const isDirty = () => revision !== savedRevision;
 const isFiltered = () => Boolean(search.value.trim()) || [...filters.values()].some((query) => query.trim());
@@ -415,7 +417,9 @@ function renderAll() {
 }
 
 function computeView() {
-  view = selectRows(doc, { search: search.value, filters, sort }).map((line) => line.id);
+  syncLayouts();
+  const kinds = new Map([...layouts].map(([column, { kind }]) => [column, kind]));
+  view = selectRows(doc, { search: search.value, filters, sort, kinds }).map((line) => line.id);
 }
 
 function updateView() {
@@ -476,6 +480,11 @@ const MOVES = {
   Home: [0, -Infinity], End: [0, Infinity], PageUp: [-20, 0], PageDown: [20, 0],
 };
 
+function enterText(id, column, text) {
+  const date = enteredDate(text, layouts.get(column).kind);
+  return date ? setCellSource(doc, id, column, JSON.stringify(date)) : setCell(doc, id, column, text);
+}
+
 function startEditing({ typed } = {}) {
   if (conflict || !finishEditing()) return;
   const node = selectedElement();
@@ -492,7 +501,7 @@ function startEditing({ typed } = {}) {
     label: `${column}, line ${lineIndex.get(id) + 1}`,
     choices: kind === 'choice' ? [...valueCounts(columnCells(column)).keys()] : [],
     commit: ({ text, source }) => apply(source === undefined
-      ? setCell(doc, id, column, text) : setCellSource(doc, id, column, source)),
+      ? enterText(id, column, text) : setCellSource(doc, id, column, source)),
     close: (move) => {
       editor = null;
       refreshCell(id, column);
@@ -547,7 +556,7 @@ function pasteSelected(text) {
   try {
     changeSelected(({ id, column, cell, kind }) => (kind === 'list' && !/^\s*[[{]/.test(text)
       && (isBlank(cell) || cell.type === 'json')
-      ? setCellSource(doc, id, column, listSource(text)) : setCell(doc, id, column, text)));
+      ? setCellSource(doc, id, column, listSource(text)) : enterText(id, column, text)));
   } catch (error) {
     setStatus(`Not pasted. ${error.message}`);
   }
@@ -726,7 +735,7 @@ function openCellMenu(id, column, anchor) {
     label: `${column}, line ${lineIndex.get(id) + 1}`, anchor,
     items: [
       { label: 'Edit', action: () => startEditing() },
-      { label: 'Copy', action: () => copyText(cellOf(id, column)?.text ?? '') },
+      { label: 'Copy', action: () => copyText(shownCell(id, column)) },
       { label: 'Clear', action: clearSelected },
       null,
       ...rowItems(id),
@@ -896,7 +905,7 @@ body.addEventListener('pointerover', (event) => {
   const value = node?.querySelector('.jsonl-value');
   if (!value) return;
   const clipped = value.scrollWidth > value.clientWidth || value.scrollHeight > value.clientHeight + 1;
-  const text = clipped && cellOf(positionOf(node).id, positionOf(node).column)?.text;
+  const text = clipped && shownCell(positionOf(node).id, positionOf(node).column);
   if (text) node.title = text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE)}…` : text;
   else node.removeAttribute('title');
 });
@@ -937,7 +946,7 @@ for (const type of ['copy', 'cut']) {
   document.addEventListener(type, (event) => {
     if (!ownsClipboard()) return;
     event.preventDefault();
-    event.clipboardData.setData('text/plain', cellOf(selected.id, selected.column)?.text ?? '');
+    event.clipboardData.setData('text/plain', shownCell(selected.id, selected.column));
     if (type === 'cut') clearSelected();
   });
 }

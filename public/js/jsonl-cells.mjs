@@ -1,6 +1,7 @@
 import {
   choiceHue, choiceHues, columnKind, decimalPad, decimalPlaces, listItems, valueCounts,
 } from './jsonl-columns.mjs';
+import { shownText } from './jsonl-dates.mjs';
 import { isBlank } from './jsonl-document.mjs';
 
 const MAX_CELL_TEXT = 500;
@@ -58,7 +59,7 @@ export function loadFonts() {
 export function naturalWidth(name, cells, { kind, places }, headerSpace) {
   let width = textWidth(name, HEADER_FONT) + headerSpace;
   if (kind === 'number' || kind === 'date') {
-    const texts = cells.map((cell) => (cell ? cell.text + decimalPad(cell.text, places) : ''));
+    const texts = cells.map((cell) => (cell ? shownText(cell, kind) + decimalPad(cell.text, places) : ''));
     const longest = texts.reduce((found, text) => (text.length > found.length ? text : found), '');
     return Math.ceil(Math.max(width, tabularWidth(longest) + CELL_SPACE));
   }
@@ -130,7 +131,7 @@ export function fillCell(node, cell, { kind, places, hues }, { label, search, on
   } else if (kind === 'list' && listItems(cell)) {
     value.append(...listItems(cell).map((item) => chip(item, search)));
   } else if (!isBlank(cell)) {
-    appendText(value, cell.text, search);
+    appendText(value, shownText(cell, kind), search);
     if (type === 'number') {
       const pad = decimalPad(cell.text, places);
       if (pad) {

@@ -874,6 +874,11 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-editor :is(textarea, input, select) { display: block; width: 100%; min-width: 100%; min-height: calc(var(--jsonl-row) - 2px); padding: 5px 11px 4px; background: transparent; color: var(--text); border: 0; border-radius: 0; font: inherit; }
 .jsonl-editor :focus-visible { outline: 0; }
 .jsonl-editor textarea { max-width: min(34rem, 80vw); max-height: 260px; resize: none; field-sizing: content; }
+.jsonl-date { position: relative; min-width: 11.5em; }
+.jsonl-editor .jsonl-date > input { padding-right: 36px; font-variant-numeric: tabular-nums; }
+.jsonl-editor .jsonl-date > input[type="date"] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.jsonl-date > input::placeholder { color: var(--muted); }
+.jsonl-grid .jsonl-date > button { position: absolute; inset: 0 0 0 auto; display: grid; width: 36px; place-items: center; color: var(--muted); }
 .jsonl-editor option { background: var(--panel-raised); }
 .jsonl-editor p { margin: 0; padding: 2px 11px 6px; color: var(--error); font: 12px/18px "Inter", sans-serif; white-space: nowrap; }
 
@@ -1147,6 +1152,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .jsonl-check { margin-block: -12px -11px; }
   .jsonl-check input { width: 20px; height: 20px; }
   .jsonl-editor :is(textarea, input, select) { padding-block: 9px; font-size: 16px; }
+  .jsonl-date { font-size: 16px; }
+  .jsonl-editor .jsonl-date > input { padding-right: 44px; }
+  .jsonl-grid .jsonl-date > button { width: 44px; }
   .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right-color: var(--line-soft); }
   .jsonl-menu button { min-height: 44px; }
   .jsonl-footer { flex-wrap: wrap; }

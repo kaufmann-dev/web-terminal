@@ -1,3 +1,4 @@
+import { isDate } from './jsonl-dates.mjs';
 import { isBlank } from './jsonl-document.mjs';
 
 const CHOICE_MAX_VALUES = 12;
@@ -10,12 +11,6 @@ const BASE_WIDTH = 320;
 const MAX_WIDTH = 960;
 
 const PLAIN_DECIMAL = /^-?\d+(?:\.(\d+))?$/;
-
-export function isDate(text) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
-  const date = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
-}
 
 // The items of a JSON array of strings, or null for any other cell.
 export function listItems(cell) {

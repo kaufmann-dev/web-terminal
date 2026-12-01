@@ -158,3 +158,28 @@ test('search and column filters select rows', async () => {
   assert.deepEqual(ids({ missing: 'x' }), []);
   for (const incomplete of ['', '  ', '>', '<= ']) assert.equal(columnFilter(incomplete), null, incomplete);
 });
+
+test('date columns are searched as shown and sorted by time', async () => {
+  const { parseDocument, selectRows } = await load();
+  const doc = parseDocument(jsonl({ due: '2026-12-31' }, { due: '2027-03-31' }, { due: '2027-01-05' }, { due: null },
+    { due: 'later' }));
+  const kinds = new Map([['due', 'date']]);
+  const ids = (query, search) => selectRows(doc, { kinds, search, filters: new Map([['due', query]]) }).map((row) => row.id);
+  assert.deepEqual(ids('31.'), [0, 1]);
+  assert.deepEqual(ids('5.1.2027'), [2]);
+  assert.deepEqual(ids('2027-01-05'), [2]);
+  assert.deepEqual(ids('2027'), [1, 2]);
+  assert.deepEqual(ids('', '31.03.2027'), [1]);
+  assert.deepEqual(ids('>=5.1.2027'), [1, 2]);
+  assert.deepEqual(ids('>2026-12-31'), [1, 2]);
+  assert.deepEqual(ids('<=01.2027'), [0, 2]);
+  assert.deepEqual(ids('<2027'), [0]);
+  assert.deepEqual(ids('=1.2027'), [2]);
+  assert.deepEqual(ids('=31.12.2026'), [0]);
+  assert.deepEqual(ids('!=31.12.2026'), [1, 2, 3, 4]);
+  assert.deepEqual(ids('='), [3]);
+  assert.deepEqual(ids('>31.1'), []);
+  const sorted = (direction) => selectRows(doc, { kinds, sort: { column: 'due', direction } }).map((row) => row.id);
+  assert.deepEqual(sorted('ascending'), [0, 2, 1, 4, 3]);
+  assert.deepEqual(sorted('descending'), [4, 1, 2, 0, 3]);
+});

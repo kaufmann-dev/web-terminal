@@ -5,6 +5,7 @@ const test = require('node:test');
 
 const load = async () => ({
   ...(await import('../public/js/jsonl-columns.mjs')),
+  ...(await import('../public/js/jsonl-dates.mjs')),
   ...(await import('../public/js/jsonl-document.mjs')),
 });
 
@@ -42,6 +43,26 @@ test('column kinds follow their values', async () => {
   const values = Array.from({ length: 13 }, (_, index) => text(`v${index}`));
   assert.equal(await kind(...values, ...values, ...values), 'text');
   assert.equal(await kind(...values.slice(1), ...values.slice(1)), 'choice');
+});
+
+test('dates are entered day first and stored year first', async () => {
+  const { columnKind, dateText, enteredDate, parseDate, shownText } = await load();
+  assert.equal(dateText('2026-12-31'), '31.12.2026');
+  for (const entered of ['31.3.2027', '31.03.27', ' 31. 03. 2027 ', '31/3/2027', '31-03-2027', '31,3,2027', '31032027', '2027-03-31']) {
+    assert.equal(parseDate(entered), '2027-03-31', entered);
+  }
+  for (const entered of ['', '31.3.', '03/31/2027', '30.2.2027', '0.1.2027', '31.3.202', '310327', '2027-02-30', 'soon']) {
+    assert.equal(parseDate(entered), null, entered);
+  }
+  assert.equal(enteredDate('1.2.27', 'date'), '2027-02-01');
+  assert.equal(enteredDate('1.2.2027', 'empty'), '2027-02-01');
+  for (const entered of ['1.2.27', '01022027', '1-2-2027', '30.2.2027']) assert.equal(enteredDate(entered, 'empty'), null, entered);
+  assert.equal(enteredDate('1.2.2027', 'text'), null);
+  const [date, other] = await cellsOf('"2026-12-31"', '"later"');
+  assert.equal(shownText(date, columnKind([date])), '31.12.2026');
+  assert.equal(shownText(date, 'text'), '2026-12-31');
+  assert.equal(shownText(other, 'date'), 'later');
+  assert.equal(shownText(undefined, 'date'), '');
 });
 
 test('column widths follow content, fill spare room, and keep user widths', async () => {

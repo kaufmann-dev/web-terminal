@@ -349,23 +349,24 @@ or control unrelated native Wayland windows.
   start in the document's folder, and paths starting with `/` start at the filesystem root.
   Embedded HTML appears as text, and remote images appear as their alt text.
 - JSONL files (`.jsonl`, one JSON object per line, up to 5 MiB) open as an editable table. Columns
-  are the objects' keys, and each is shown by what it holds: numbers with aligned decimals, dates,
-  checkboxes for `true` and `false`, tags for lists of text, and colored tags for short text that
+  are the objects' keys, and each is shown by what it holds: numbers with aligned decimals, dates
+  as `31.12.2026`, checkboxes for `true` and `false`, tags for lists of text, and colored tags for short text that
   repeats, such as a status. This never changes what is stored. Click a header to sort ascending,
   descending, then in file order again; its **⋮** menu also renames, inserts, fits, and deletes
   columns. Drag a header's edge to resize a column, or double-click it to fit the content. **Wrap
   text** shows long text on several lines. Column widths and display choices are kept in the browser.
 - The search box covers all columns, and the row under the headers filters single columns: tags and
   checkboxes offer their values, and other fields match text anywhere in the cell or compare with
-  `=`, `!=`, `>`, `>=`, `<`, and `<=`, which also work for dates such as `2026-12-01`. `=` alone finds
-  empty cells. The **Filters** button shows or hides that row. Sorting and filtering never change the
+  `=`, `!=`, `>`, `>=`, `<`, and `<=`, which also work for dates such as `31.12.2026`, months such as
+  `12.2026`, and years. `=` alone finds empty cells. The **Filters** button shows or hides that row. Sorting and filtering never change the
   file. The bar at the bottom shows the number of rows and, for a selected number cell, the sum and
   average of its column over the rows shown. Lines that are not JSON objects stay in the file but are
   not shown.
 - Select a table cell and click it again, press Enter, or start typing to edit it. Enter saves and
   moves down, Tab moves right, Shift+Enter adds a line break, Escape cancels, and Delete clears the
-  cell. Repeating text offers its existing values, dates a date picker, and lists comma-separated
-  text. Text cells keep text; in other cells, numbers, `true`, `false`, and JSON objects and arrays
+  cell. Repeating text offers its existing values and lists comma-separated text. Dates are typed
+  as day, month, and year or picked from the calendar (Alt+Down), and stored as `2026-12-31` so that
+  they sort by time; a date typed into an empty column is stored the same way. Text cells keep text; in other cells, numbers, `true`, `false`, and JSON objects and arrays
   are recognized, and an emptied cell becomes `null`. Copy, cut, and paste work on the selected cell.
   **Add row** is below the last row, and **+** after the last header adds a column. A row number or a
   right-click (Shift+F10) opens a menu to insert, duplicate, or delete rows.
