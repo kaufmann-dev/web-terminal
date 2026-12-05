@@ -157,9 +157,10 @@ bash scripts/start.sh
   On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
-  Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table
-  with keys as column headings and nested tables for mappings and lists, capped at 1,000 values;
-  invalid or oversized frontmatter is shown as an escaped YAML code block.
+  Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
+  top-level keys head rows, nested mappings become tables with keys as column headings, and lists
+  become single-row tables, capped at 1,000 values; invalid or oversized frontmatter is shown as an
+  escaped YAML code block.
   Render `$…$` and `$$…$$` math with the exact `katex` and `@mdit/plugin-katex-slim`
   dependencies, with untrusted commands off and no server log of document content. Render
   `mermaid` fences with the exact `beautiful-mermaid` dependency as inline SVG colored by theme

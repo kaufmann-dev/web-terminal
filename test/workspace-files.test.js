@@ -780,11 +780,12 @@ test('Markdown preview shows YAML frontmatter as a table', async (t) => {
     '# Title',
   ].join('\n'));
   assert.match(html, new RegExp('<div class="markdown-table markdown-frontmatter" role="region" aria-label="Frontmatter" tabindex="0">'
-    + '<table><thead><tr><th>name</th><th>description</th><th>tags</th><th>meta</th><th>empty</th></tr></thead>'
-    + '<tbody><tr><td>demo</td><td>Uses &lt;b&gt; &amp; more</td>'
-    + '<td><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></td>'
-    + '<td><table><thead><tr><th>owner</th><th>since</th></tr></thead><tbody><tr><td>me</td><td>2026-01-01</td></tr></tbody></table></td>'
-    + '<td></td></tr></tbody></table></div>\n<h1 id="md-title">Title</h1>'));
+    + '<table><tbody><tr><th scope="row">name</th><td>demo</td></tr>'
+    + '<tr><th scope="row">description</th><td>Uses &lt;b&gt; &amp; more</td></tr>'
+    + '<tr><th scope="row">tags</th><td><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></td></tr>'
+    + '<tr><th scope="row">meta</th><td><table><thead><tr><th>owner</th><th>since</th></tr></thead>'
+    + '<tbody><tr><td>me</td><td>2026-01-01</td></tr></tbody></table></td></tr>'
+    + '<tr><th scope="row">empty</th><td></td></tr></tbody></table></div>\n<h1 id="md-title">Title</h1>'));
   assert.doesNotMatch(html, /<hr>|<h2/);
 
   const invalid = await preview('invalid.md', '---\nkey: [unclosed <x>\n---\ntext\n');

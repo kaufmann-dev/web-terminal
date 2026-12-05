@@ -144,8 +144,9 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   }
 };
 
-// YAML frontmatter is shown as a table like GitHub's: keys head the columns, and nested mappings and
-// lists become nested tables. The value budget stops aliases from expanding without bound.
+// YAML frontmatter is shown as a table like GitHub's: top-level keys head the rows, keys of nested
+// mappings head their columns, and lists become single-row tables. The value budget stops aliases
+// from expanding without bound.
 function frontmatterTable(data) {
   let budget = MAX_FRONTMATTER_VALUES;
   const cell = (value) => {
@@ -162,7 +163,8 @@ function frontmatterTable(data) {
     }
     return escapeHtml(String(value));
   };
-  return cell(data);
+  return '<table><tbody>' + Object.entries(data).map(([key, value]) =>
+    '<tr><th scope="row">' + escapeHtml(key) + '</th><td>' + cell(value) + '</td></tr>').join('') + '</tbody></table>';
 }
 
 function renderFrontmatter(source) {
