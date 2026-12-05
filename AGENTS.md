@@ -157,6 +157,13 @@ bash scripts/start.sh
   On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
+  Render `$…$` and `$$…$$` math with the exact `katex` and `@mdit/plugin-katex-slim`
+  dependencies, with untrusted commands off and no server log of document content. Render
+  `mermaid` fences with the exact `beautiful-mermaid` dependency as inline SVG colored by theme
+  tokens, without its external font import; a diagram it cannot render falls back to the code block
+  with an escaped note. Both plugin packages are ES modules loaded with `import()`. The diagrams'
+  `<style>` blocks are the only reason the reader's policy allows inline style elements; it still
+  runs no script.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
   scripts are the same-origin `public/js/jsonl-*.mjs`, `icons.mjs`, `theme.mjs`, and `dialogs.mjs`
   modules; its policy keeps `script-src 'self'` and `style-src 'self'` without inline script or style, and it builds
@@ -181,8 +188,8 @@ bash scripts/start.sh
   terminal. Keep `SERVER_ONLY_ENVIRONMENT` in `app.js` and `server_only_environment` in `scripts/start.sh` identical.
 - Login sessions use a bounded, expiring in-process `memorystore`, and PTY sessions are also
   process-local. Do not configure multiple application replicas without replacing both designs.
-- Serve only the pinned xterm browser module, fit addon, stylesheet, and self-hosted font files
-  through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
+- Serve only the pinned xterm browser module, fit addon, stylesheet, the KaTeX stylesheet and its
+  woff2 fonts, and self-hosted font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
   so adjacent block-character rows remain continuous. Do not copy package artifacts into the
   repository or add a bundler.
 - At widths of 720px or less, the key toolbar stays usable while the software keyboard is open:
@@ -199,7 +206,8 @@ bash scripts/start.sh
 - Take every color from the theme tokens at the top of `public/css/style.css`, and define each token
   for both the dark and the light theme. The server reads the `theme` cookie and puts `data-theme` on
   `<html>` in every page, because the Markdown reader runs no script and no page may use inline
-  script. Dark is the default. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
+  script. Dark is the default. A `@media print` block repeats the light tokens so printouts are
+  always light and leave out the preview header. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
   keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
   background, and keep the dark entry free of it.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller

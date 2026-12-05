@@ -20,6 +20,8 @@ function block(selector) {
 
 const darkBlock = block(':root');
 const lightBlock = block(':root[data-theme="light"]');
+const printStart = stylesheet.indexOf('@media print {\n  :root {\n');
+const printBlock = stylesheet.slice(printStart, stylesheet.indexOf('\n  }\n', printStart) + 4);
 const tokens = (css) => Object.fromEntries([...css.matchAll(/(--[a-z-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
 
 function contrast(first, second) {
@@ -36,7 +38,11 @@ test('both themes define the same colors and nothing else does', () => {
   assert.deepEqual(Object.keys(light), Object.keys(dark));
   assert.match(darkBlock, /color-scheme: dark;/);
   assert.match(lightBlock, /color-scheme: light;/);
-  const rest = stylesheet.replace(darkBlock, '').replace(lightBlock, '').replace('transparent, #000 32px', '');
+  assert.notEqual(printStart, -1);
+  assert.match(printBlock, /color-scheme: light;/);
+  assert.deepEqual(tokens(printBlock), light, 'printing uses the light theme');
+  const rest = stylesheet.replace(darkBlock, '').replace(lightBlock, '').replace(printBlock, '')
+    .replace('transparent, #000 32px', '');
   assert.deepEqual(rest.match(/#[0-9a-f]{3,8}\b(?=[;,\s)])|rgba?\([^)]*\)|oklch\(\d[^)]*\)/gi) ?? [], []);
   // Every token in use exists in a theme block or as a derived color.
   const derived = tokens(block('/* Derived colors */\n:root'));

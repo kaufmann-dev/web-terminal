@@ -53,7 +53,9 @@ function isValidTerminalSessionId(id) {
 
 const PREVIEWS = new Map([
   ['markdown', {
-    csp: MARKDOWN_CSP, read: readMarkdownPreview, layout: { type: 'markdown', mainClass: 'markdown-prose' },
+    csp: MARKDOWN_CSP,
+    read: readMarkdownPreview,
+    layout: { type: 'markdown', mainClass: 'markdown-prose', stylesheets: ['/vendor/katex/katex.min.css'] },
     wrongType: 'Choose a .md or .markdown file to preview.',
     unavailable: 'The Markdown preview could not be opened.',
   }],
@@ -516,6 +518,9 @@ function createWebTerminal(options = {}) {
   const xtermModule = path.join(path.dirname(xtermEntry), 'xterm.mjs');
   const fitModule = path.join(path.dirname(fitEntry), 'addon-fit.mjs');
   const xtermStylesheet = path.join(path.dirname(path.dirname(xtermEntry)), 'css', 'xterm.css');
+  const katexStylesheet = require.resolve('katex/dist/katex.min.css');
+  const katexFontDirectory = path.join(path.dirname(katexStylesheet), 'fonts');
+  const katexFonts = fs.readdirSync(katexFontDirectory).filter((fileName) => fileName.endsWith('.woff2'));
   const fontFiles = new Map([
     ['inter-400.woff2', path.join(path.dirname(interEntry), 'files', 'inter-latin-400-normal.woff2')],
     ['inter-500.woff2', path.join(path.dirname(interEntry), 'files', 'inter-latin-500-normal.woff2')],
@@ -539,6 +544,12 @@ function createWebTerminal(options = {}) {
   app.get('/vendor/xterm/xterm.mjs', requireAuth, (req, res) => res.sendFile(xtermModule));
   app.get('/vendor/xterm/addon-fit.mjs', requireAuth, (req, res) => res.sendFile(fitModule));
   app.get('/vendor/xterm/xterm.css', requireAuth, (req, res) => res.sendFile(xtermStylesheet));
+  app.get('/vendor/katex/katex.min.css', requireAuth, (req, res) => res.sendFile(katexStylesheet));
+  for (const fileName of katexFonts) {
+    app.get(`/vendor/katex/fonts/${fileName}`, requireAuth, (req, res) => {
+      res.type('font/woff2').sendFile(path.join(katexFontDirectory, fileName));
+    });
+  }
 
   app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });

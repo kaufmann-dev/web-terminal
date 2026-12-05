@@ -11,7 +11,8 @@ const { escapeHtml } = new MarkdownIt().utils;
 // Renders the page around a file preview, with the same header for every type. `content` and
 // `headerContent` are trusted HTML; everything else is escaped.
 function renderPreviewPage(documentPath, {
-  theme, type, bodyClass, mainClass, titleTag = 'strong', headerContent, content, message, source, download,
+  theme, type, bodyClass, mainClass, titleTag = 'strong', stylesheets = [],
+  headerContent, content, message, source, download,
 }) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
@@ -25,7 +26,7 @@ function renderPreviewPage(documentPath, {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${filename} — Terminal</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/style.css">
+  ${stylesheets.map((href) => '<link rel="stylesheet" href="' + escapeHtml(href) + '">\n  ').join('')}<link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="preview-page${bodyClass ? ' ' + bodyClass : ''}">
   ${ICON_SPRITE}

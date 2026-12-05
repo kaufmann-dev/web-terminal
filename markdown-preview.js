@@ -10,12 +10,24 @@ const { fileContentUrl, fileOpenUrl, filePreviewType } = require('./public/js/wo
 const MAX_MARKDOWN_BYTES = 512 * 1024;
 const HEADING_PREFIX = 'md-';
 const markdown = new MarkdownIt({ html: false, linkify: false });
+const DIAGRAM_FONT_IMPORT = /^\s*@import url\('https:\/\/fonts\.googleapis\.com\/[^']*'\);\n/gm;
 
+// Both packages are ES modules that cannot be required. Math renders with KaTeX; KaTeX's strict-mode
+// warnings would echo document content into the server log, so they are ignored.
+const markdownReady = Promise.all([
+  import('@mdit/plugin-katex-slim'),
+  import('beautiful-mermaid'),
+]).then(([{ katex }, { renderMermaidSVG }]) => {
+  markdown.use(katex, { delimiters: 'dollars', logger: () => 'ignore' });
+  return renderMermaidSVG;
+});
+
+// Mermaid diagrams carry a <style> block, the only inline style element on the page.
 const MARKDOWN_CSP = [
   'sandbox allow-same-origin allow-downloads',
   "default-src 'none'",
   "script-src 'none'",
-  "style-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
   "style-src-attr 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self'",
@@ -95,6 +107,26 @@ markdown.renderer.rules.table_open = (tokens, index, options, _env, renderer) =>
 markdown.renderer.rules.table_close = (tokens, index, options, _env, renderer) =>
   renderer.renderToken(tokens, index, options) + '</div>\n';
 
+// Diagram colors come from the page's theme tokens. The SVG defines --bg, --fg, and --line itself, so
+// those must name other tokens; --accent, --muted, and --border are inherited from the page.
+const renderFence = markdown.renderer.rules.fence;
+markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+  const token = tokens[index];
+  if (token.info.trim().split(/\s+/, 1)[0] !== 'mermaid') {
+    return renderFence(tokens, index, options, env, renderer);
+  }
+  try {
+    const svg = env.renderMermaid(token.content, {
+      bg: 'var(--panel)', fg: 'var(--text)', line: 'var(--muted)', transparent: true, font: 'Inter',
+    });
+    return '<div class="markdown-diagram" role="region" aria-label="Scrollable diagram" tabindex="0">'
+      + svg.replace(DIAGRAM_FONT_IMPORT, '') + '</div>\n';
+  } catch (error) {
+    return '<p class="markdown-diagram-error">Diagram could not be rendered: '
+      + escapeHtml(error.message) + '</p>\n' + renderFence(tokens, index, options, env, renderer);
+  }
+};
+
 async function readMarkdownPreview(file, documentPath) {
   const actions = { source: true, download: true };
   const oversized = { status: 413, message: 'This file exceeds the 512 KiB preview limit.', ...actions };
@@ -121,7 +153,8 @@ async function readMarkdownPreview(file, documentPath) {
     return { status: 415, message: 'This file is not valid UTF-8 Markdown.', download: true };
   }
 
-  const content = markdown.render(text, { documentPath, slugger: new GithubSlugger() });
+  const renderMermaid = await markdownReady;
+  const content = markdown.render(text, { documentPath, slugger: new GithubSlugger(), renderMermaid });
   return { content, message: content ? '' : 'This file is empty.', ...actions };
 }
 

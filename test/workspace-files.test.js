@@ -707,6 +707,52 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.equal((await fetch(previewUrl, { headers, redirect: 'manual' })).status, 302);
 });
 
+test('Markdown preview renders math and Mermaid diagrams without scripts', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const source = [
+    'Inline $a^2$ and broken $\\frac{$ math.',
+    '',
+    '$$\\frac{1}{2}$$',
+    '',
+    '```mermaid',
+    'flowchart LR',
+    '  A["<img src=x> & Label"] -.-> B',
+    '```',
+    '',
+    '```mermaid',
+    'pie',
+    '  "A" : 1',
+    '```',
+  ].join('\n');
+  await fs.writeFile(path.join(directory, 'math.md'), source);
+
+  const preview = await fetch(contentUrl(base, directory, 'math.md') + '?view=markdown', { headers });
+  assert.equal(preview.status, 200);
+  const csp = preview.headers.get('content-security-policy');
+  assert.match(csp, /^sandbox allow-same-origin allow-downloads;/);
+  assert.match(csp, /script-src 'none'/);
+  assert.match(csp, /style-src 'self' 'unsafe-inline'/);
+  const html = await preview.text();
+  assert.match(html, /href="\/vendor\/katex\/katex\.min\.css">\s*<link rel="stylesheet" href="\/static\/css\/style\.css">/);
+  assert.match(html, /<span class="katex">/);
+  assert.match(html, /class="katex-display"/);
+  assert.match(html, /class="katex-error"/);
+  assert.match(html, /<div class="markdown-diagram" role="region" aria-label="Scrollable diagram" tabindex="0"><svg /);
+  assert.match(html, /&lt;img src=x&gt; &amp; Label/);
+  assert.doesNotMatch(html, /<img|fonts\.googleapis\.com|<script/);
+  assert.match(html, /<p class="markdown-diagram-error">Diagram could not be rendered: [^<]+<\/p>\n<pre><code class="language-mermaid">pie/);
+
+  const stylesheet = `${base}/vendor/katex/katex.min.css`;
+  assert.equal((await fetch(stylesheet, { redirect: 'manual' })).status, 302);
+  const css = await fetch(stylesheet, { headers });
+  assert.match(css.headers.get('content-type'), /^text\/css/);
+  assert.match(await css.text(), /url\(fonts\/KaTeX_Main-Regular\.woff2\)/);
+  const font = await fetch(`${base}/vendor/katex/fonts/KaTeX_Main-Regular.woff2`, { headers });
+  assert.match(font.headers.get('content-type'), /^font\/woff2/);
+  assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString('ascii'), 'wOF2');
+  assert.equal((await fetch(`${base}/vendor/katex/fonts/KaTeX_Main-Regular.ttf`, { headers })).status, 404);
+});
+
 test('Markdown preview handles empty, oversized, invalid, and unavailable files', async (t) => {
   const { base, headers, directory, store } = await serviceFixture(t);
   const files = [

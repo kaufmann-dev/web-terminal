@@ -753,7 +753,7 @@ body.preview-page {
 .markdown-prose h2 { font-size: 23px; letter-spacing: -0.02em; }
 .markdown-prose h3 { font-size: 18px; }
 .markdown-prose :is(h4, h5, h6) { font-size: 16px; }
-.markdown-prose :is(p, ul, ol, blockquote, pre, .markdown-table) { margin-block: 0 1em; }
+.markdown-prose :is(p, ul, ol, blockquote, pre, .markdown-table, .markdown-diagram) { margin-block: 0 1em; }
 .markdown-prose :is(ul, ol) { padding-inline-start: 1.65em; }
 .markdown-prose li + li { margin-block-start: 0.25em; }
 .markdown-prose li > :is(ul, ol) { margin-block-end: 0; }
@@ -784,6 +784,11 @@ body.preview-page {
   text-align: start;
 }
 .markdown-table th { background: var(--panel-raised); font-weight: 600; }
+.markdown-diagram { overflow-x: auto; padding: 12px; background: var(--panel); border: 1px solid var(--border); }
+.markdown-diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.markdown-diagram-error { margin-block: 0 0.5em; color: var(--muted); font-size: 14px; }
+.markdown-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
+.markdown-prose .katex-error { color: var(--error) !important; }
 .preview-message { color: var(--muted); }
 
 /* JSONL table */
@@ -1343,4 +1348,36 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .mobile-terminal-key.is-feedback-active {
     animation-duration: 0.01ms !important;
   }
+}
+
+/* Printing uses the light theme and leaves out the page header. */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --panel: #f6f7f9;
+    --panel-raised: #eceff3;
+    --border: #d3d9e1;
+    --text: #1b1f26;
+    --muted: #5b6573;
+    --accent: #177a76;
+    --accent-bright: #0b5f5c;
+    --on-accent: #ffffff;
+    --error: #c02b2b;
+    --file-document: #2b5fc7;
+    --file-table: #2f7d32;
+    --mark: #f0c05a;
+    --on-mark: #0b0c10;
+    --backdrop: rgb(27 31 38 / 40%);
+    --tag: 0.93 0.045;
+    --on-tag: 0.38 0.09;
+  }
+
+  .preview-header { display: none; }
+  html:has(> .preview-page) { scroll-padding-top: 0; }
+  body.preview-page { --preview-gutter: 0px; font-size: 11pt; }
+  .markdown-prose { width: auto; padding-block: 0; }
+  .markdown-prose :is(.markdown-table, .markdown-diagram, .katex-display) { overflow: visible; }
+  .markdown-prose :is(.markdown-diagram, pre, tr, .katex-display, img) { break-inside: avoid; }
+  .markdown-prose :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
 }
