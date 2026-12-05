@@ -100,6 +100,18 @@ markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
   return renderImage(tokens, index, options, env, renderer);
 };
 
+// A paragraph that is bold from start to end acts as a heading, so printing keeps it with what follows.
+markdown.renderer.rules.paragraph_open = (tokens, index, options, _env, renderer) => {
+  const children = tokens[index + 1].children.filter((child) => child.type !== 'text' || child.content);
+  let depth = 0;
+  const bold = children.length > 2 && children.every((child, position) => {
+    depth += child.type === 'strong_open' ? 1 : child.type === 'strong_close' ? -1 : 0;
+    return depth > 0 || position === children.length - 1;
+  });
+  if (bold) tokens[index].attrSet('class', 'markdown-subheading');
+  return renderer.renderToken(tokens, index, options);
+};
+
 markdown.renderer.rules.table_open = (tokens, index, options, _env, renderer) =>
   '<div class="markdown-table" role="region" aria-label="Scrollable table" tabindex="0">'
   + renderer.renderToken(tokens, index, options);

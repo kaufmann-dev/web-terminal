@@ -207,7 +207,8 @@ bash scripts/start.sh
   for both the dark and the light theme. The server reads the `theme` cookie and puts `data-theme` on
   `<html>` in every page, because the Markdown reader runs no script and no page may use inline
   script. Dark is the default. A `@media print` block repeats the light tokens so printouts are
-  always light and leave out the preview header. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
+  always light, leave out the preview header, and keep headings and paragraphs that are bold
+  throughout with what follows. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
   keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
   background, and keep the dark entry free of it.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller

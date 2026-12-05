@@ -714,6 +714,10 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
     '',
     '$$\\frac{1}{2}$$',
     '',
+    '**Bold label**',
+    '',
+    '**Lead:** text',
+    '',
     '```mermaid',
     'flowchart LR',
     '  A["<img src=x> & Label"] -.-> B',
@@ -737,6 +741,8 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
   assert.match(html, /<span class="katex">/);
   assert.match(html, /class="katex-display"/);
   assert.match(html, /class="katex-error"/);
+  assert.match(html, /<p class="markdown-subheading"><strong>Bold label<\/strong><\/p>/);
+  assert.match(html, /<p><strong>Lead:<\/strong> text<\/p>/);
   assert.match(html, /<div class="markdown-diagram" role="region" aria-label="Scrollable diagram" tabindex="0"><svg /);
   assert.match(html, /&lt;img src=x&gt; &amp; Label/);
   assert.doesNotMatch(html, /<img|fonts\.googleapis\.com|<script/);

@@ -1379,5 +1379,5 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .markdown-prose { width: auto; padding-block: 0; }
   .markdown-prose :is(.markdown-table, .markdown-diagram, .katex-display) { overflow: visible; }
   .markdown-prose :is(.markdown-diagram, pre, tr, .katex-display, img) { break-inside: avoid; }
-  .markdown-prose :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  .markdown-prose :is(h1, h2, h3, h4, h5, h6, .markdown-subheading) { break-after: avoid; }
 }
