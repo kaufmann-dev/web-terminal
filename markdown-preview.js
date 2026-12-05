@@ -120,7 +120,8 @@ markdown.renderer.rules.table_close = (tokens, index, options, _env, renderer) =
   renderer.renderToken(tokens, index, options) + '</div>\n';
 
 // Diagram colors come from the page's theme tokens. The SVG defines --bg, --fg, and --line itself, so
-// those must name other tokens; --accent, --muted, and --border are inherited from the page.
+// those must name other tokens; --accent, --muted, and --border are inherited from the page. The
+// stylesheet sizes each diagram from the width the renderer gives it.
 const renderFence = markdown.renderer.rules.fence;
 markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   const token = tokens[index];
@@ -131,8 +132,9 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
     const svg = env.renderMermaid(token.content, {
       bg: 'var(--panel)', fg: 'var(--text)', line: 'var(--muted)', transparent: true, font: 'Inter',
     });
-    return '<div class="markdown-diagram" role="region" aria-label="Scrollable diagram" tabindex="0">'
-      + svg.replace(DIAGRAM_FONT_IMPORT, '') + '</div>\n';
+    const width = Math.ceil(svg.match(/^<svg [^>]*?\bwidth="([\d.]+)"/)[1]);
+    return `<div class="markdown-diagram" style="--diagram-width: ${width}px" role="region" `
+      + 'aria-label="Scrollable diagram" tabindex="0">' + svg.replace(DIAGRAM_FONT_IMPORT, '') + '</div>\n';
   } catch (error) {
     return '<p class="markdown-diagram-error">Diagram could not be rendered: '
       + escapeHtml(error.message) + '</p>\n' + renderFence(tokens, index, options, env, renderer);

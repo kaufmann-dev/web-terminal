@@ -47,7 +47,7 @@ test('both themes define the same colors and nothing else does', () => {
   // Every token in use exists in a theme block or as a derived color.
   const derived = tokens(block('/* Derived colors */\n:root'));
   for (const [, name] of rest.matchAll(/var\((--[a-z-]+)/g)) {
-    if (!/^--(?:hue|preview-|jsonl-|mobile-)/.test(name)) assert.ok(dark[name] ?? derived[name], name);
+    if (!/^--(?:hue|preview-|jsonl-|mobile-|diagram-)/.test(name)) assert.ok(dark[name] ?? derived[name], name);
   }
 });
 

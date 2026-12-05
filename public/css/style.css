@@ -784,8 +784,14 @@ body.preview-page {
   text-align: start;
 }
 .markdown-table th { background: var(--panel-raised); font-weight: 600; }
-.markdown-diagram { overflow-x: auto; padding: 12px; background: var(--panel); border: 1px solid var(--border); }
-.markdown-diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.markdown-diagram { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); }
+/* Wide diagrams shrink to 70% of their size at most, which keeps labels near 9px, and scroll beyond. */
+.markdown-diagram svg {
+  display: block;
+  width: min(var(--diagram-width), max(100%, var(--diagram-width) * 0.7));
+  height: auto;
+  margin-inline: auto;
+}
 .markdown-diagram-error { margin-block: 0 0.5em; color: var(--muted); font-size: 14px; }
 .markdown-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
 .markdown-prose .katex-error { color: var(--error) !important; }
@@ -1378,6 +1384,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   body.preview-page { --preview-gutter: 0px; font-size: 11pt; }
   .markdown-prose { width: auto; padding-block: 0; }
   .markdown-prose :is(.markdown-table, .markdown-diagram, .katex-display) { overflow: visible; }
+  .markdown-diagram svg { width: min(var(--diagram-width), 100%); max-height: 90vh; }
   .markdown-prose :is(.markdown-diagram, pre, tr, .katex-display, img) { break-inside: avoid; }
   .markdown-prose :is(h1, h2, h3, h4, h5, h6, .markdown-subheading) { break-after: avoid; }
 }

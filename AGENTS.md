@@ -161,7 +161,8 @@ bash scripts/start.sh
   dependencies, with untrusted commands off and no server log of document content. Render
   `mermaid` fences with the exact `beautiful-mermaid` dependency as inline SVG colored by theme
   tokens, without its external font import; a diagram it cannot render falls back to the code block
-  with an escaped note. Both plugin packages are ES modules loaded with `import()`. The diagrams'
+  with an escaped note. Diagrams shrink to at most 70% of their rendered width on screen and scroll
+  beyond that; printouts fit them to the page. Both plugin packages are ES modules loaded with `import()`. The diagrams'
   `<style>` blocks are the only reason the reader's policy allows inline style elements; it still
   runs no script.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
