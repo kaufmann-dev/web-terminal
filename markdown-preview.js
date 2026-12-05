@@ -3,6 +3,7 @@
 const path = require('node:path').posix;
 const MarkdownIt = require('markdown-it');
 const GithubSlugger = require('github-slugger').default;
+const yaml = require('js-yaml');
 const { isWorkspaceImage } = require('./workspace-file-store');
 const { escapeHtml } = require('./file-preview');
 const { fileContentUrl, fileOpenUrl, filePreviewType } = require('./public/js/workspace-file-urls.mjs');
@@ -10,6 +11,8 @@ const { fileContentUrl, fileOpenUrl, filePreviewType } = require('./public/js/wo
 const MAX_MARKDOWN_BYTES = 512 * 1024;
 const HEADING_PREFIX = 'md-';
 const markdown = new MarkdownIt({ html: false, linkify: false });
+const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+const MAX_FRONTMATTER_VALUES = 1000;
 const DIAGRAM_FONT_IMPORT = /^\s*@import url\('https:\/\/fonts\.googleapis\.com\/[^']*'\);\n/gm;
 
 // Both packages are ES modules that cannot be required. Math renders with KaTeX; KaTeX's strict-mode
@@ -141,6 +144,39 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   }
 };
 
+// YAML frontmatter is shown as a table like GitHub's: keys head the columns, and nested mappings and
+// lists become nested tables. The value budget stops aliases from expanding without bound.
+function frontmatterTable(data) {
+  let budget = MAX_FRONTMATTER_VALUES;
+  const cell = (value) => {
+    if (--budget < 0) throw new RangeError('Frontmatter is too large.');
+    if (value === null || value === undefined) return '';
+    if (Array.isArray(value)) {
+      return '<table><tbody><tr>' + value.map((item) => '<td>' + cell(item) + '</td>').join('') + '</tr></tbody></table>';
+    }
+    if (typeof value === 'object') {
+      const entries = Object.entries(value);
+      return '<table><thead><tr>' + entries.map(([key]) => '<th>' + escapeHtml(key) + '</th>').join('')
+        + '</tr></thead><tbody><tr>' + entries.map(([, item]) => '<td>' + cell(item) + '</td>').join('')
+        + '</tr></tbody></table>';
+    }
+    return escapeHtml(String(value));
+  };
+  return cell(data);
+}
+
+function renderFrontmatter(source) {
+  if (!source?.trim()) return '';
+  try {
+    const data = yaml.load(source);
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      return '<div class="markdown-table markdown-frontmatter" role="region" aria-label="Frontmatter" tabindex="0">'
+        + frontmatterTable(data) + '</div>\n';
+    }
+  } catch { /* Invalid or oversized YAML is shown as source. */ }
+  return '<pre class="markdown-frontmatter"><code class="language-yaml">' + escapeHtml(source) + '</code></pre>\n';
+}
+
 async function readMarkdownPreview(file, documentPath) {
   const actions = { source: true, download: true };
   const oversized = { status: 413, message: 'This file exceeds the 512 KiB preview limit.', ...actions };
@@ -168,7 +204,10 @@ async function readMarkdownPreview(file, documentPath) {
   }
 
   const renderMermaid = await markdownReady;
-  const content = markdown.render(text, { documentPath, slugger: new GithubSlugger(), renderMermaid });
+  const frontmatter = text.match(FRONTMATTER);
+  const body = frontmatter ? text.slice(frontmatter[0].length) : text;
+  const content = (frontmatter ? renderFrontmatter(frontmatter[1]) : '')
+    + markdown.render(body, { documentPath, slugger: new GithubSlugger(), renderMermaid });
   return { content, message: content ? '' : 'This file is empty.', ...actions };
 }
 

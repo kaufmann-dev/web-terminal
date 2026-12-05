@@ -759,6 +759,45 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
   assert.equal((await fetch(`${base}/vendor/katex/fonts/KaTeX_Main-Regular.ttf`, { headers })).status, 404);
 });
 
+test('Markdown preview shows YAML frontmatter as a table', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const preview = async (name, source) => {
+    await fs.writeFile(path.join(directory, name), source);
+    const response = await fetch(contentUrl(base, directory, name) + '?view=markdown', { headers });
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+
+  const html = await preview('skill.md', [
+    '---',
+    'name: demo',
+    'description: Uses <b> & more',
+    'tags: [a, b]',
+    'meta: {owner: me, since: 2026-01-01}',
+    'empty:',
+    '---',
+    '',
+    '# Title',
+  ].join('\n'));
+  assert.match(html, new RegExp('<div class="markdown-table markdown-frontmatter" role="region" aria-label="Frontmatter" tabindex="0">'
+    + '<table><thead><tr><th>name</th><th>description</th><th>tags</th><th>meta</th><th>empty</th></tr></thead>'
+    + '<tbody><tr><td>demo</td><td>Uses &lt;b&gt; &amp; more</td>'
+    + '<td><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></td>'
+    + '<td><table><thead><tr><th>owner</th><th>since</th></tr></thead><tbody><tr><td>me</td><td>2026-01-01</td></tr></tbody></table></td>'
+    + '<td></td></tr></tbody></table></div>\n<h1 id="md-title">Title</h1>'));
+  assert.doesNotMatch(html, /<hr>|<h2/);
+
+  const invalid = await preview('invalid.md', '---\nkey: [unclosed <x>\n---\ntext\n');
+  assert.match(invalid, /<pre class="markdown-frontmatter"><code class="language-yaml">key: \[unclosed &lt;x&gt;<\/code><\/pre>\n<p>text<\/p>/);
+
+  const bomb = ['---', 'a: &a [x, x, x, x, x, x, x, x, x, x]'];
+  for (let level = 1; level < 6; level += 1) bomb.push(`${'b'.repeat(level)}: &${'b'.repeat(level)} [${Array(10).fill(level === 1 ? '*a' : `*${'b'.repeat(level - 1)}`).join(', ')}]`);
+  assert.match(await preview('bomb.md', [...bomb, '---', ''].join('\n')), /<pre class="markdown-frontmatter">/);
+
+  assert.match(await preview('empty-frontmatter.md', '---\n---\n'), /This file is empty/);
+  assert.match(await preview('rule.md', 'text\n\n---\nname: x\n---\n'), /<p>text<\/p>\n<hr>/);
+});
+
 test('Markdown preview handles empty, oversized, invalid, and unavailable files', async (t) => {
   const { base, headers, directory, store } = await serviceFixture(t);
   const files = [

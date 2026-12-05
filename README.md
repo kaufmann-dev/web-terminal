@@ -16,7 +16,7 @@ left off: your shells keep running when you close the tab.
 | ----------------- | ------------------------------------------------------------------------------- |
 | Sessions          | Run several shells at once, labeled by what is running in them                  |
 | Files             | Browse, preview, download, and upload; folders download as ZIP                  |
-| Markdown reader   | Read and print `.md` files with tables, math, Mermaid diagrams, and images      |
+| Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images |
 | JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                  |
 | Dictation         | Speak into the terminal in 25 European languages; audio never leaves the server |
 | Photos and images | Take a photo or paste an image; its file path is inserted for you               |

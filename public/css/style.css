@@ -784,6 +784,8 @@ body.preview-page {
   text-align: start;
 }
 .markdown-table th { background: var(--panel-raised); font-weight: 600; }
+.markdown-frontmatter td { vertical-align: top; }
+.markdown-frontmatter td > table { width: auto; }
 .markdown-diagram { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); }
 /* Wide diagrams shrink to 70% of their size at most, which keeps labels near 9px, and scroll beyond. */
 .markdown-diagram svg {
