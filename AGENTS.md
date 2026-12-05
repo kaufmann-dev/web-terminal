@@ -159,7 +159,8 @@ bash scripts/start.sh
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
   top-level keys head rows, nested mappings become tables with keys as column headings, and lists
-  become single-row tables, capped at 1,000 values; invalid or oversized frontmatter is shown as an
+  become single-row tables, capped at 1,000 values. Each top-level nested table scrolls on its own so
+  long values in other rows wrap to the page. Invalid or oversized frontmatter is shown as an
   escaped YAML code block.
   Render `$…$` and `$$…$$` math with the exact `katex` and `@mdit/plugin-katex-slim`
   dependencies, with untrusted commands off and no server log of document content. Render

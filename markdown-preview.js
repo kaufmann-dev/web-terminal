@@ -145,8 +145,9 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
 };
 
 // YAML frontmatter is shown as a table like GitHub's: top-level keys head the rows, keys of nested
-// mappings head their columns, and lists become single-row tables. The value budget stops aliases
-// from expanding without bound.
+// mappings head their columns, and lists become single-row tables. Each top-level nested table scrolls
+// on its own, so long text in other rows still wraps to the page. The value budget stops aliases from
+// expanding without bound.
 function frontmatterTable(data) {
   let budget = MAX_FRONTMATTER_VALUES;
   const cell = (value) => {
@@ -163,8 +164,13 @@ function frontmatterTable(data) {
     }
     return escapeHtml(String(value));
   };
-  return '<table><tbody>' + Object.entries(data).map(([key, value]) =>
-    '<tr><th scope="row">' + escapeHtml(key) + '</th><td>' + cell(value) + '</td></tr>').join('') + '</tbody></table>';
+  return '<table><tbody>' + Object.entries(data).map(([key, value]) => {
+    const content = value !== null && typeof value === 'object'
+      ? '<div class="markdown-frontmatter-scroll" role="region" aria-label="' + escapeHtml(key)
+        + '" tabindex="0">' + cell(value) + '</div>'
+      : cell(value);
+    return '<tr><th scope="row">' + escapeHtml(key) + '</th><td>' + content + '</td></tr>';
+  }).join('') + '</tbody></table>';
 }
 
 function renderFrontmatter(source) {

@@ -786,7 +786,9 @@ body.preview-page {
 .markdown-table th { background: var(--panel-raised); font-weight: 600; }
 .markdown-frontmatter :is(th, td) { min-width: 0; vertical-align: top; }
 .markdown-frontmatter :is(th[scope="row"], td :is(th, td)) { white-space: nowrap; }
-.markdown-frontmatter td > table { width: auto; }
+.markdown-frontmatter > table > tbody > tr > td { width: 100%; max-width: 0; }
+.markdown-frontmatter-scroll { overflow-x: auto; }
+.markdown-frontmatter-scroll table { width: auto; }
 .markdown-diagram { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); }
 /* Wide diagrams shrink to 70% of their size at most, which keeps labels near 9px, and scroll beyond. */
 .markdown-diagram svg {
@@ -1388,7 +1390,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   /* Chrome cuts the last half pixel at the page area's edges, which thinned borders that touch them.
      The cloned padding keeps every page's piece of the column 1px inside. */
   .markdown-prose { width: auto; padding: 1px; box-decoration-break: clone; }
-  .markdown-prose :is(.markdown-table, .markdown-diagram, .katex-display) { overflow: visible; }
+  .markdown-prose :is(.markdown-table, .markdown-frontmatter-scroll, .markdown-diagram, .katex-display) { overflow: visible; }
   .markdown-diagram svg { width: min(var(--diagram-width), 100%); max-height: 90vh; }
   .markdown-prose :is(.markdown-diagram, pre, tr, .katex-display, img) { break-inside: avoid; }
   .markdown-prose :is(h1, h2, h3, h4, h5, h6, .markdown-subheading) { break-after: avoid; }
