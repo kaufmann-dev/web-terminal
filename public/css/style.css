@@ -155,7 +155,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 24px;
   background:
     linear-gradient(var(--line-soft) 1px, transparent 1px),
@@ -255,7 +255,7 @@ body {
 .terminal-body {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -1179,10 +1179,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 
   .login-card {
     padding: 28px 24px;
-  }
-
-  .terminal-body {
-    height: 100dvh;
   }
 
   .terminal-main {

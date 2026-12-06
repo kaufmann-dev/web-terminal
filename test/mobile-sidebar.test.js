@@ -42,11 +42,8 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
     /\.mobile-terminal-controls\s*\{\s*display:\s*none;\s*\}/s,
   );
   assert.doesNotMatch(desktopStyles, /\.mobile-terminal-controls\s*\{[^}]*display:\s*flex;/s);
-  assert.match(desktopStyles, /\.terminal-body\s*\{[^}]*height:\s*100vh;/s);
-  assert.match(
-    mobileStyles,
-    /\.terminal-body\s*\{[^}]*height:\s*100dvh;[^}]*\}/s,
-  );
+  assert.match(desktopStyles, /\.terminal-body\s*\{[^}]*height:\s*100dvh;/s);
+  assert.doesNotMatch(stylesheet, /\b100vh\b/);
   assert.match(
     mobileStyles,
     /\.sidebar-input\s*\{[^}]*display:\s*none;[^}]*\}/s,
