@@ -124,9 +124,9 @@ bash scripts/start.sh
   mutations and manual runs record interactive activity.
 - Keep voice dictation transcription local in `voice-transcription.js`. The browser converts each
   recording to 16 kHz mono 16-bit PCM WAV; the server accepts only `audio/wav`, validates it
-  strictly, splits audio into segments of at most 30 seconds at quiet points, and sends them to
+  strictly, splits audio into segments of at most 20 seconds at quiet points, and sends them to
   `transcription-worker.js`. The worker is forked lazily with an empty environment, loads the bundled
-  Parakeet TDT 0.6B v3 model from `/opt/web-terminal/voice-model` through `sherpa-onnx-node`, decodes
+  Parakeet Ultra model from `/opt/web-terminal/voice-model` through `sherpa-onnx-node`, decodes
   one request at a time, and is stopped after ten idle minutes, on timeout, and on shutdown. Log
   worker failures without audio or transcript content. No audio leaves the server.
   Recordings stop at five minutes and are refused over 10 MiB; each login session runs one
@@ -246,7 +246,8 @@ bash scripts/start.sh
   Their installers must support the documented architectures, reject unknown artifacts, and
   advance when newer compatible stable releases exist. Railpack is bundled for use in other
   projects; `railpack build` needs a BuildKit daemon, which the image does not provide. Coolify builds this application with its Dockerfile.
-- Install the architecture-independent Parakeet TDT 0.6B v3 int8 sherpa-onnx model during the image
+- Install the architecture-independent Moondream Parakeet Ultra int8 sherpa-onnx model, a
+  post-training of NVIDIA Parakeet TDT 0.6B v3 with the same architecture and tokenizer, during the image
   build with `scripts/install-voice-model.sh`, which pins its release asset URL and SHA-256 and
   installs only the encoder, decoder, joiner, and tokens into `/opt/web-terminal/voice-model`. Keep
   `bzip2` in the DNF list to extract it. Advance the model when a newer compatible sherpa-onnx

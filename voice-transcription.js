@@ -10,9 +10,9 @@ const VOICE_SAMPLE_RATE = 16000;
 // Browser resampling can add a few milliseconds; recordings stop at the five-minute deadline.
 const DURATION_TOLERANCE_MS = 2000;
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'];
-// Recognizer memory grows with input length, so audio is decoded in segments of at most 30 s
-// (about 1 GB peak), each cut at the quietest 100 ms frame within its last five seconds.
-const SEGMENT_SAMPLES = 30 * VOICE_SAMPLE_RATE;
+// Recognizer memory grows and accuracy falls with input length, so audio is decoded in segments
+// of at most 20 s, each cut at the quietest 100 ms frame within its last five seconds.
+const SEGMENT_SAMPLES = 20 * VOICE_SAMPLE_RATE;
 const CUT_SEARCH_SAMPLES = 5 * VOICE_SAMPLE_RATE;
 const CUT_FRAME_SAMPLES = VOICE_SAMPLE_RATE / 10;
 const WORKER_PATH = path.join(__dirname, 'transcription-worker.js');

@@ -2,12 +2,13 @@
 
 set -Eeuo pipefail
 
-# NVIDIA Parakeet TDT 0.6B v3 (int8) for sherpa-onnx: 25 European languages with punctuation.
+# Moondream Parakeet Ultra (int8) for sherpa-onnx: a post-training of NVIDIA Parakeet TDT 0.6B v3
+# with the same architecture and tokenizer, for 25 European languages with punctuation.
 # The ONNX model is architecture-independent; sherpa-onnx-node provides the native runtime.
-readonly MODEL_NAME="sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
+readonly MODEL_NAME="sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8"
 readonly MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${MODEL_NAME}.tar.bz2"
 # SHA-256 published as the release asset digest.
-readonly MODEL_CHECKSUM="1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9"
+readonly MODEL_CHECKSUM="d216b71d7f628b3f2f2a20ee7ead39ff0b075984959eb4bf6ddf8dc8da737c09"
 readonly MODEL_DIRECTORY="/opt/web-terminal/voice-model"
 readonly MODEL_FILES=(encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt)
 

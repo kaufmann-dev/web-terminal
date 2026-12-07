@@ -110,14 +110,14 @@ test('WAV parsing accepts only 16 kHz mono 16-bit PCM and scales samples', () =>
     (MAX_VOICE_DURATION_MS + 2000) * 16);
 });
 
-test('long audio is split into segments of at most 30 seconds at the quietest point', () => {
-  assert.equal(splitSamples(new Float32Array(30 * 16000)).length, 1);
-  const samples = new Float32Array(70 * 16000).fill(0.5);
-  samples.fill(0, 27 * 16000, 27 * 16000 + 1600);
-  samples.fill(0, 55 * 16000, 55 * 16000 + 1600);
+test('long audio is split into segments of at most 20 seconds at the quietest point', () => {
+  assert.equal(splitSamples(new Float32Array(20 * 16000)).length, 1);
+  const samples = new Float32Array(45 * 16000).fill(0.5);
+  samples.fill(0, 17 * 16000, 17 * 16000 + 1600);
+  samples.fill(0, 34 * 16000, 34 * 16000 + 1600);
   const segments = splitSamples(samples);
-  assert.deepEqual(segments.map((segment) => segment.length), [27 * 16000 + 800, 28 * 16000, 15 * 16000 - 800]);
-  assert.ok(segments.every((segment) => segment.length <= 30 * 16000));
+  assert.deepEqual(segments.map((segment) => segment.length), [17 * 16000 + 800, 17 * 16000, 11 * 16000 - 800]);
+  assert.ok(segments.every((segment) => segment.length <= 20 * 16000));
   assert.equal(segments.reduce((total, segment) => total + segment.length, 0), samples.length);
 });
 
