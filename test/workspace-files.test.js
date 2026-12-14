@@ -115,6 +115,67 @@ test('browsing starts at the workspace, resolves relative paths there, and reach
   assert.equal((await fs.stat(empty.path)).size, 0);
 });
 
+test('leading ~ and ~/ resolve against the home directory without affecting literal names', async (t) => {
+  const { directory, root, store: defaultStore } = await workspace(t);
+  const home = path.join(root, 'home');
+  const notes = path.join(home, 'notes');
+  await fs.mkdir(notes, { recursive: true });
+  await fs.mkdir(path.join(directory, '~other'));
+  await fs.mkdir(path.join(directory, '~'));
+  await fs.writeFile(path.join(home, 'home.txt'), 'home');
+  await fs.writeFile(path.join(home, 'budget.jsonl'), '{"a":1}\n');
+  await fs.writeFile(path.join(notes, 'note.txt'), 'note');
+  await fs.writeFile(path.join(directory, 'project', '~'), 'literal');
+
+  const store = new WorkspaceFileStore({ directory, home });
+  for (const destination of ['~', '~/', '~///']) {
+    assert.equal((await store.list(destination)).directory, home, destination);
+  }
+  for (const destination of ['~/notes', '~//notes', '~/notes/']) {
+    assert.equal((await store.list(destination)).directory, notes, destination);
+  }
+  assert.equal((await store.list('~/../outside')).directory, path.join(root, 'outside'));
+  assert.equal((await store.list('~other')).directory, path.join(directory, '~other'));
+  assert.equal((await store.list('./~')).directory, path.join(directory, '~'));
+  await assert.rejects(store.list('~/missing'), { code: 'ENOENT' });
+
+  for (const target of ['~/home.txt', '~//home.txt']) {
+    const file = await store.openFile(target);
+    assert.equal(file.name, 'home.txt', target);
+    await file.handle.close();
+  }
+  await assert.rejects(store.openFile('~/..'), { status: 400 });
+
+  const jsonl = await store.openFile('~/budget.jsonl');
+  await jsonl.handle.close();
+  await store.replaceFile('~/budget.jsonl', { version: jsonl.version, data: Buffer.from('{"a":2}\n') });
+  assert.equal(await fs.readFile(path.join(home, 'budget.jsonl'), 'utf8'), '{"a":2}\n');
+
+  assert.deepEqual((await archiveEntries(store, '~/notes')).map((entry) => entry.name), ['notes/', 'notes/note.txt']);
+  const uploaded = await storeUpload(store, 'hi', 'saved.txt', { directory: '~/notes' });
+  assert.equal(uploaded.path, path.join(notes, 'saved.txt'));
+  assert.equal(await fs.readFile(uploaded.path, 'utf8'), 'hi');
+
+  // Without an explicit home option, ~ falls back to the workspace directory.
+  assert.equal((await defaultStore.list('~')).directory, directory);
+  assert.equal((await defaultStore.list('~/project')).directory, path.join(directory, 'project'));
+
+  // Even when a regular file named ~ exists in the workspace, ~ and ~/ refer to home.
+  const fileStore = new WorkspaceFileStore({ directory: path.join(directory, 'project'), home });
+  await assert.rejects(fileStore.openFile('~'), { status: 400 });
+  await assert.rejects(fileStore.openFile('~/'), { status: 400 });
+  const literalFile = await fileStore.openFile('./~');
+  assert.equal(literalFile.name, '~');
+  await literalFile.handle.close();
+
+  // Root home directory (/) expands without doubling slashes.
+  const rootHomeStore = new WorkspaceFileStore({ directory, home: '/' });
+  assert.equal((await rootHomeStore.list('~')).directory, '/');
+  assert.equal((await rootHomeStore.list('~/')).directory, '/');
+  assert.equal((await rootHomeStore.list(`~/${path.relative('/', home)}`)).directory, home);
+  await assert.rejects(rootHomeStore.openFile('~'), { status: 400 });
+});
+
 test('chunks resume from the partial, enforce sizes, and keep received bytes after cancellation', async (t) => {
   const { directory } = await workspace(t);
   const store = new WorkspaceFileStore({ directory, maxBytes: 8 });
@@ -384,6 +445,42 @@ test('opening Files lists the selected terminal session’s current directory', 
   directories.delete(second);
   assert.equal(await list({ session: second }), directory);
   assert.equal(await list(), directory);
+});
+
+test('file, archive, and upload APIs resolve ~ and ~/ against TERMINAL_HOME', async (t) => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'web-terminal-home-'));
+  const notes = path.join(home, 'notes');
+  await fs.mkdir(notes);
+  await fs.writeFile(path.join(notes, 'a.txt'), 'hello');
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+
+  const { base, headers, directory } = await serviceFixture(t, { terminalHome: home });
+  const list = (requestedPath) => fetch(
+    `${base}/api/files${requestedPath === undefined ? '' : `?${new URLSearchParams({ path: requestedPath })}`}`,
+    { headers },
+  );
+
+  assert.equal((await (await list()).json()).directory, directory);
+  assert.equal((await (await list('~')).json()).directory, home);
+  assert.equal((await (await list('~/')).json()).directory, home);
+  const notesResponse = await (await list('~/notes')).json();
+  assert.equal(notesResponse.directory, notes);
+  assert.deepEqual(notesResponse.files.map((file) => file.name), ['a.txt']);
+
+  const missing = await list('~/missing');
+  assert.equal(missing.status, 400);
+  assert.deepEqual(await missing.json(), { error: 'Choose an existing folder.' });
+
+  const archive = await fetch(`${base}/api/files/archive?${new URLSearchParams({ path: '~/notes' })}`,
+    { headers: { Cookie: headers.Cookie } });
+  assert.equal(archive.status, 200);
+  assert.deepEqual(readZip(Buffer.from(await archive.arrayBuffer())).map((entry) => entry.name),
+    ['notes/', 'notes/a.txt']);
+
+  const upload = await apiUpload(base, headers, { directory: '~/notes', filename: 'uploaded.txt', data: 'ok' });
+  assert.equal(upload.status, 201);
+  assert.deepEqual(await upload.json(), { path: path.join(notes, 'uploaded.txt'), bytes: 2 });
+  assert.equal(await fs.readFile(path.join(notes, 'uploaded.txt'), 'utf8'), 'ok');
 });
 
 test('upload limit defaults to 100 MiB and rejects invalid overrides', async (t) => {

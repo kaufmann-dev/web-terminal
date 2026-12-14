@@ -338,7 +338,11 @@ function createWebTerminal(options = {}) {
   }
 
   const terminalEnvironment = createTerminalEnvironment(config);
-  const workspaceFileStore = new WorkspaceFileStore({ directory: config.terminalWorkdir, maxBytes: uploadMaxBytes });
+  const workspaceFileStore = new WorkspaceFileStore({
+    directory: config.terminalWorkdir,
+    home: config.terminalHome,
+    maxBytes: uploadMaxBytes,
+  });
   const clipboardImageStore = options.clipboardImageStore || new ClipboardImageStore({
     directory: config.clipboardImageDirectory,
   });

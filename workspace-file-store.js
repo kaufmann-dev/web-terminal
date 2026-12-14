@@ -172,20 +172,27 @@ async function addDirectory(zip, directory, prefix, options) {
 }
 
 class WorkspaceFileStore {
-  constructor({ directory, maxBytes = DEFAULT_UPLOAD_LIMIT_MIB * MIB }) {
+  constructor({ directory, home = directory, maxBytes = DEFAULT_UPLOAD_LIMIT_MIB * MIB }) {
     this.directory = directory;
+    this.home = home;
     this.maxBytes = maxBytes;
     this.activeParts = new Set();
     this.tooLargeMessage = `File exceeds the ${maxBytes % MIB ? `${maxBytes}-byte` : `${maxBytes / MIB} MiB`} limit.`;
   }
 
-  // Empty and relative paths resolve against the workspace; any folder the server user can reach
-  // may be opened.
+  expandHome(value) {
+    if (value === '~') return this.home;
+    if (value.startsWith('~/')) return `${this.home.replace(/\/+$/, '')}/${value.replace(/^~\/+/, '')}`;
+    return value;
+  }
+
+  // Empty and relative paths resolve against the workspace; leading ~ and ~/ resolve against the
+  // terminal home directory. Any folder the server user can reach may be opened.
   async openDirectory(value = '') {
     if (typeof value !== 'string' || /[\x00-\x1f\x7f]/.test(value)) {
       throw new UploadError(400, 'Enter a valid destination directory.');
     }
-    const directory = await fs.realpath(path.resolve(this.directory, value));
+    const directory = await fs.realpath(path.resolve(this.directory, this.expandHome(value)));
 
     // Walk canonical components from / through pinned Linux directory descriptors. A swapped
     // symlink cannot redirect a later temporary-file creation or publication.
@@ -231,9 +238,10 @@ class WorkspaceFileStore {
     if (typeof value !== 'string' || !value || /[\x00-\x1f\x7f]/.test(value)) {
       throw new UploadError(400, 'Choose a regular file.');
     }
-    const name = path.basename(value);
+    const targetPath = this.expandHome(value);
+    const name = path.basename(targetPath);
     validateFilename(name);
-    const target = await this.openDirectory(path.dirname(value));
+    const target = await this.openDirectory(path.dirname(targetPath));
     let handle;
     try {
       // O_NOFOLLOW rejects symlinks; O_NONBLOCK keeps a FIFO from blocking the open.
@@ -258,9 +266,10 @@ class WorkspaceFileStore {
     if (typeof value !== 'string' || !value || /[\x00-\x1f\x7f]/.test(value)) {
       throw new UploadError(400, 'Choose a regular file.');
     }
-    const name = path.basename(value);
+    const targetPath = this.expandHome(value);
+    const name = path.basename(targetPath);
     validateFilename(name);
-    const target = await this.openDirectory(path.dirname(value));
+    const target = await this.openDirectory(path.dirname(targetPath));
     const filePath = `${target.anchoredPath}/${name}`;
     const partial = `${target.anchoredPath}/${PART_PREFIX}${randomUUID()}${PART_SUFFIX}`;
     let current;

@@ -145,9 +145,9 @@ bash scripts/start.sh
   inserted up to 30 seconds after the terminal reconnects.
 - Apply OSC 52 clipboard writes and ignore OSC 52 reads. `Ctrl+V` is reserved for browser paste of
   text or images; `Ctrl+Shift+V` is text only.
-- Keep workspace file access in `workspace-file-store.js`, opening at `TERMINAL_WORKDIR`, with
-  access to any path the server user can reach, resolved from `/` through pinned directory
-  descriptors with `O_NOFOLLOW`. `/api/files/content/*` serves single
+- Keep workspace file access in `workspace-file-store.js`, opening at `TERMINAL_WORKDIR`, resolving
+  leading `~` and `~/...` against `TERMINAL_HOME`, with access to any path the server user can
+  reach, resolved from `/` through pinned directory descriptors with `O_NOFOLLOW`. `/api/files/content/*` serves single
   workspace files and `/api/files/archive` serves folders; no other route serves workspace content.
   Folder archives are streamed with the exact `yazl` dependency as `application/zip` attachments
   with `nosniff`, contain only regular files and directories opened through their parents' pinned
