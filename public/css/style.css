@@ -955,7 +955,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .upload-location { display: flex; min-height: 40px; background: var(--bg); border: 1px solid var(--border); }
 .upload-location[hidden] { display: none; }
 .upload-location .icon-button { border-left: 1px solid var(--border); }
+.upload-toggle-sort[aria-pressed="true"],
 .upload-toggle-hidden[aria-pressed="true"] { color: var(--accent); }
+.upload-toggle-sort:not([aria-pressed="true"]) .upload-sort-time,
+.upload-toggle-sort[aria-pressed="true"] .upload-sort-name,
 .upload-toggle-hidden:not([aria-pressed="true"]) .upload-hidden-shown,
 .upload-toggle-hidden[aria-pressed="true"] .upload-hidden-off { display: none; }
 .upload-breadcrumbs { display: flex; min-width: 0; flex: 1; align-items: center; gap: 2px; padding: 0 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }

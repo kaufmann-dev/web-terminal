@@ -17,6 +17,7 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     isHidden,
     formatModified,
     parentDirectory,
+    sortFiles,
   } = await import('../public/js/file-explorer.mjs');
   const { fileContentUrl, fileOpenUrl, filePreviewType } = await import('../public/js/workspace-file-urls.mjs');
 
@@ -69,7 +70,18 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
   assert.equal(folderArchiveUrl('/code/a b/é&'), '/api/files/archive?path=%2Fcode%2Fa+b%2F%C3%A9%26');
   assert.equal(folderArchiveUrl('/code/.git', { includeHidden: true }), '/api/files/archive?path=%2Fcode%2F.git&hidden=1');
 
-  const now = new Date(2026, 9, 1).getTime();
+  const timed = [
+    { name: 'b.js', modified: 200 },
+    { name: 'c.js', modified: 300 },
+    { name: 'a.js', modified: 200 },
+  ];
+  assert.deepEqual(sortFiles(timed).map((file) => file.name), ['a.js', 'b.js', 'c.js']);
+  assert.deepEqual(sortFiles(timed, 'modified').map((file) => file.name), ['c.js', 'a.js', 'b.js']);
+  assert.deepEqual(timed.map((file) => file.name), ['b.js', 'c.js', 'a.js']);
+
+  const now = new Date(2026, 9, 1, 15, 0).getTime();
+  assert.match(formatModified(new Date(2026, 9, 1, 8, 5).getTime(), now, 'en-US'), /^8:05\sAM$/);
+  assert.equal(formatModified(new Date(2026, 9, 1, 8, 5).getTime(), now, 'de-AT'), '08:05');
   assert.equal(formatModified(new Date(2026, 2, 5).getTime(), now, 'en-US'), 'Mar 5');
   assert.equal(formatModified(new Date(2024, 11, 31).getTime(), now, 'en-US'), 'Dec 31, 2024');
 });
@@ -102,7 +114,7 @@ test('files dialog markup puts the folder listing first and keeps a single path 
   for (const id of [
     'upload-error', 'upload-choose', 'upload-files', 'upload-file-list', 'upload-path-form',
     'upload-destination-fields', 'upload-location', 'upload-breadcrumbs', 'upload-edit-path',
-    'upload-path-editor', 'upload-toggle-hidden', 'upload-download-folder', 'upload-directory', 'upload-folder-filter', 'upload-folders',
+    'upload-path-editor', 'upload-toggle-sort', 'upload-toggle-hidden', 'upload-download-folder', 'upload-directory', 'upload-folder-filter', 'upload-folders',
     'upload-summary', 'upload-cancel', 'upload-submit',
   ]) {
     assert.match(dialog, new RegExp(`id="${id}"`), id);
@@ -110,7 +122,9 @@ test('files dialog markup puts the folder listing first and keeps a single path 
   assert.ok(dialog.indexOf('id="upload-folders"') < dialog.indexOf('id="upload-choose"'));
   // The current-folder download is the location bar's last control, above the rows' download column.
   const location = dialog.slice(dialog.indexOf('id="upload-location"'), dialog.indexOf('id="upload-path-editor"'));
+  assert.ok(location.indexOf('id="upload-toggle-sort"') < location.indexOf('id="upload-toggle-hidden"'));
   assert.ok(location.indexOf('id="upload-edit-path"') < location.indexOf('id="upload-download-folder"'));
+  assert.match(location, /<button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
   assert.match(location, /<a id="upload-download-folder" class="icon-button files-download" aria-disabled="true"/);
   assert.match(dialog, /<h2 id="upload-title">Files<\/h2>/);
   assert.match(view, /<button id="upload-open" class="sidebar-action" type="button" aria-label="Files" title="Files" disabled>\s*<svg [^>]*><use href="#icon-folder"><\/use><\/svg>\s*<span id="upload-progress" hidden><\/span>\s*<\/button>/);

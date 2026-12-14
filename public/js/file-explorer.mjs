@@ -257,10 +257,23 @@ export function folderArchiveUrl(path, { includeHidden = false } = {}) {
   return `/api/files/archive?${new URLSearchParams({ path, ...(includeHidden ? { hidden: '1' } : {}) })}`;
 }
 
+export function sortFiles(files, sortBy = 'name') {
+  const compare = sortBy === 'modified'
+    ? (a, b) => (b.modified - a.modified) || a.name.localeCompare(b.name)
+    : (a, b) => a.name.localeCompare(b.name);
+  return [...files].sort(compare);
+}
+
 export function formatModified(ms, now = Date.now(), locale = undefined) {
   const date = new Date(ms);
+  const today = new Date(now);
+  if (date.getFullYear() === today.getFullYear()
+    && date.getMonth() === today.getMonth()
+    && date.getDate() === today.getDate()) {
+    return date.toLocaleTimeString(locale, { timeStyle: 'short' });
+  }
   const options = { month: 'short', day: 'numeric' };
-  if (date.getFullYear() !== new Date(now).getFullYear()) options.year = 'numeric';
+  if (date.getFullYear() !== today.getFullYear()) options.year = 'numeric';
   return date.toLocaleDateString(locale, options);
 }
 
@@ -315,6 +328,7 @@ export function bindFileExplorer({
   const breadcrumbs = get('upload-breadcrumbs');
   const locationBar = get('upload-location');
   const editPath = get('upload-edit-path');
+  const toggleSort = get('upload-toggle-sort');
   const toggleHidden = get('upload-toggle-hidden');
   const pathEditor = get('upload-path-editor');
   const filter = get('upload-folder-filter');
@@ -336,8 +350,9 @@ export function bindFileExplorer({
   let browseSequence = 0;
   let editingPath = false;
   let configured = false;
-  // Dotfiles are hidden by default; the choice lasts until the page reloads.
+  // Dotfiles are hidden and files sort by name by default; both choices last until the page reloads.
   let showHidden = false;
+  let sortBy = 'name';
   const setError = (message = '') => {
     error.textContent = message;
     error.hidden = !message;
@@ -431,7 +446,7 @@ export function bindFileExplorer({
     }
   }
 
-  function fileRow(file) {
+  function fileRow(file, now) {
     const filePath = `${destination.replace(/\/$/, '')}/${file.name}`;
     const entry = element('div', '', 'files-entry files-entry-file');
     const link = element('a', '', 'app-list-row files-file');
@@ -441,8 +456,10 @@ export function bindFileExplorer({
     link.title = filePath;
     const preview = filePreviewType(file.name);
     if (preview) link.dataset.preview = preview;
+    const meta = element('span', `${formatBytes(file.size)} · ${formatModified(file.modified, now)}`, 'files-meta');
+    meta.title = new Date(file.modified).toLocaleString();
     link.append(icon(PREVIEW_ICONS[preview] ?? 'file', 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
-      element('span', `${formatBytes(file.size)} · ${formatModified(file.modified)}`, 'files-meta'));
+      meta);
     const download = element('a', '', 'icon-button icon-button-compact files-download');
     download.href = fileContentUrl(filePath, { download: true });
     download.download = file.name;
@@ -451,6 +468,12 @@ export function bindFileExplorer({
     download.append(icon('download'));
     entry.append(link, download);
     return entry;
+  }
+
+  function renderSortToggle() {
+    const byTime = sortBy === 'modified';
+    toggleSort.setAttribute('aria-pressed', String(byTime));
+    toggleSort.title = byTime ? 'Sorted by newest first — click to sort by name' : 'Sort files by newest first';
   }
 
   function renderHiddenToggle() {
@@ -469,6 +492,7 @@ export function bindFileExplorer({
     filter.hidden = loading || listedFolders.length + listedFiles.length <= ENTRY_FILTER_THRESHOLD;
     folders.replaceChildren();
     folders.setAttribute('aria-busy', String(browsing));
+    renderSortToggle();
     renderHiddenToggle();
     renderFolderDownload();
     if (loading) {
@@ -480,11 +504,12 @@ export function bindFileExplorer({
     if (parent) folders.append(folderRow('..', parent, 'corner-left-up', { ariaLabel: 'Parent folder', download: false }));
     const query = filter.hidden ? '' : filter.value;
     const visibleFolders = filterEntries(listedFolders, query);
-    const visibleFiles = filterEntries(listedFiles, query);
+    const visibleFiles = sortFiles(filterEntries(listedFiles, query), sortBy);
+    const now = Date.now();
     for (const name of visibleFolders) {
       folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, 'folder'));
     }
-    for (const file of visibleFiles) folders.append(fileRow(file));
+    for (const file of visibleFiles) folders.append(fileRow(file, now));
     if (!listedFolders.length && !listedFiles.length) {
       folders.append(element('p', hiddenCount
         ? `Only hidden items here (${hiddenCount}).` : 'This folder is empty.', 'app-list-note'));
@@ -676,6 +701,10 @@ export function bindFileExplorer({
     setEditingPath(false);
   });
   filter.addEventListener('input', renderEntries);
+  toggleSort.addEventListener('click', () => {
+    sortBy = sortBy === 'modified' ? 'name' : 'modified';
+    renderEntries();
+  });
   toggleHidden.addEventListener('click', () => {
     showHidden = !showHidden;
     renderEntries();
