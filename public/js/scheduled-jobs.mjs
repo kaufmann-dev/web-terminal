@@ -221,6 +221,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   let detailJob = null;
   let expandedRunId = null;
   let expandLatestRun = false;
+  let showPaused = false;
   const logs = new Map();
   let editingJob = null;
   let editorReturn = 'list';
@@ -369,30 +370,47 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
       : '';
     list.hidden = !jobs.length;
     get('jobs-empty').hidden = jobs.length > 0;
-    for (const job of jobs) {
-      const item = element('li', '', 'jobs-item');
-      item.dataset.enabled = String(job.enabled);
-      const row = button('', () => openDetail(job), 'app-list-row jobs-row');
-      const body = element('span', '', 'jobs-row-body');
-      const heading = element('span', '', 'jobs-row-heading');
-      heading.append(element('span', job.name, 'jobs-row-name'), statusBadge(job.running ? { status: 'running' } : job.lastRun));
-      const timing = [job.enabled
-        ? (job.nextRunAt ? `Next ${formatRelativeTime(job.nextRunAt)}` : 'No upcoming run')
-        : 'Paused'];
-      if (job.lastRun && job.lastRun.status !== 'running') timing.push(`last ran ${formatRelativeTime(job.lastRun.startedAt)}`);
-      body.append(
-        heading,
-        element('span', scheduleText(job), 'jobs-row-meta'),
-        element('span', timing.join(' · '), 'jobs-row-meta'),
-      );
-      row.append(body, icon('chevron-right', 'app-list-chevron'));
-      row.title = job.nextRunAt && job.enabled ? `Next run: ${formatDateTime(job.nextRunAt)}` : '';
-      const quick = job.running
-        ? button('Stop', () => perform(async () => { await stopJob(job); await refresh(); }), 'btn-compact jobs-quick', `Stop ${job.name}`)
-        : button('Run', () => perform(async () => { await runJob(job); await refresh(); }), 'btn-compact jobs-quick', `Run ${job.name} now`);
-      item.append(row, quick);
+    const active = jobs.filter((job) => job.enabled);
+    const pausedJobs = jobs.filter((job) => !job.enabled);
+    active.forEach(renderJobItem);
+    if (active.length && pausedJobs.length) {
+      const item = element('li', '', 'jobs-paused-item');
+      const toggle = button('', () => {
+        showPaused = !showPaused;
+        renderList();
+      }, 'app-list-row jobs-paused-toggle');
+      toggle.disabled = false;
+      toggle.setAttribute('aria-expanded', String(showPaused));
+      toggle.append(icon('chevron-right', 'app-list-chevron jobs-paused-chevron'), `Paused · ${pausedJobs.length}`);
+      item.append(toggle);
       list.append(item);
     }
+    if (showPaused || !active.length) pausedJobs.forEach(renderJobItem);
+  }
+
+  function renderJobItem(job) {
+    const item = element('li', '', 'jobs-item');
+    item.dataset.enabled = String(job.enabled);
+    const row = button('', () => openDetail(job), 'app-list-row jobs-row');
+    const body = element('span', '', 'jobs-row-body');
+    const heading = element('span', '', 'jobs-row-heading');
+    heading.append(element('span', job.name, 'jobs-row-name'), statusBadge(job.running ? { status: 'running' } : job.lastRun));
+    const timing = [job.enabled
+      ? (job.nextRunAt ? `Next ${formatRelativeTime(job.nextRunAt)}` : 'No upcoming run')
+      : 'Paused'];
+    if (job.lastRun && job.lastRun.status !== 'running') timing.push(`last ran ${formatRelativeTime(job.lastRun.startedAt)}`);
+    body.append(
+      heading,
+      element('span', scheduleText(job), 'jobs-row-meta'),
+      element('span', timing.join(' · '), 'jobs-row-meta'),
+    );
+    row.append(body, icon('chevron-right', 'app-list-chevron'));
+    row.title = job.nextRunAt && job.enabled ? `Next run: ${formatDateTime(job.nextRunAt)}` : '';
+    const quick = job.running
+      ? button('Stop', () => perform(async () => { await stopJob(job); await refresh(); }), 'btn-compact jobs-quick', `Stop ${job.name}`)
+      : button('Run', () => perform(async () => { await runJob(job); await refresh(); }), 'btn-compact jobs-quick', `Run ${job.name} now`);
+    item.append(row, quick);
+    list.append(item);
   }
 
   function renderDetail() {

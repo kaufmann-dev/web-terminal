@@ -1000,6 +1000,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jobs-row-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .jobs-row-name { min-width: 0; flex: 1; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .jobs-item[data-enabled="false"] .jobs-row-name { color: var(--muted); }
+.jobs-item[data-enabled="false"] .status-badge:not([data-tone="running"]) { background: var(--panel-raised); color: var(--muted); }
+.jobs-dialog .jobs-paused-toggle { color: var(--muted); font-size: 12px; font-weight: 600; }
+.jobs-paused-chevron { transition: transform 120ms ease; }
+.jobs-paused-toggle[aria-expanded="true"] .jobs-paused-chevron { transform: rotate(90deg); }
 .jobs-row-meta { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .jobs-dialog .jobs-quick { flex: 0 0 auto; min-width: 56px; margin-right: 12px; }
 .jobs-dialog .jobs-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; }
