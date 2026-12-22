@@ -9,8 +9,8 @@
 npm ci
 ```
 
-- Keep `agent-browser@0.33.1` and `pnpm@11.18.0` as exact production dependencies so `npm ci`
-  installs them into the immutable image. Advance the pins, lockfile, and documented versions
+- Keep `agent-browser` and `pnpm` as exact production dependencies so `npm ci`
+  installs them into the immutable image. Advance the pins and lockfile
   when newer compatible stable releases are available.
 - Keep coding assistants and Git Wrangler as user-installed tools in the persistent terminal
   home. Each project declares and pins its own test runner.
@@ -21,7 +21,7 @@ npm ci
 - Keep `allowScripts` limited to version-pinned approvals for `agent-browser` and `node-pty`.
   Their installation scripts provide required native executables. Update each approval with
   its dependency version.
-- Keep `sherpa-onnx-node@2.0.1` as an exact production dependency. It has no installation script;
+- Keep `sherpa-onnx-node` as an exact production dependency. It has no installation script;
   its native runtime comes from the platform optional dependencies, so it needs no `allowScripts`
   approval.
 
@@ -80,7 +80,7 @@ bash scripts/start.sh
 
 - Keep `app.js` as the Express entrypoint for OIDC login, local sessions, CSRF protection,
   static assets, health checks, and authenticated terminal WebSockets.
-- Use `openid-client` 6.8.4 discovery and Authorization Code with PKCE S256, state, and nonce.
+- Use `openid-client` discovery and Authorization Code with PKCE S256, state, and nonce.
   Require authorization, token, and RP-Initiated Logout endpoints before listening, request only
   `openid`, and use the OIDC provider's application access policy as the sole admission control.
   Do not add application-level identity or claim allowlists.

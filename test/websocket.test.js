@@ -474,8 +474,8 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   assert.match(dockerignore, /^node_modules$/m);
 
   assert.equal(packageJson.engines.node, '24.x');
-  assert.equal(packageJson.dependencies['agent-browser'], '0.33.1');
-  assert.equal(packageJson.dependencies.pnpm, '11.18.0');
+  assert.match(packageJson.dependencies['agent-browser'], /^\d+\.\d+\.\d+$/);
+  assert.match(packageJson.dependencies.pnpm, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(packageJson.allowScripts, {
     [`agent-browser@${packageJson.dependencies['agent-browser']}`]: true,
     [`node-pty@${packageJson.dependencies['node-pty']}`]: true,

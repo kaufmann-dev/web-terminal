@@ -1,10 +1,13 @@
 'use strict';
 
-require('dotenv').config({ quiet: true });
+const fs = require('fs');
+
+if (fs.existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 
 const { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError,
   cleanTranscript, createTranscriptionService } = require('./voice-transcription');
-const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { pipeline } = require('stream');
