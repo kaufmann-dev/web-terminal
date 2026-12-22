@@ -221,9 +221,12 @@
           <div class="jobs-field-row">
             <div>
               <label class="app-dialog-label" for="job-preset">Schedule</label>
-              <select id="job-preset">
-                <option value="">Custom</option>
-              </select>
+              <span class="app-dialog-select">
+                <select id="job-preset">
+                  <option value="">Custom</option>
+                </select>
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+              </span>
             </div>
             <div>
               <label class="app-dialog-label" for="job-schedule">Cron expression</label>
@@ -234,8 +237,10 @@
         </div>
         <div class="app-dialog-field">
           <label class="app-dialog-label" for="job-timezone">Timezone</label>
-          <input id="job-timezone" type="text" list="job-timezones" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-          <datalist id="job-timezones"></datalist>
+          <span class="app-dialog-select">
+            <select id="job-timezone" required></select>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </span>
           <div id="job-preview" class="jobs-preview" aria-live="polite"></div>
         </div>
         <div class="app-dialog-field">

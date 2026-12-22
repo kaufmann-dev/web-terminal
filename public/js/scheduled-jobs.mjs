@@ -204,8 +204,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   const commandInput = get('job-command');
   const presetSelect = get('job-preset');
   const scheduleInput = get('job-schedule');
-  const timezoneInput = get('job-timezone');
-  const timezoneList = get('job-timezones');
+  const timezoneSelect = get('job-timezone');
   const timeoutInput = get('job-timeout');
   const enabledInput = get('job-enabled');
   const preview = get('job-preview');
@@ -550,9 +549,9 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     timezonesLoaded = true;
     const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
     for (const zone of zones.includes('UTC') ? zones : ['UTC', ...zones]) {
-      const option = element('option');
+      const option = element('option', zone);
       option.value = zone;
-      timezoneList.append(option);
+      timezoneSelect.append(option);
     }
   }
 
@@ -564,7 +563,13 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     commandInput.value = job?.command ?? '';
     scheduleInput.value = job?.schedule ?? '0 3 * * *';
     presetSelect.value = presetForSchedule(scheduleInput.value);
-    timezoneInput.value = job?.timezone ?? browserTimezone;
+    const selectedTimezone = job?.timezone ?? browserTimezone;
+    if (selectedTimezone && !Array.from(timezoneSelect.options).some((option) => option.value === selectedTimezone)) {
+      const option = element('option', selectedTimezone);
+      option.value = selectedTimezone;
+      timezoneSelect.append(option);
+    }
+    timezoneSelect.value = selectedTimezone;
     timeoutInput.value = String(Math.round((job?.timeoutSeconds ?? 0) / 60));
     enabledInput.checked = job?.enabled ?? true;
     saveButton.textContent = job ? 'Save changes' : 'Create job';
@@ -591,7 +596,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     window.clearTimeout(previewTimer);
     const sequence = ++previewSequence;
     const schedule = normalizeSchedule(scheduleInput.value);
-    const timezone = timezoneInput.value.trim();
+    const timezone = timezoneSelect.value.trim();
     if (!schedule || !timezone) {
       preview.replaceChildren();
       return;
@@ -674,7 +679,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     presetSelect.value = presetForSchedule(scheduleInput.value);
     updatePreview();
   });
-  timezoneInput.addEventListener('input', () => updatePreview());
+  timezoneSelect.addEventListener('change', () => updatePreview(0));
   editor.addEventListener('submit', (event) => {
     event.preventDefault();
     let payload;
@@ -683,7 +688,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
         name: nameInput.value,
         command: commandInput.value,
         schedule: scheduleInput.value,
-        timezone: timezoneInput.value,
+        timezone: timezoneSelect.value,
         timeoutMinutes: timeoutInput.value,
         enabled: enabledInput.checked,
       });
