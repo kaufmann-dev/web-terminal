@@ -61,9 +61,6 @@ test('text stays readable in both themes', () => {
         assert.ok(contrast(theme[color], theme[surface]) >= 3, `${name} ${color} on ${surface}`);
       }
     }
-    for (const accent of ['--accent', '--accent-bright']) {
-      assert.ok(contrast(theme['--on-accent'], theme[accent]) >= 4.5, `${name} --on-accent on ${accent}`);
-    }
     assert.ok(contrast(theme['--on-mark'], theme['--mark']) >= 4.5, `${name} mark`);
   }
 });
@@ -72,7 +69,7 @@ test('the terminal follows the theme and stays readable in light', async () => {
   const { TERMINAL_THEMES } = await import('../public/js/theme.mjs');
   assert.deepEqual(TERMINAL_THEMES.dark, {
     minimumContrastRatio: 1,
-    theme: { background: '#0b0c10', foreground: '#d5d9df', cursor: '#66fcf1', selectionBackground: '#285f5c' },
+    theme: { background: '#0d0e11', foreground: '#eaebee', cursor: '#67d2cc', selectionBackground: '#24504e' },
   });
   assert.equal(TERMINAL_THEMES.dark.theme.background, tokens(darkBlock)['--bg']);
   const { minimumContrastRatio, theme } = TERMINAL_THEMES.light;

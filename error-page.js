@@ -30,7 +30,6 @@ function renderErrorPage(status, theme, {
 <body>
   <main class="login-container">
     <div class="login-card">
-      <p class="error-status">Error ${status}</p>
       <h1>${title}</h1>
       <p class="login-intro">${message}</p>
       <a class="btn-primary" href="${action.href}">${action.label}</a>

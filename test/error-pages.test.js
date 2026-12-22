@@ -22,7 +22,6 @@ test('unknown routes return an HTML 404 page, or JSON under /api', async (t) => 
   assert.match(pageResponse.headers.get('content-type'), /^text\/html\b/);
   const page = await pageResponse.text();
   assert.match(page, /<h1>Page not found<\/h1>/);
-  assert.match(page, /Error 404/);
 
   const apiResponse = await fetch(`${baseUrl}/api/does-not-exist`);
   assert.equal(apiResponse.status, 404);

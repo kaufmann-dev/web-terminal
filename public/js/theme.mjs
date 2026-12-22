@@ -7,21 +7,21 @@ export const TERMINAL_THEMES = {
   dark: {
     minimumContrastRatio: 1,
     theme: {
-      background: '#0b0c10',
-      foreground: '#d5d9df',
-      cursor: '#66fcf1',
-      selectionBackground: '#285f5c',
+      background: '#0d0e11',
+      foreground: '#eaebee',
+      cursor: '#67d2cc',
+      selectionBackground: '#24504e',
     },
   },
   light: {
     minimumContrastRatio: 4.5,
     theme: {
       background: '#ffffff',
-      foreground: '#1b1f26',
-      cursor: '#0b5f5c',
+      foreground: '#17181b',
+      cursor: '#005d59',
       cursorAccent: '#ffffff',
       selectionBackground: '#b9dfdc',
-      black: '#1b1f26',
+      black: '#17181b',
       red: '#b3261e',
       green: '#2a7a2e',
       yellow: '#8a6100',
