@@ -2,7 +2,7 @@
 
 ## Build and Verification
 
-- Use Node.js 24.x. Treat `package.json` `engines.node` as the runtime source of truth.
+- Use Node.js 26.x. Treat `package.json` `engines.node` as the runtime source of truth.
 - Use npm and preserve `package-lock.json`. Install exact dependencies with:
 
 ```bash
@@ -214,12 +214,12 @@ bash scripts/start.sh
   its Dockerfile build pack with `/Dockerfile`; do not add a Railpack deployment plan (`railpack.json`).
 - CentOS Stream 10's x86_64 image requires an x86-64-v3 host CPU. Keep that operator constraint in
   the Coolify README whenever the base remains CentOS Stream 10.
-- Keep runtime versions in the native `package.json` engine declaration. Node.js 24 remains the
-  current LTS line and is installed from CentOS/EPEL's maintained `nodejs24` stream. Do not preserve
-  Node 24 after it ceases to be the appropriate maintained line; update the engine, image package,
+- Keep runtime versions in the native `package.json` engine declaration. Node.js 26 is the
+  current LTS line and is installed from CentOS/EPEL's maintained `nodejs26` stream. Do not preserve
+  Node 26 after it ceases to be the appropriate maintained line; update the engine, image package,
   tests, and documentation together.
-- Always install `nodejs24-full-i18n` with `nodejs24`. The base package is built with small ICU
-  (English only) and expects its data in `/usr/share/node-24/icudata`; without it `Intl.Segmenter`
+- Always install `nodejs26-full-i18n` with `nodejs26`. The base package is built with small ICU
+  (English only) and expects its data in `/usr/share/node-26/icudata`; without it `Intl.Segmenter`
   crashes the process with a segmentation fault and every non-English locale (for example `de-AT`)
   silently formats as English. The Dockerfile verifies both at build time.
 - The floating CentOS Stream 10 base and `dnf update` intentionally take current distribution

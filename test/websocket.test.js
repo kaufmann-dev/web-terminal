@@ -434,9 +434,9 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
     'file',
     'fuse-overlayfs',
     'mesa-dri-drivers',
-    'nodejs24',
-    'nodejs24-full-i18n',
-    'nodejs24-npm',
+    'nodejs26',
+    'nodejs26-full-i18n',
+    'nodejs26-npm',
     'passt',
     'podman',
     'python3-pyyaml',
@@ -450,11 +450,11 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   }
   assert.match(
     dockerfile,
-    /ln --symbolic \/usr\/bin\/node-24 \/usr\/local\/bin\/node/,
+    /ln --symbolic \/usr\/bin\/node-26 \/usr\/local\/bin\/node/,
   );
   assert.match(
     dockerfile,
-    /ln --symbolic \/usr\/bin\/npm-24 \/usr\/local\/bin\/npm/,
+    /ln --symbolic \/usr\/bin\/npm-26 \/usr\/local\/bin\/npm/,
   );
   assert.equal(
     dockerfile.includes(
@@ -470,7 +470,7 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   );
   for (const imageCommand of [
     "python3 -c 'import yaml'",
-    // The distribution's nodejs24 ships only English ICU data; without nodejs24-full-i18n,
+    // The distribution's nodejs26 ships only English ICU data; without nodejs26-full-i18n,
     // Intl.Segmenter crashes the process and non-English locales silently fall back to English.
     `node -e 'if ([...new Intl.Segmenter().segment("ab")].length !== 2 || new Date(0).toLocaleDateString("de-AT", { timeZone: "UTC" }) !== "1.1.1970") process.exit(1)'`,
     'npm ci --omit=dev',
@@ -495,7 +495,7 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   assert.match(dockerignore, /^\.git$/m);
   assert.match(dockerignore, /^node_modules$/m);
 
-  assert.equal(packageJson.engines.node, '24.x');
+  assert.equal(packageJson.engines.node, '26.x');
   assert.match(packageJson.dependencies['agent-browser'], /^\d+\.\d+\.\d+$/);
   assert.match(packageJson.dependencies.pnpm, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(packageJson.allowScripts, {

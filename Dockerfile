@@ -46,9 +46,9 @@ RUN dnf --assumeyes update \
       mesa-libGL-devel \
       mesa-vulkan-drivers \
       micro \
-      nodejs24 \
-      nodejs24-full-i18n \
-      nodejs24-npm \
+      nodejs26 \
+      nodejs26-full-i18n \
+      nodejs26-npm \
       openssh-clients \
       openssl \
       passt \
@@ -75,10 +75,10 @@ RUN dnf --assumeyes update \
       xwayland-run \
       yq \
       zip \
-    && ln --symbolic /usr/bin/node-24 /usr/local/bin/node \
-    && ln --symbolic /usr/bin/npm-24 /usr/local/bin/npm \
-    && ln --symbolic /usr/bin/npx-24 /usr/local/bin/npx \
-    && node --version | grep --extended-regexp --quiet '^v24\.' \
+    && ln --symbolic /usr/bin/node-26 /usr/local/bin/node \
+    && ln --symbolic /usr/bin/npm-26 /usr/local/bin/npm \
+    && ln --symbolic /usr/bin/npx-26 /usr/local/bin/npx \
+    && node --version | grep --extended-regexp --quiet '^v26\.' \
     && node -e 'if ([...new Intl.Segmenter().segment("ab")].length !== 2 || new Date(0).toLocaleDateString("de-AT", { timeZone: "UTC" }) !== "1.1.1970") process.exit(1)' \
     && bat --version \
     && openssl version \

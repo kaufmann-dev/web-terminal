@@ -62,7 +62,7 @@ left off: your shells keep running when you close the tab.
 
 | Area            | Tools                                                                  |
 | --------------- | ---------------------------------------------------------------------- |
-| Languages       | Node.js 24, npm, pnpm, Python 3, uv                                    |
+| Languages       | Node.js 26, npm, pnpm, Python 3, uv                                    |
 | Git             | Git, `gh`, SSH, `git-filter-repo`                                      |
 | Containers      | Podman 6+ with a Docker-compatible API                                 |
 | Browser and GUI | `agent-browser` with Chromium, `xwfb-run`, xdotool                     |
