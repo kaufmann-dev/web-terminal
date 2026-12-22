@@ -175,7 +175,7 @@ bash scripts/start.sh
 - Login sessions use a bounded, expiring in-process `memorystore`, and PTY sessions are also
   process-local. Do not configure multiple application replicas without replacing both designs.
 - Serve only the pinned xterm browser module, fit and web-links addons, stylesheet, the KaTeX stylesheet and its
-  woff2 fonts, and self-hosted font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
+  woff2 fonts, the control icons, and self-hosted font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
   so adjacent block-character rows remain continuous. Do not copy package artifacts into the
   repository or add a bundler.
 - At widths of 720px or less, the key toolbar stays usable while the software keyboard is open:
@@ -207,6 +207,16 @@ bash scripts/start.sh
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in
   `public/js/icons.mjs`, or `<use href="#icon-name">`. Do not hand-draw paths or use font glyphs as
   icons. Use `.tag` and `.status-badge` for labels so that tags and statuses look alike.
+- Keep native controls, and style every part that CSS can reach with the theme tokens, so that no
+  browser default look stands out: the opened list of a select (`appearance: base-select` with
+  `::picker(select)`), checkboxes, radios, sliders, progress bars, file buttons, number and search
+  field buttons, details markers, scrollbars, and autofilled fields. The shared rules are under
+  "Native controls" in `public/css/style.css`. `color-scheme` matches the theme, so that the parts
+  CSS cannot reach follow it. Leave those native, such as `alert`, date pickers, and datalists, and
+  do not build a custom component just for looks. Style the opened select list only for
+  `(hover: hover) and (pointer: fine)`, so that phones and tablets keep their own picker. Options of
+  a styled list receive key and pointer events, which bubble to the select's ancestors.
+  Marks inside controls are masks of the `CONTROL_ICONS` in `icons.js`, served at `/vendor/icons/`.
 
 ## Deployment Configuration
 

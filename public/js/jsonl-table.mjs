@@ -932,7 +932,7 @@ body.addEventListener('keydown', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (!(event.ctrlKey || event.metaKey) || dialog.open || event.target.matches('input, textarea, select')) return;
+  if (!(event.ctrlKey || event.metaKey) || dialog.open || event.target.matches('input, textarea, select, option')) return;
   const key = event.key.toLowerCase();
   if (key === 'z' && !event.shiftKey) undo();
   else if ((key === 'z' && event.shiftKey) || key === 'y') redo();

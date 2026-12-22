@@ -14,7 +14,7 @@ const { pipeline } = require('stream');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
 const { renderPreviewPage } = require('./file-preview');
-const { ICON_SPRITE } = require('./icons');
+const { CONTROL_ICONS, ICON_SPRITE } = require('./icons');
 const { MARKDOWN_CSP, readMarkdownPreview } = require('./markdown-preview');
 const { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-preview');
 const { filePreviewType } = require('./public/js/workspace-file-urls.mjs');
@@ -549,6 +549,10 @@ function createWebTerminal(options = {}) {
     app.get(`/vendor/fonts/${fileName}`, (req, res) => {
       res.type('font/woff2').sendFile(filePath);
     });
+  }
+
+  for (const [name, svg] of CONTROL_ICONS) {
+    app.get(`/vendor/icons/${name}.svg`, requireAuth, (req, res) => res.type('svg').send(svg));
   }
 
   app.get('/vendor/xterm/xterm.mjs', requireAuth, (req, res) => res.sendFile(xtermModule));

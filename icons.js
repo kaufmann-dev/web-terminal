@@ -23,4 +23,8 @@ function iconMarkup(name, className = '') {
     + `<use href="#icon-${name}"></use></svg>`;
 }
 
-module.exports = { ICON_NAMES, ICON_SPRITE, iconMarkup };
+// The icons that the stylesheet draws inside native controls, which cannot reference the sprite.
+const CONTROL_ICONS = new Map(['check', 'x'].map((name) => [name,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${icons[name].body}</svg>`]));
+
+module.exports = { CONTROL_ICONS, ICON_NAMES, ICON_SPRITE, iconMarkup };

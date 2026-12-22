@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { ICON_NAMES, ICON_SPRITE, iconMarkup } = require('../icons');
+const { CONTROL_ICONS, ICON_NAMES, ICON_SPRITE, iconMarkup } = require('../icons');
+const { createWebTerminal } = require('../app');
+const { authenticate, cookieHeader, createFakeOpenidClient, oidcServiceOptions } = require('./oidc-test-helpers');
 
 const projectRoot = path.join(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(projectRoot, ...parts), 'utf8');
@@ -36,6 +38,23 @@ test('icons carry shapes only and no icon is drawn by hand or with a font glyph'
     const source = read('public', 'js', name);
     assert.doesNotMatch(source, /createElementNS/, name);
     assert.doesNotMatch(source, /'[×›‹▲▼⋮]/, name);
+  }
+});
+
+test('the stylesheet draws native controls with the icon files the server provides', async (t) => {
+  const used = [...read('public', 'css', 'style.css').matchAll(/url\("\/vendor\/icons\/([a-z0-9-]+)\.svg"\)/g)].map(([, name]) => name);
+  assert.deepEqual([...new Set(used)].sort(), [...CONTROL_ICONS.keys()].sort());
+  const openidClient = createFakeOpenidClient();
+  const service = createWebTerminal(oidcServiceOptions({ openidClient, sessionManager: { shutdown: async () => {} } }));
+  await service.start({ port: 0, host: '127.0.0.1' });
+  t.after(() => service.stop());
+  const base = `http://127.0.0.1:${service.server.address().port}`;
+  const { cookies } = await authenticate(base, openidClient);
+  for (const name of CONTROL_ICONS.keys()) {
+    const response = await fetch(`${base}/vendor/icons/${name}.svg`, { headers: { Cookie: cookieHeader(cookies) } });
+    assert.equal(response.status, 200, name);
+    assert.match(response.headers.get('content-type'), /^image\/svg\+xml\b/, name);
+    assert.match(await response.text(), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"><path /, name);
   }
 });
 

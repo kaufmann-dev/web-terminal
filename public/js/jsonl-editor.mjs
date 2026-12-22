@@ -95,8 +95,12 @@ function choiceControl({ cell, choices, typed, onNew, onPick }) {
   const selected = match || current;
   control.value = selected ? VALUE_PREFIX + selected : '';
   control.addEventListener('change', () => (control.value === NEW_VALUE ? onNew() : onPick()));
+  const node = document.createElement('div');
+  node.className = 'jsonl-choice';
+  node.append(control, icon('chevron-down'));
   return {
     control,
+    node,
     // A pick is stored at once, so leaving the list without one changes nothing.
     discardOnBlur: true,
     read() {
@@ -177,6 +181,8 @@ export function openEditor({ node, label, kind, cell, choices, typed, commit, cl
     content.addEventListener('keydown', (event) => {
       event.stopPropagation();
       if (event.isComposing) return;
+      // An open list picks its option with Enter and closes with Escape by itself.
+      if (event.target.tagName === 'OPTION' && (event.key === 'Enter' || event.key === 'Escape')) return;
       if (event.key === 'Escape') cancel('stay');
       else if (event.key === 'Enter' && !event.shiftKey) finish('down');
       else if (event.key === 'Tab') finish(event.shiftKey ? 'left' : 'right');

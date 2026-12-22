@@ -143,6 +143,98 @@ textarea {
   pointer-events: none;
 }
 
+/* Native controls. The marks are Lucide icons from icons.js, used as masks so that they take a token's color. */
+:root { scrollbar-color: color-mix(in srgb, var(--muted) 50%, transparent) transparent; }
+
+::placeholder { color: var(--muted); opacity: 1; }
+
+/* Browsers force the background of autofilled fields, so an inset shadow covers it. */
+:autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: inset 0 0 0 100vmax var(--bg);
+}
+
+input[type="checkbox"] {
+  display: inline-grid;
+  flex: 0 0 auto;
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: calc(var(--radius) * 0.67);
+  print-color-adjust: exact;
+}
+
+input[type="checkbox"]::before { content: ''; mask: url("/vendor/icons/check.svg") center / contain no-repeat; }
+input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::before { background: var(--bg); }
+input[type="checkbox"]:disabled:checked { background: var(--muted); border-color: var(--muted); }
+
+input[type="search"] { appearance: textfield; }
+input[type="search"]::-webkit-search-cancel-button {
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 4px;
+  appearance: none;
+  background: var(--muted);
+  mask: url("/vendor/icons/x.svg") center / contain no-repeat;
+  cursor: pointer;
+}
+
+select { appearance: none; text-overflow: ellipsis; }
+option { background: var(--panel-raised); color: var(--text); }
+
+/* Phones and tablets keep their own list. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) { appearance: base-select; }
+    /* The text is in an inner box that takes no ellipsis, so it is cut off before the padding. */
+    select { display: block; align-content: center; overflow: clip; overflow-clip-margin: content-box; white-space: nowrap; }
+    select::picker-icon { display: none; }
+
+    ::picker(select) {
+      max-width: min(34rem, calc(100vw - 16px));
+      max-height: min(360px, 100%);
+      margin-block: 4px;
+      padding: 4px;
+      background: var(--panel-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overscroll-behavior: contain;
+    }
+
+    option {
+      min-height: 32px;
+      gap: 8px;
+      padding: 6px 12px 6px 8px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      line-height: 20px;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      cursor: pointer;
+    }
+
+    option:is(:hover, :focus) { background: color-mix(in srgb, var(--accent) 24%, var(--panel-raised)); }
+    option::checkmark {
+      content: '';
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      background: var(--accent-bright);
+      mask: url("/vendor/icons/check.svg") center / contain no-repeat;
+    }
+  }
+}
+
+/* High-contrast modes replace backgrounds, which are what the masks show. */
+@media (forced-colors: active) {
+  input[type="checkbox"]:checked::before,
+  input[type="search"]::-webkit-search-cancel-button { background: CanvasText; }
+  option::checkmark { background: CanvasText; }
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -576,12 +668,13 @@ body {
 .app-dialog input[type="number"]::-webkit-inner-spin-button,
 .app-dialog input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .app-dialog-select { position: relative; display: block; }
-.app-dialog-select select { appearance: none; padding-right: 34px; text-overflow: ellipsis; }
+.app-dialog-select select { padding-right: 34px; }
 .app-dialog-select .icon { position: absolute; top: 50%; right: 10px; width: 16px; height: 16px; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
 .app-dialog textarea { min-height: 112px; resize: vertical; }
 .app-dialog input.input-compact { min-height: 32px; padding: 4px 8px; font-size: 13px; }
 .app-dialog-checkbox { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
-.app-dialog-checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.app-dialog-checkbox input { width: 18px; height: 18px; margin: 0; }
+.app-dialog-checkbox input:focus-visible { outline-offset: 2px; }
 .app-dialog .btn-dialog-primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
 .app-dialog .btn-dialog-primary:disabled { background: var(--panel); color: var(--muted); border-color: var(--border); font-weight: 500; }
 .app-dialog .btn-dialog-danger { color: var(--error); }
@@ -679,7 +772,7 @@ body.preview-page {
 .markdown-prose li + li { margin-block-start: 0.25em; }
 .markdown-prose li > :is(ul, ol) { margin-block-end: 0; }
 .markdown-prose .markdown-task { list-style: none; }
-.markdown-prose .markdown-task input { width: 16px; height: 16px; margin: 0 6px 0 -22px; accent-color: var(--accent); vertical-align: -2px; }
+.markdown-prose .markdown-task input { width: 16px; height: 16px; margin: 0 6px 0 -22px; vertical-align: -2px; }
 .markdown-prose a[href] { color: var(--accent-bright); text-underline-offset: 3px; }
 .markdown-prose :is(hr, blockquote) { border: 0; }
 .markdown-prose hr { margin-block: 1.5em; border-top: 1px solid var(--border); }
@@ -780,8 +873,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-grid .jsonl-add-column { display: grid; width: 39px; height: 35px; place-items: center; color: var(--muted); }
 
 .jsonl-filters :is(input, select) { width: 100%; min-width: 0; height: 33px; padding: 0 8px 0 30px; background: transparent; color: var(--text); border: 0; border-radius: 0; font: inherit; }
-.jsonl-filters select { appearance: none; color: var(--muted); text-overflow: ellipsis; cursor: pointer; }
-.jsonl-filters option { color: var(--text); background: var(--panel-raised); }
+.jsonl-filters select { color: var(--muted); cursor: pointer; }
 .jsonl-filters .icon { position: absolute; top: 10px; left: 11px; width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
 .jsonl-filters .is-active { background: var(--tint); color: var(--accent-bright); }
 .jsonl-filters .is-active + .icon { color: var(--accent-bright); }
@@ -800,7 +892,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-value .tag { max-width: 100%; margin-right: 4px; vertical-align: top; }
 .jsonl-value .tag:last-child { margin-right: 0; }
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
-.jsonl-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.jsonl-check input { width: 15px; height: 15px; margin: 0; cursor: inherit; }
 
 .jsonl-grid .is-current { background: var(--tint); }
 .jsonl-grid .is-current :is(.jsonl-sort, .jsonl-row-menu) { color: var(--accent-bright); }
@@ -815,9 +907,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jsonl-date { position: relative; min-width: 11.5em; }
 .jsonl-editor .jsonl-date > input { padding-right: 36px; font-variant-numeric: tabular-nums; }
 .jsonl-editor .jsonl-date > input[type="date"] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.jsonl-date > input::placeholder { color: var(--muted); }
 .jsonl-grid .jsonl-date > button { position: absolute; inset: 0 0 0 auto; display: grid; width: 36px; place-items: center; color: var(--muted); }
-.jsonl-editor option { background: var(--panel-raised); }
+.jsonl-choice { position: relative; }
+.jsonl-editor .jsonl-choice > select { padding-right: 34px; }
+.jsonl-choice > .icon { position: absolute; top: 50%; right: 10px; color: var(--muted); transform: translateY(-50%); }
 .jsonl-editor p { margin: 0; padding: 2px 11px 6px; color: var(--error); font: 12px/18px "Inter", sans-serif; white-space: nowrap; }
 
 .is-wide tr > :first-child,
@@ -866,9 +959,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   width: 100%;
   height: 4px;
   margin-top: 6px;
-  accent-color: var(--accent);
   appearance: none;
-  -webkit-appearance: none;
   border: 0;
   background: var(--border);
   color: var(--accent);
