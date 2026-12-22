@@ -570,6 +570,14 @@ function createWebTerminal(options = {}) {
     return sendThemedPage(res, loginPages.get(themeOf(req)));
   });
 
+  function sendSignInError(req, res, status, message) {
+    return sendThemedPage(res.status(status), renderErrorPage(status, themeOf(req), {
+      title: 'Sign-in failed',
+      message,
+      action: { label: 'Sign in again', href: '/login' },
+    }));
+  }
+
   app.get('/login', async (req, res) => {
     if (req.session && req.session.authenticated) {
       return res.redirect('/terminal');
@@ -597,7 +605,7 @@ function createWebTerminal(options = {}) {
       return res.redirect(authorizationUrl.href);
     } catch (err) {
       console.error('OIDC authorization initialization error:', err.message);
-      return res.status(503).send('Unable to start sign-in.');
+      return sendSignInError(req, res, 503, 'Sign-in could not be started. Try again in a moment.');
     }
   });
 
@@ -610,7 +618,7 @@ function createWebTerminal(options = {}) {
       if (transaction) {
         await new Promise((resolve) => req.session.destroy(() => resolve()));
       }
-      return res.status(400).send('Invalid or expired sign-in transaction.');
+      return sendSignInError(req, res, 400, 'This sign-in took too long or was already used.');
     }
 
     delete req.session.oidcTransaction;
@@ -618,7 +626,7 @@ function createWebTerminal(options = {}) {
       await saveRequestSession(req);
     } catch (err) {
       console.error('OIDC transaction invalidation error:', err.message);
-      return res.status(500).send('Unable to complete sign-in.');
+      return sendSignInError(req, res, 500, 'Sign-in could not be completed. Try again in a moment.');
     }
 
     let tokens;
@@ -631,17 +639,19 @@ function createWebTerminal(options = {}) {
       });
     } catch (err) {
       console.error('OIDC callback validation error:', err.message);
-      return res.status(400).send('Invalid sign-in response.');
+      return err.error === 'access_denied'
+        ? sendSignInError(req, res, 403, 'Your identity provider did not allow this account to sign in.')
+        : sendSignInError(req, res, 400, 'The response from your identity provider was not valid.');
     }
 
     const claims = tokens.claims();
     const metadata = oidcConfiguration.serverMetadata();
     if (!claims || typeof tokens.id_token !== 'string') {
-      return res.status(400).send('The identity provider did not return a valid ID token.');
+      return sendSignInError(req, res, 400, 'The response from your identity provider was not valid.');
     }
     if (claims.iss !== metadata.issuer) {
       await new Promise((resolve) => req.session.destroy(() => resolve()));
-      return res.status(400).send('Invalid sign-in response.');
+      return sendSignInError(req, res, 400, 'The response from your identity provider was not valid.');
     }
 
     try {
@@ -657,14 +667,11 @@ function createWebTerminal(options = {}) {
       return res.redirect('/terminal');
     } catch (err) {
       console.error('Application session creation error:', err.message);
-      return res.status(500).send('Unable to complete sign-in.');
-    } finally {
-      tokens = undefined;
+      return sendSignInError(req, res, 500, 'Sign-in could not be completed. Try again in a moment.');
     }
   });
 
   app.get('/csrf-token', requireApiAuth, (req, res) => {
-    req.session.csrfInitialized = true;
     // A persistent cookie survives iOS dropping session-only cookies while
     // the page is suspended in the background.
     const expires = new Date(req.session.loginAt + SESSION_ABSOLUTE_TTL_MS);

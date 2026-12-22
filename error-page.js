@@ -13,8 +13,11 @@ function errorCopy(status) {
   return status >= 500 ? ERROR_COPY[500] : ['Request could not be completed', 'The request was invalid.'];
 }
 
-function renderErrorPage(status, theme) {
-  const [title, message] = errorCopy(status);
+function renderErrorPage(status, theme, {
+  title = errorCopy(status)[0],
+  message = errorCopy(status)[1],
+  action = { label: 'Back to terminal', href: '/' },
+} = {}) {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="${theme}">
 <head>
@@ -30,7 +33,7 @@ function renderErrorPage(status, theme) {
       <p class="error-status">Error ${status}</p>
       <h1>${title}</h1>
       <p class="login-intro">${message}</p>
-      <a class="btn-primary" href="/">Back to terminal</a>
+      <a class="btn-primary" href="${action.href}">${action.label}</a>
     </div>
   </main>
 </body>
