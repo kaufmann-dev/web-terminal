@@ -261,8 +261,9 @@ bash scripts/start.sh
   intentionally removes legacy containers, images, volumes, runtime data, and custom networks
   while preserving registry credentials and unrelated terminal data. It must validate every
   deletion target, retry after an interruption, and never reset state again after writing its
-  completion marker, `~/.local/state/web-terminal/podman6-storage-reset-v1`. The Node shutdown path must close WebSockets and terminate all child PTYs
-  and running scheduled jobs.
+  completion marker, `~/.local/state/web-terminal/podman6-storage-reset-v1`. The Node shutdown path must close WebSockets
+  before it terminates all child PTYs and running scheduled jobs, so that browsers reconnect instead
+  of reporting an ended shell, and must cut off connections that stay open.
 - The PTY environment sets `HOME`, XDG directories, PATH, `TERM=xterm-256color`, and
   `COLORTERM=truecolor`; the Express process keeps the container's original HOME while running as
   UID/GID 1000.

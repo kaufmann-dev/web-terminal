@@ -523,7 +523,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
       logs.set(run.id, { text, complete: run.status !== 'running' });
       if (detailJob === job && expandedRunId === run.id) renderRuns();
     } catch (failure) {
-      setError(failure.message);
+      setError(failure instanceof TypeError ? 'The server cannot be reached.' : failure.message);
     }
   }
 

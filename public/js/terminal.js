@@ -170,7 +170,9 @@
   }
 
   async function apiRequest(url, options = {}) {
-    const response = await fetch(url, options);
+    const response = await fetch(url, options).catch((err) => {
+      throw err instanceof TypeError ? new Error('The server cannot be reached.') : err;
+    });
 
     if (response.status === 401) {
       voice.cancel();

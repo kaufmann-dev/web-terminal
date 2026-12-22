@@ -166,6 +166,28 @@ test('WebSocket upgrades require authentication and exact same-origin', async (t
   assert.equal(sessionManager.sessions.has('0a1b2c3d'), true);
 });
 
+test('shutdown tells browsers to reconnect before it ends their sessions', async (t) => {
+  const publicOrigin = 'https://terminal.example';
+  const sessionManager = new FakeSessionManager();
+  sessionManager.shutdown = async () => {
+    for (const socket of sessionManager.attachedSockets) socket.close(SOCKET_CLOSE_CODES.SESSION_ENDED);
+  };
+  const openidClient = createFakeOpenidClient();
+  const service = createWebTerminal({ ...oidcServiceOptions({ openidClient }), publicOrigin, sessionManager });
+  await service.start({ port: 0, host: '127.0.0.1' });
+  t.after(() => service.stop());
+  const address = `127.0.0.1:${service.server.address().port}`;
+  const { cookies } = await authenticate(`http://${address}`, openidClient);
+  const socket = await openSocket(`ws://${address}/ws/terminal?session=0a1b2c3d`, {
+    origin: publicOrigin, headers: { Cookie: cookieHeader(cookies) },
+  });
+  socket.send(JSON.stringify({ type: 'attach', cols: 80, rows: 24 }));
+  await waitFor(() => sessionManager.attachedSockets.size === 1, 'The browser did not attach.');
+  const closed = waitForClose(socket);
+  await service.stop();
+  assert.equal((await closed).code, 1012);
+});
+
 test('PUBLIC_ORIGIN accepts only normalized HTTP(S) origins', () => {
   assert.equal(normalizePublicOrigin('https://terminal.example:443/'), 'https://terminal.example');
   assert.equal(normalizePublicOrigin('http://localhost:3000'), 'http://localhost:3000');

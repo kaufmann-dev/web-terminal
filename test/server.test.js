@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const net = require('node:net');
 const test = require('node:test');
 const { createWebTerminal } = require('../app');
 const { renderErrorPage } = require('../error-page');
@@ -34,4 +36,17 @@ test('error pages use status-specific copy', () => {
   assert.match(renderErrorPage(503), /<h1>Something went wrong<\/h1>/);
   assert.match(renderErrorPage(400), /<h1>Request could not be completed<\/h1>/);
   assert.match(renderErrorPage(500), /<a class="btn-primary" href="\/">Back to terminal<\/a>/);
+});
+
+test('an open connection without a request does not hold up shutdown', { timeout: 5000 }, async () => {
+  const service = createWebTerminal({
+    ...oidcServiceOptions(),
+    publicOrigin: 'http://127.0.0.1',
+    sessionManager: { shutdown: async () => {} },
+  });
+  await service.start({ port: 0, host: '127.0.0.1' });
+  const socket = net.connect(service.server.address().port, '127.0.0.1');
+  await once(socket, 'connect');
+  await service.stop();
+  socket.destroy();
 });

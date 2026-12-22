@@ -44,6 +44,7 @@ const TERMINAL_SESSION_ID_PATTERN = /^[0-9a-f]{8}$/;
 const MAX_WEBSOCKET_PAYLOAD = 1024 * 1024;
 const ATTACH_TIMEOUT_MS = 5000;
 const HEARTBEAT_INTERVAL_MS = 30000;
+const SHUTDOWN_GRACE_MS = 1000;
 const OIDC_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_IDLE_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSION_ABSOLUTE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1540,21 +1541,25 @@ function createWebTerminal(options = {}) {
       if (heartbeatInterval) {
         clearInterval(heartbeatInterval);
       }
+      // Before the sessions end, or browsers would report an ended shell instead of reconnecting.
+      if (webSocketServer) {
+        for (const socket of webSocketServer.clients) socket.close(1012, 'Server shutting down.');
+        webSocketServer.close();
+      }
       for (const { abort } of uploadRequests.values()) abort.abort();
       await Promise.all(uploadTasks);
       for (const abort of archiveRequests) abort.abort();
       await Promise.all([sessionManager.shutdown(), jobManager.shutdown(), transcription.close()]);
-      if (webSocketServer) {
-        for (const socket of webSocketServer.clients) {
-          if (socket.readyState === 0 || socket.readyState === 1) {
-            socket.close(1012, 'Server shutting down.');
-          }
-        }
-        for (const abort of voiceRequests.values()) abort.abort();
-        webSocketServer.close();
-      }
+      for (const abort of voiceRequests.values()) abort.abort();
       if (server && server.listening) {
+        // Browsers and proxies hold connections open without a request, which would delay the exit
+        // until the container is killed.
+        const cutOff = setTimeout(() => {
+          for (const socket of webSocketServer.clients) socket.terminate();
+          server.closeAllConnections();
+        }, SHUTDOWN_GRACE_MS);
         await new Promise((resolve) => server.close(resolve));
+        clearTimeout(cutOff);
       }
     })();
     return stoppingPromise;
