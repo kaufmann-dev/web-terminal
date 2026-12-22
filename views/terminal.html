@@ -220,9 +220,9 @@
         <div class="app-dialog-field">
           <div class="jobs-field-row">
             <div>
-              <label class="app-dialog-label" for="job-preset">Schedule</label>
+              <span id="job-preset-label" class="app-dialog-label">Schedule</span>
               <span class="app-dialog-select">
-                <select id="job-preset">
+                <select id="job-preset" aria-labelledby="job-preset-label">
                   <option value="">Custom</option>
                 </select>
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
@@ -236,9 +236,9 @@
           <p class="app-dialog-hint">minute · hour · day of month · month · day of week</p>
         </div>
         <div class="app-dialog-field">
-          <label class="app-dialog-label" for="job-timezone">Timezone</label>
+          <span id="job-timezone-label" class="app-dialog-label">Timezone</span>
           <span class="app-dialog-select">
-            <select id="job-timezone" required></select>
+            <select id="job-timezone" aria-labelledby="job-timezone-label" required></select>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
           </span>
           <div id="job-preview" class="jobs-preview" aria-live="polite"></div>

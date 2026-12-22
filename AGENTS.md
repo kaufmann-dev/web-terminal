@@ -215,7 +215,8 @@ bash scripts/start.sh
   CSS cannot reach follow it. Leave those native, such as `alert`, date pickers, and datalists, and
   do not build a custom component just for looks. Style the opened select list only for
   `(hover: hover) and (pointer: fine)`, so that phones and tablets keep their own picker. Options of
-  a styled list receive key and pointer events, which bubble to the select's ancestors.
+  a styled list receive key and pointer events, which bubble to the select's ancestors. Name a select
+  with `aria-labelledby` instead of `<label for>`: clicking a label does not close an open styled list.
   Marks inside controls are masks of the `CONTROL_ICONS` in `icons.js`, served at `/vendor/icons/`.
 
 ## Deployment Configuration
