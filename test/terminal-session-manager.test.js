@@ -9,7 +9,7 @@ const test = require('node:test');
 const { Terminal } = require('@xterm/headless');
 const { SerializeAddon } = require('@xterm/addon-serialize');
 const {
-  MAX_BUFFERED_BYTES,
+  PAUSE_OUTPUT_BYTES,
   SOCKET_CLOSE_CODES,
   TerminalSessionManager,
   cleanTerminalTitle,
@@ -28,6 +28,15 @@ class FakePty {
     this.signals = [];
     this.dataListeners = new Set();
     this.exitListeners = new Set();
+    this.paused = false;
+  }
+
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    this.paused = false;
   }
 
   onData(listener) {
@@ -62,20 +71,15 @@ class FakePty {
 }
 
 class FakeSocket extends EventEmitter {
-  constructor({ retainBufferedWrites = false } = {}) {
+  constructor() {
     super();
     this.readyState = 1;
-    this.bufferedAmount = 0;
     this.sent = [];
     this.closed = null;
-    this.retainBufferedWrites = retainBufferedWrites;
   }
 
   send(data, options = {}) {
     this.sent.push({ data, binary: Boolean(options.binary) });
-    if (this.retainBufferedWrites) {
-      this.bufferedAmount += Buffer.byteLength(data);
-    }
   }
 
   close(code, reason) {
@@ -160,36 +164,44 @@ test('orders PTY output, restores snapshots, and streams live bytes', async () =
   await session.queue;
   assert.deepEqual(
     binaryMessages(socket).slice(1).map((data) => data.toString('utf8')),
-    ['A', 'B'],
+    ['AB'],
   );
   await manager.deleteSession(id);
 });
 
-test('large reconnect snapshots do not trigger the live-output backpressure limit', async () => {
+test('a slow browser and a flood pause the program instead of growing or disconnecting', async () => {
   const { manager, ptys } = createFakeManager();
   const { id } = manager.createSession();
   const session = manager.sessions.get(id);
-  const snapshot = 'x'.repeat(MAX_BUFFERED_BYTES + 1);
+  const [pty] = ptys;
+
+  pty.emitData('x'.repeat(PAUSE_OUTPUT_BYTES + 1));
+  assert.equal(pty.paused, true, 'the headless terminal has not caught up yet');
+  await session.queue;
+  assert.equal(pty.paused, false);
+
+  // A reconnect snapshot larger than the limit is delivered whole; only later output waits.
+  const snapshot = 'x'.repeat(2 * PAUSE_OUTPUT_BYTES);
   session.serializeAddon.serialize = () => snapshot;
-
-  const socket = new FakeSocket({ retainBufferedWrites: true });
+  const socket = new FakeSocket();
   assert.equal(await manager.attachClient(id, socket, 'login-1', 80, 24), true);
-  assert.equal(socket.closed, null);
-  assert.deepEqual(
-    socket.sent.filter((message) => !message.binary).map((message) => JSON.parse(message.data)),
-    [{ type: 'snapshot' }, { type: 'ready' }],
-  );
   assert.equal(binaryMessages(socket)[0].toString('utf8'), snapshot);
-
-  socket.bufferedAmount = 0;
-  ptys[0].emitData('after restore');
+  pty.emitData('after restore');
   await session.queue;
+  assert.equal(pty.paused, true);
   assert.equal(socket.closed, null);
 
-  socket.bufferedAmount = MAX_BUFFERED_BYTES + 1;
-  ptys[0].emitData('too much live output');
+  manager.confirmOutput(id, new FakeSocket(), snapshot.length);
+  assert.equal(pty.paused, true, 'only the attached browser can confirm output');
+  manager.confirmOutput(id, socket, snapshot.length);
+  assert.equal(pty.paused, false);
+
+  // A browser that goes away must not leave the program blocked.
+  pty.emitData('x'.repeat(PAUSE_OUTPUT_BYTES + 1));
   await session.queue;
-  assert.equal(socket.closed.code, SOCKET_CLOSE_CODES.CLIENT_TOO_SLOW);
+  assert.equal(pty.paused, true);
+  manager.detachClient(id, socket);
+  assert.equal(pty.paused, false);
   await manager.deleteSession(id);
 });
 

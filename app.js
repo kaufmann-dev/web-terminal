@@ -1367,6 +1367,11 @@ function createWebTerminal(options = {}) {
         return;
       }
 
+      if (message.type === 'displayed' && Number.isSafeInteger(message.bytes) && message.bytes > 0) {
+        sessionManager.confirmOutput(sessionId, socket, message.bytes);
+        return;
+      }
+
       closeWithProtocolError(socket, 'Invalid terminal message.');
     });
 

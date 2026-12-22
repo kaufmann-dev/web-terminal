@@ -64,6 +64,8 @@
 
   const refreshIntervalMs = 15000;
   const imageReconnectTimeoutMs = 30000;
+  // The server pauses a program while more than 256 KiB of its output is unconfirmed.
+  const confirmDisplayedBytes = 32 * 1024;
   const noReconnectCloseCodes = new Set([4000, 4001, 4002, 4003, 4004]);
 
   let csrfToken = '';
@@ -257,6 +259,7 @@
       this.reconnectRequested = false;
       this.resizeTimer = null;
       this.writeQueue = Promise.resolve();
+      this.displayedBytes = 0;
       this.imageUploadController = null;
       this.clipboardOperationQueue = Promise.resolve();
       this.readyWaiters = new Set();
@@ -898,6 +901,7 @@
       const socket = new WebSocket(url);
       socket.binaryType = 'arraybuffer';
       this.socket = socket;
+      this.displayedBytes = 0;
 
       socket.addEventListener('open', () => {
         if (this.socket !== socket || this.disposed) {
@@ -919,7 +923,10 @@
               resolve();
               return;
             }
-            this.terminal.write(bytes, resolve);
+            this.terminal.write(bytes, () => {
+              this.confirmDisplayed(socket, bytes.length);
+              resolve();
+            });
           }));
           return;
         }
@@ -1110,6 +1117,14 @@
       if (socket && (socket.readyState === WebSocket.CONNECTING
         || socket.readyState === WebSocket.OPEN)) {
         socket.close(1000, 'Page hidden.');
+      }
+    }
+
+    confirmDisplayed(socket, bytes) {
+      this.displayedBytes += bytes;
+      if (this.displayedBytes >= confirmDisplayedBytes && this.socket === socket) {
+        this.send({ type: 'displayed', bytes: this.displayedBytes });
+        this.displayedBytes = 0;
       }
     }
 

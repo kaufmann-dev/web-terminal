@@ -14,7 +14,11 @@ const MAX_ROWS = 200;
 const MIN_COLS = 2;
 const MIN_ROWS = 1;
 const MAX_SCROLLBACK = 10000;
-const MAX_BUFFERED_BYTES = 1024 * 1024;
+// Output not yet parsed by the headless terminal or not yet confirmed as displayed by the browser.
+// Above the first mark the PTY is not read, so the kernel blocks the program, as it would for any
+// terminal that cannot keep up, and Ctrl+C takes effect without a backlog to print first.
+const PAUSE_OUTPUT_BYTES = 256 * 1024;
+const RESUME_OUTPUT_BYTES = 64 * 1024;
 const MAX_TITLE_LENGTH = 80;
 
 const SOCKET_CLOSE_CODES = Object.freeze({
@@ -23,7 +27,6 @@ const SOCKET_CLOSE_CODES = Object.freeze({
   AUTH_EXPIRED: 4002,
   SESSION_ENDED: 4003,
   LOGGED_OUT: 4004,
-  CLIENT_TOO_SLOW: 4005,
 });
 
 function isValidTerminalSize(cols, rows) {
@@ -234,6 +237,8 @@ class TerminalSessionManager {
       client: null,
       title: null,
       queue: Promise.resolve(),
+      pendingOutput: '',
+      paused: false,
       deleting: false,
       exited: false,
       disposed: false,
@@ -258,14 +263,23 @@ class TerminalSessionManager {
     }));
 
     session.disposables.push(ptyProcess.onData((data) => {
+      session.pendingOutput += data;
+      this._updateFlow(session);
+      if (session.pendingOutput !== data) {
+        return;
+      }
+      // Output arriving before this runs joins it, so a flood is parsed in large pieces.
       this._enqueue(session, async () => {
         if (session.disposed) {
           return;
         }
-        await writeTerminal(session.terminal, data);
+        const output = session.pendingOutput;
+        session.pendingOutput = '';
+        await writeTerminal(session.terminal, output);
         if (session.client && session.client.ready) {
-          this._sendBinary(session, session.client, Buffer.from(data, 'utf8'));
+          this._sendBinary(session, session.client, Buffer.from(output, 'utf8'));
         }
+        this._updateFlow(session);
       });
     }));
 
@@ -299,7 +313,7 @@ class TerminalSessionManager {
       socket,
       loginSessionId,
       ready: false,
-      restoreBufferedBytes: 0,
+      unconfirmedBytes: 0,
     };
     session.client = client;
 
@@ -321,7 +335,6 @@ class TerminalSessionManager {
       if (!this._sendBinary(session, client, Buffer.from(snapshot, 'utf8'))) {
         return;
       }
-      client.restoreBufferedBytes = socket.bufferedAmount;
       if (!this._sendJson(session, client, { type: 'ready' })) {
         return;
       }
@@ -335,9 +348,18 @@ class TerminalSessionManager {
     const session = this.sessions.get(id);
     if (session && session.client && session.client.socket === socket) {
       session.client = null;
+      this._updateFlow(session);
       return true;
     }
     return false;
+  }
+
+  confirmOutput(id, socket, bytes) {
+    const session = this._getReadySessionForSocket(id, socket);
+    if (session) {
+      session.client.unconfirmedBytes = Math.max(0, session.client.unconfirmedBytes - bytes);
+      this._updateFlow(session);
+    }
   }
 
   writeInput(id, socket, data) {
@@ -508,29 +530,10 @@ class TerminalSessionManager {
       return false;
     }
 
-    // A bounded reconnect snapshot can itself exceed the live-output limit. Preserve that
-    // one-time backlog as an allowance until it drains, while still capping newer output.
-    if (socket.bufferedAmount <= MAX_BUFFERED_BYTES) {
-      client.restoreBufferedBytes = 0;
-    } else if (client.restoreBufferedBytes > 0) {
-      client.restoreBufferedBytes = Math.min(
-        client.restoreBufferedBytes,
-        socket.bufferedAmount,
-      );
-    }
-
-    const bufferedLimit = MAX_BUFFERED_BYTES + client.restoreBufferedBytes;
-    if (socket.bufferedAmount > bufferedLimit) {
-      this._closeClient(
-        session,
-        client,
-        SOCKET_CLOSE_CODES.CLIENT_TOO_SLOW,
-        'Terminal client is too slow.',
-      );
-      return false;
-    }
-
     socket.send(data, { binary });
+    if (binary) {
+      client.unconfirmedBytes += data.length;
+    }
     return true;
   }
 
@@ -541,6 +544,21 @@ class TerminalSessionManager {
     client.ready = false;
     if (client.socket.readyState === 0 || client.socket.readyState === 1) {
       client.socket.close(code, reason);
+    }
+    this._updateFlow(session);
+  }
+
+  _updateFlow(session) {
+    if (session.exited) {
+      return;
+    }
+    const buffered = session.pendingOutput.length + (session.client?.unconfirmedBytes ?? 0);
+    if (!session.paused && buffered > PAUSE_OUTPUT_BYTES) {
+      session.paused = true;
+      session.ptyProcess.pause();
+    } else if (session.paused && buffered < RESUME_OUTPUT_BYTES) {
+      session.paused = false;
+      session.ptyProcess.resume();
     }
   }
 
@@ -559,12 +577,12 @@ class TerminalSessionManager {
 module.exports = {
   INITIAL_COLS,
   INITIAL_ROWS,
-  MAX_BUFFERED_BYTES,
   MAX_COLS,
   MAX_ROWS,
   MAX_SCROLLBACK,
   MIN_COLS,
   MIN_ROWS,
+  PAUSE_OUTPUT_BYTES,
   SOCKET_CLOSE_CODES,
   TerminalSessionManager,
   cleanTerminalTitle,
