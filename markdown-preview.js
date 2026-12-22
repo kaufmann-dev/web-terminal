@@ -139,6 +139,19 @@ markdown.renderer.rules.table_open = (tokens, index, options, _env, renderer) =>
 markdown.renderer.rules.table_close = (tokens, index, options, _env, renderer) =>
   renderer.renderToken(tokens, index, options) + '</div>\n';
 
+// beautiful-mermaid reads `A-->B` as a node named `A--` and rejects `graph TD;`. Outside labels, put
+// spaces around flowchart arrows and end statements with line breaks.
+const FLOWCHART_PARTS = /"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|\|[^|]*\||;|<?(?:--+|-\.+-|==+)>?/g;
+function normalizeDiagram(source) {
+  if (!/^\s*(?:graph|flowchart)\b/.test(source)) return source;
+  return source.replace(FLOWCHART_PARTS, (part, offset) => {
+    if (part === ';') return '\n';
+    if (part.startsWith('|')) return `${part} `;
+    // An arrow's `|label|` has to follow it directly.
+    return /^<?[-=]/.test(part) ? ` ${part}${source[offset + part.length] === '|' ? '' : ' '}` : part;
+  });
+}
+
 // Diagram colors come from the page's theme tokens. The SVG defines --bg, --fg, and --line itself, so
 // those must name other tokens; --accent, --muted, and --border are inherited from the page. The
 // stylesheet sizes each diagram from the width the renderer gives it.
@@ -149,7 +162,7 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
     return renderFence(tokens, index, options, env, renderer);
   }
   try {
-    const svg = env.renderMermaid(token.content, {
+    const svg = env.renderMermaid(normalizeDiagram(token.content), {
       bg: 'var(--panel)', fg: 'var(--text)', line: 'var(--muted)', transparent: true, font: 'Inter',
     });
     const width = Math.ceil(svg.match(/^<svg [^>]*?\bwidth="([\d.]+)"/)[1]);

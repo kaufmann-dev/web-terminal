@@ -832,6 +832,10 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
     '```',
     '',
     '```mermaid',
+    'graph TD; Start-->Check{Ok?}; Check-->|yes|Done["a--b; c"]; Check-.->Start;',
+    '```',
+    '',
+    '```mermaid',
     'pie',
     '  "A" : 1',
     '```',
@@ -853,6 +857,9 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
   assert.match(html, /<p><strong>Lead:<\/strong> text<\/p>/);
   assert.match(html, /<div class="markdown-diagram" style="--diagram-width: \d+px" role="region" aria-label="Scrollable diagram" tabindex="0"><svg /);
   assert.match(html, /&lt;img src=x&gt; &amp; Label/);
+  // Arrows without spaces must not become part of a node's name.
+  for (const label of ['Start', 'Ok?', 'yes', 'a--b; c']) assert.ok(html.includes(`>${label}<`), label);
+  assert.doesNotMatch(html, />Start--</);
   assert.doesNotMatch(html, /<img|fonts\.googleapis\.com|<script/);
   assert.match(html, /<p class="markdown-diagram-error">Diagram could not be rendered: [^<]+<\/p>\n<pre><code class="language-mermaid">pie/);
 
