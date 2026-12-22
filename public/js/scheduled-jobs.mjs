@@ -10,7 +10,7 @@ export const SCHEDULE_PRESETS = Object.freeze([
   { label: 'First of the month at 03:00', schedule: '0 3 1 * *' },
 ]);
 
-export const MAX_TIMEOUT_MINUTES = 7 * 24 * 60;
+const MAX_TIMEOUT_MINUTES = 7 * 24 * 60;
 const SCHEDULE_NICKNAMES = ['@yearly', '@annually', '@monthly', '@weekly', '@daily', '@midnight', '@hourly'];
 
 export function normalizeSchedule(schedule) {
@@ -78,7 +78,7 @@ export function formatDuration(startedAt, finishedAt, now = Date.now()) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-export function formatDateTime(value, timeZone) {
+function formatDateTime(value, timeZone) {
   if (!value) return '';
   const options = { dateStyle: 'medium', timeStyle: 'short' };
   if (timeZone) options.timeZone = timeZone;

@@ -247,5 +247,5 @@ function createTranscriptionService({ modelDirectory, idleMs = 10 * 60 * 1000, t
   return { available, transcribe, close };
 }
 
-module.exports = { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, MODEL_FILES, VOICE_SAMPLE_RATE, VoiceError,
+module.exports = { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, MODEL_FILES, VoiceError,
   cleanTranscript, createTranscriptionService, parseWav, splitSamples };

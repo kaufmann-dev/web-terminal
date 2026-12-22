@@ -1,8 +1,8 @@
-export const RECORDING_TYPES = [
+const RECORDING_TYPES = [
   'audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus',
 ];
 // The server's speech recognizer accepts only 16 kHz mono 16-bit PCM WAV.
-export const TRANSCRIPTION_SAMPLE_RATE = 16000;
+const TRANSCRIPTION_SAMPLE_RATE = 16000;
 
 export function encodeWav(audioBuffer) {
   const channels = Array.from({ length: audioBuffer.numberOfChannels },

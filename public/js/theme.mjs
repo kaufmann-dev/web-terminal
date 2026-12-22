@@ -50,7 +50,7 @@ export function themeFromCookie(cookies) {
   return cookies.split('; ').includes(`${COOKIE}=light`) ? 'light' : 'dark';
 }
 
-export function setTheme(theme) {
+function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${COOKIE}=${theme}; Path=/; Max-Age=${YEAR_SECONDS}; SameSite=Lax${secure}`;

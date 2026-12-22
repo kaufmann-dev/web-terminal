@@ -31,7 +31,8 @@ left off: your shells keep running when you close the tab.
 | Start a shell          | **New session** in the sidebar                                     |
 | Copy                   | Select text; it is copied automatically                            |
 | Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                            |
-| Dictate                | Microphone button, speak, stop, then press Enter yourself          |
+| Open a link            | Click it in the terminal                                           |
+| Dictate                | **Dictate**, speak, stop, then press Enter yourself                |
 | Open a file            | **Files**, then click it; it opens in a new tab                    |
 | Upload                 | Drop files on the terminal or on **Files**                         |
 | Show hidden files      | Eye button in **Files**                                            |
@@ -49,7 +50,7 @@ left off: your shells keep running when you close the tab.
 | Deleting a session             | Stops everything running in it                                                                                                          |
 | Restart or redeploy            | Stops shells and running jobs; files and job definitions stay                                                                           |
 | Missed jobs                    | Not run later                                                                                                                           |
-| Two tabs, one session          | The newer tab takes over                                                                                                                |
+| Two windows, one session       | The newer window takes over; **Use it here** takes the session back                                                                     |
 | Login                          | Ends after 24 hours without activity, and after 7 days at the latest                                                                    |
 | Uploads                        | 100 MiB per file by default; interrupted uploads resume                                                                                 |
 | Dictation                      | Up to 5 minutes per recording; needs HTTPS                                                                                              |

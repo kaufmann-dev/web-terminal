@@ -29,34 +29,7 @@ npm ci
   applicable syntax checks and targeted Node tests:
 
 ```bash
-node --check app.js
-node --check terminal-session-manager.js
-node --check voice-transcription.js
-node --check transcription-worker.js
-node --check workspace-file-store.js
-node --check icons.js
-node --check file-preview.js
-node --check markdown-preview.js
-node --check jsonl-preview.js
-node --check scheduled-job-manager.js
-node --check error-page.js
-node --check public/js/voice-recorder.mjs
-node --check public/js/file-explorer.mjs
-node --check public/js/workspace-file-urls.mjs
-node --check public/js/icons.mjs
-node --check public/js/theme.mjs
-node --check public/js/dialogs.mjs
-node --check public/js/jsonl-document.mjs
-node --check public/js/jsonl-columns.mjs
-node --check public/js/jsonl-dates.mjs
-node --check public/js/jsonl-cells.mjs
-node --check public/js/jsonl-menu.mjs
-node --check public/js/jsonl-editor.mjs
-node --check public/js/jsonl-table.mjs
-node --check public/js/scheduled-jobs.mjs
-node --check public/js/terminal.js
-node --check public/js/terminal-clipboard.mjs
-node --check public/js/photo-capture.mjs
+for file in *.js public/js/*; do node --check "$file"; done
 node --test test/*.test.js
 ```
 
@@ -222,6 +195,10 @@ bash scripts/start.sh
   throughout with what follows. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
   keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
   background, and keep the dark entry free of it.
+- Keep the interface monochrome with flat surfaces: `--accent` marks only links, focus, selection,
+  and switched-on toggles, and primary buttons use the text color. Round surfaces and controls with
+  `--radius`, keep edge-to-edge rows and the phone toolbar square, and add no shadows, transitions,
+  or uppercase labels.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
   than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in
@@ -292,8 +269,8 @@ bash scripts/start.sh
 - Keep `TERMINAL_WORKDIR` defaulted to `/code` and `TERMINAL_HOME` defaulted to the effective work
   directory. Both must be absolute, directory creation must remain idempotent, and new PTY
   sessions must start in `TERMINAL_WORKDIR` with the managed terminal Bash configuration.
-- The terminal PATH must prioritize `/app/node_modules/.bin`, include `$TERMINAL_HOME/.local/bin`
-  and `/usr/local/bin`, and preserve the image PATH so pinned CLIs, user scripts, locally installed
+- The terminal PATH must put `$TERMINAL_HOME/.local/bin` first and `/app/node_modules/.bin` second,
+  include `/usr/local/bin`, and preserve the image PATH so pinned CLIs, user scripts, locally installed
   image commands, and native distribution packages are callable.
 - Keep nested Podman rootless in single-UID mode, with no subordinate UID/GID ranges and
   `ignore_chown_errors` enabled for fuse-overlayfs storage under `TERMINAL_HOME`. Keep Buildah

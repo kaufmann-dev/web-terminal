@@ -598,12 +598,7 @@ class ScheduledJobManager {
 
 module.exports = {
   JobError,
-  MAX_JOBS,
-  MAX_JOB_COMMAND_LENGTH,
-  MAX_JOB_LOG_BYTES,
-  MAX_JOB_NAME_LENGTH,
   MAX_JOB_RUN_HISTORY,
-  MAX_JOB_TIMEOUT_SECONDS,
   ScheduledJobManager,
   isValidJobId,
   normalizeJobInput,

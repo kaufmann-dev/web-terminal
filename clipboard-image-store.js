@@ -114,7 +114,6 @@ class ClipboardImageStore {
 }
 
 module.exports = {
-  CLIPBOARD_IMAGE_MAX_AGE_MS,
   IMAGE_TYPES,
   MAX_CLIPBOARD_IMAGE_BYTES,
   ClipboardImageStore,

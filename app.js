@@ -1608,21 +1608,13 @@ if (require.main === module) {
 }
 
 module.exports = {
-  ATTACH_TIMEOUT_MS,
-  HEARTBEAT_INTERVAL_MS,
-  MAX_WEBSOCKET_PAYLOAD,
   OIDC_TRANSACTION_TTL_MS,
   SESSION_ABSOLUTE_TTL_MS,
   SESSION_IDLE_TTL_MS,
-  TERMINAL_SESSION_ID_PATTERN,
-  WEBSOCKET_ACTIVITY_DEBOUNCE_MS,
-  applyApplicationSessionDeadline,
   createTerminalEnvironment,
   createWebTerminal,
   getApplicationSessionDeadline,
-  hasExactSameOrigin,
   isApplicationSessionActive,
-  isStrictBase64,
   isValidTerminalSessionId,
   normalizeIssuerUrl,
   normalizePublicOrigin,

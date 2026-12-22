@@ -575,13 +575,6 @@ class TerminalSessionManager {
 }
 
 module.exports = {
-  INITIAL_COLS,
-  INITIAL_ROWS,
-  MAX_COLS,
-  MAX_ROWS,
-  MAX_SCROLLBACK,
-  MIN_COLS,
-  MIN_ROWS,
   PAUSE_OUTPUT_BYTES,
   SOCKET_CLOSE_CODES,
   TerminalSessionManager,
