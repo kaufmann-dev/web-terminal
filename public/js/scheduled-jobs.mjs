@@ -22,6 +22,31 @@ export function presetForSchedule(schedule) {
   return SCHEDULE_PRESETS.find((preset) => preset.schedule === normalized)?.schedule ?? '';
 }
 
+// Groups timezones for the select. The city comes first in each label because a select's type-ahead
+// matches only the start: typing "vienna" finds "Vienna (Europe)". Suggested zones stay in their region
+// too, where people look for them.
+export function timezoneGroups(zones, suggested) {
+  const toOption = (zone) => {
+    const separator = zone.lastIndexOf('/');
+    const city = zone.slice(separator + 1).replaceAll('_', ' ');
+    return { value: zone, label: separator < 0 ? city : `${city} (${zone.slice(0, separator)})` };
+  };
+  const regions = new Map();
+  for (const zone of zones) {
+    if (!zone.includes('/')) continue;
+    const region = zone.slice(0, zone.indexOf('/'));
+    if (!regions.has(region)) regions.set(region, []);
+    regions.get(region).push(toOption(zone));
+  }
+  return [
+    { label: 'Suggested', options: [...new Set(suggested)].map(toOption) },
+    ...Array.from(regions, ([label, options]) => ({
+      label,
+      options: options.sort((a, b) => a.label.localeCompare(b.label, 'en')),
+    })).sort((a, b) => a.label.localeCompare(b.label, 'en')),
+  ];
+}
+
 export function jobPayloadFromForm({ name, command, schedule, timezone, timeoutMinutes, enabled }) {
   const trimmedName = String(name ?? '').trim();
   if (!trimmedName) throw new Error('Enter a job name.');
@@ -229,7 +254,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   let refreshSequence = 0;
   let previewTimer = null;
   let previewSequence = 0;
-  let timezonesLoaded = false;
 
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -544,32 +568,30 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     refresh();
   }
 
-  function loadTimezones() {
-    if (timezonesLoaded) return;
-    timezonesLoaded = true;
+  function renderTimezones(selected) {
     const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
-    for (const zone of zones.includes('UTC') ? zones : ['UTC', ...zones]) {
-      const option = element('option', zone);
-      option.value = zone;
-      timezoneSelect.append(option);
-    }
+    const suggested = [browserTimezone, 'UTC', selected, ...jobs.map((job) => job.timezone)];
+    timezoneSelect.replaceChildren(...timezoneGroups(zones, suggested).map(({ label, options }) => {
+      const group = element('optgroup');
+      group.label = label;
+      group.append(...options.map((zone) => {
+        const option = element('option', zone.label);
+        option.value = zone.value;
+        return option;
+      }));
+      return group;
+    }));
+    timezoneSelect.value = selected;
   }
 
   function openEditor(job = null) {
-    loadTimezones();
     editingJob = job;
     editorReturn = view === 'detail' ? 'detail' : 'list';
     nameInput.value = job?.name ?? '';
     commandInput.value = job?.command ?? '';
     scheduleInput.value = job?.schedule ?? '0 3 * * *';
     presetSelect.value = presetForSchedule(scheduleInput.value);
-    const selectedTimezone = job?.timezone ?? browserTimezone;
-    if (selectedTimezone && !Array.from(timezoneSelect.options).some((option) => option.value === selectedTimezone)) {
-      const option = element('option', selectedTimezone);
-      option.value = selectedTimezone;
-      timezoneSelect.append(option);
-    }
-    timezoneSelect.value = selectedTimezone;
+    renderTimezones(job?.timezone ?? browserTimezone);
     timeoutInput.value = String(Math.round((job?.timeoutSeconds ?? 0) / 60));
     enabledInput.checked = job?.enabled ?? true;
     saveButton.textContent = job ? 'Save changes' : 'Create job';

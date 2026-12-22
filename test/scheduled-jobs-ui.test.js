@@ -55,6 +55,28 @@ test('schedule presets round-trip and form payloads are validated', async () => 
   }
 });
 
+test('timezones are grouped by region with the city first and suggestions on top', async () => {
+  const { timezoneGroups } = await import('../public/js/scheduled-jobs.mjs');
+  const vienna = { value: 'Europe/Vienna', label: 'Vienna (Europe)' };
+  assert.deepEqual(
+    timezoneGroups(
+      ['America/New_York', 'America/Argentina/Buenos_Aires', 'Europe/Vienna', 'UTC'],
+      ['Europe/Vienna', 'UTC', 'Europe/Vienna', 'Etc/GMT+1'],
+    ),
+    [
+      { label: 'Suggested', options: [vienna, { value: 'UTC', label: 'UTC' }, { value: 'Etc/GMT+1', label: 'GMT+1 (Etc)' }] },
+      {
+        label: 'America',
+        options: [
+          { value: 'America/Argentina/Buenos_Aires', label: 'Buenos Aires (America/Argentina)' },
+          { value: 'America/New_York', label: 'New York (America)' },
+        ],
+      },
+      { label: 'Europe', options: [vienna] },
+    ],
+  );
+});
+
 test('run statuses and durations are described for the job list', async () => {
   const { describeRunStatus, formatDuration } = await import('../public/js/scheduled-jobs.mjs');
   assert.deepEqual(describeRunStatus(null), { label: 'Never run', tone: 'idle' });

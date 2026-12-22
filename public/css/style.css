@@ -204,12 +204,15 @@ option { background: var(--panel-raised); color: var(--text); }
       overscroll-behavior: contain;
     }
 
+    optgroup { padding-top: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+
     option {
       min-height: 32px;
       gap: 8px;
       padding: 6px 12px 6px 8px;
       border-radius: var(--radius);
       font-size: 13px;
+      font-weight: 400;
       line-height: 20px;
       overflow-wrap: anywhere;
       white-space: normal;
