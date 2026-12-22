@@ -14,6 +14,7 @@ RUN dnf --assumeyes update \
       bzip2 \
       ca-certificates \
       cage \
+      catatonit \
       chezmoi \
       chromium \
       curl \

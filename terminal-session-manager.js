@@ -90,7 +90,7 @@ function readLinuxForeground(shellPid, procRoot = '/proc') {
   }
 }
 
-async function signalLinuxSession(sessionId, signal, {
+function signalLinuxSession(sessionId, signal, {
   listSessionPids = listLinuxSessionPids,
   signalProcess = process.kill.bind(process),
   logger = console,
@@ -113,14 +113,6 @@ async function signalLinuxSession(sessionId, signal, {
       if (err.code !== 'ESRCH') {
         logger.warn(`Unable to send ${signal} to terminal process ${pid}: ${err.message}`);
       }
-    }
-
-    // Give the shell session leader a chance to reap terminated foreground
-    // children before it receives the same signal. Containers commonly run
-    // Node as PID 1, which cannot otherwise reap grandchildren orphaned at
-    // the same instant as their shell.
-    if (pid !== sessionId && orderedPids.includes(sessionId)) {
-      await delay(25);
     }
   }
 }
@@ -404,7 +396,7 @@ class TerminalSessionManager {
       );
     }
 
-    await this._signalSession(session.ptyProcess.pid, 'SIGHUP');
+    this._signalSession(session.ptyProcess.pid, 'SIGHUP');
     try {
       session.ptyProcess.kill('SIGHUP');
     } catch (err) {
@@ -415,7 +407,7 @@ class TerminalSessionManager {
 
     await Promise.race([session.exitPromise, delay(this.killTimeoutMs)]);
     if (!session.exited) {
-      await this._signalSession(session.ptyProcess.pid, 'SIGKILL');
+      this._signalSession(session.ptyProcess.pid, 'SIGKILL');
       try {
         session.ptyProcess.kill('SIGKILL');
       } catch (err) {
@@ -484,7 +476,7 @@ class TerminalSessionManager {
   }
 
   _signalSession(sessionId, signal) {
-    return signalLinuxSession(sessionId, signal, {
+    signalLinuxSession(sessionId, signal, {
       listSessionPids: this.listSessionPids,
       signalProcess: this.signalProcess,
       logger: this.logger,

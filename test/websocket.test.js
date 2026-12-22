@@ -407,6 +407,7 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
   assert.match(dockerfile, /^\s*&& dnf config-manager --set-enabled crb \\$/m);
   for (const imagePackage of [
     'cage',
+    'catatonit',
     'chromium',
     'file',
     'fuse-overlayfs',
@@ -572,6 +573,8 @@ test('CentOS image provides current GUI, rootless Podman, and terminal developme
     startupScript,
     /Rootless Podman must use rootlessport for bridge port forwarding/,
   );
+  // Node does not reap orphans, so without an init as PID 1 every one stays a zombie.
+  assert.match(startupScript, /exec setpriv [\s\S]*\/usr\/libexec\/catatonit\/catatonit -- node app\.js\nfi/);
   assert.match(startupScript, /\[\[ ! -c \/dev\/net\/tun \]\]/);
   assert.match(startupScript, /unshare --mount --pid --fork/);
   assert.match(

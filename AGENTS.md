@@ -275,7 +275,8 @@ bash scripts/start.sh
   ownership migration, performs the one-time clean Podman 6 storage initialization, validates
   nested rootless Podman, applies chezmoi as the terminal user, starts the rootless
   Docker-compatible Podman API at `$XDG_RUNTIME_DIR/podman/podman.sock`, exports `DOCKER_HOST`, and
-  then drops to that user before replacing itself with `node app.js`. The storage initializer
+  then drops to that user before replacing itself with `node app.js` under `catatonit`, which as
+  PID 1 reaps orphaned terminal and job processes and forwards stop signals to Node. The storage initializer
   intentionally removes legacy containers, images, volumes, runtime data, and custom networks
   while preserving registry credentials and unrelated terminal data. It must validate every
   deletion target, retry after an interruption, and never reset state again after writing its

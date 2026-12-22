@@ -408,7 +408,7 @@ if is_container_environment && [[ "$(id -u)" == "0" ]]; then
     "USER=$TERMINAL_USER" \
     "LOGNAME=$TERMINAL_USER" \
     "SHELL=/bin/bash" \
-    node app.js
+    /usr/libexec/catatonit/catatonit -- node app.js
 fi
 
 export XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR_VALUE"

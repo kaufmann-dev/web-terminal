@@ -423,6 +423,16 @@ test('real node-pty session reports its foreground program and directory', {
   assert.equal(manager.getSessionDirectory(id), null);
 });
 
+// A killed orphan stays a zombie where nothing reaps it, for example without an init as PID 1.
+function isRunning(pid) {
+  try {
+    return !/\) Z /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ESRCH') return false;
+    throw error;
+  }
+}
+
 test('real node-pty deletion terminates a foreground child process', {
   skip: process.platform !== 'linux',
   timeout: 10000,
@@ -436,7 +446,6 @@ test('real node-pty deletion terminates a foreground child process', {
   });
   const { id } = manager.createSession();
   const session = manager.sessions.get(id);
-  manager.writeInput = manager.writeInput.bind(manager);
   session.ptyProcess.write('sleep 30\n');
 
   let processIds = [];
@@ -449,6 +458,6 @@ test('real node-pty deletion terminates a foreground child process', {
   await manager.deleteSession(id);
 
   for (const pid of processIds) {
-    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+    assert.equal(isRunning(pid), false);
   }
 });

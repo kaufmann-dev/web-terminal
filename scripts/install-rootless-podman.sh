@@ -167,6 +167,7 @@ main() {
     fi
   done
   for command_name in \
+    /usr/libexec/catatonit/catatonit \
     /usr/libexec/podman/netavark \
     /usr/libexec/podman/aardvark-dns; do
     if [[ ! -x "$command_name" ]]; then

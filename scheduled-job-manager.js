@@ -517,10 +517,10 @@ class ScheduledJobManager {
     }
 
     const signalOptions = { logger: this.logger };
-    await this.signalSession(pid, 'SIGTERM', signalOptions);
+    this.signalSession(pid, 'SIGTERM', signalOptions);
     await Promise.race([active.finished, delay(this.killTimeoutMs)]);
     if (!active.done) {
-      await this.signalSession(pid, 'SIGKILL', signalOptions);
+      this.signalSession(pid, 'SIGKILL', signalOptions);
       await Promise.race([active.finished, delay(1000)]);
     }
     if (!active.done) {
