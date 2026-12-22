@@ -61,7 +61,7 @@ bash scripts/start.sh
   the ID token only for `id_token_hint`, and regenerate a bounded local application session.
 - Enforce the 24-hour interactive idle and seven-day absolute local-session deadlines on protected
   HTTP, WebSocket upgrade, and heartbeat paths. Passive traffic must not extend either deadline.
-  Only terminal-page navigation, session creation and deletion, image and photo uploads, accepted
+  Only terminal-page navigation, session creation, changes, and deletion, image and photo uploads, accepted
   upload chunks, JSONL saves, accepted transcription submissions, job changes and manual runs, and
   accepted terminal input extend the idle deadline. Logout destroys the local session before the
   provider's logout; expiry destroys only the local session.
@@ -73,9 +73,12 @@ bash scripts/start.sh
   session, keyed by a server-generated random ID, owns one `node-pty` Bash process, a headless xterm
   with 10,000 lines of scrollback, an ordered state/output queue, and at most one attached browser
   client.
-- Users never name sessions. Label each session with the terminal title set by its foreground
-  program, only while the non-shell process group that set it remains in the foreground; otherwise
-  label it with the working-directory folder. List sessions in creation order. The active session's
+- Creating a session never asks for a name. Label each session with the terminal title set by its
+  foreground program, only while the non-shell process group that set it remains in the foreground;
+  otherwise label it with the working-directory folder. A name the user gives replaces that label
+  until it is cleared. List sessions in creation order unless the user moves them. Names and
+  positions live in the session manager like the sessions, change through
+  `PATCH /api/terminal-sessions/:id`, and are edited in the active session's row. The active session's
   label is also the browser tab's title and, at widths of 720px or less, the toolbar's first row.
 - Feed PTY output through headless xterm before sending it. Reconnect snapshots must serialize
   retained normal scrollback and the active/alternate screen before live output resumes.

@@ -1028,6 +1028,21 @@ function createWebTerminal(options = {}) {
     },
   );
 
+  app.patch('/api/terminal-sessions/:id', requireApiAuth, doubleCsrfProtection, (req, res) => {
+    const { name, position } = req.body ?? {};
+    if (!isValidTerminalSessionId(req.params.id)
+      || (name === undefined && position === undefined)
+      || (name !== undefined && typeof name !== 'string')
+      || (position !== undefined && !(Number.isInteger(position) && position >= 0))) {
+      return res.status(400).json({ error: 'Invalid terminal session change.' });
+    }
+    if (!sessionManager.updateSession(req.params.id, { name, position })) {
+      return res.status(404).json({ error: 'Terminal session not found.' });
+    }
+    recordHttpActivity(req);
+    return res.json({ sessions: sessionManager.listSessions() });
+  });
+
   app.delete(
     '/api/terminal-sessions/:id',
     requireApiAuth,

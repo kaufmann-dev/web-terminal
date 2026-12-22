@@ -199,7 +199,8 @@ body {
   outline-offset: 2px;
 }
 
-.session-delete:disabled {
+.session-action:disabled,
+.session-action[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -289,7 +290,8 @@ body {
 
 .sidebar-button:focus-visible,
 .session-open:focus-visible,
-.session-delete:focus-visible {
+.session-action:focus-visible,
+.session-name-input:focus-visible {
   outline: 2px solid var(--accent-bright);
   outline-offset: -2px;
 }
@@ -346,9 +348,22 @@ body {
   font-size: 12px;
 }
 
-.session-delete {
+.session-name-input {
+  min-width: 0;
+  flex: 1;
+  margin: 6px 4px 6px 0;
+  padding: 0 9px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 13px;
+}
+
+.session-action {
   display: grid;
-  flex: 0 0 36px;
+  flex: 0 0 32px;
   place-items: center;
   padding: 0;
   background: transparent;
@@ -473,7 +488,8 @@ body {
 @media (hover: hover) {
   .sidebar-button:hover:not(:disabled),
   .session-row:hover { background: var(--panel-raised); }
-  .session-delete:hover:not(:disabled) { background: var(--error-tint); color: var(--error); }
+  .session-action:hover:not(:disabled, [aria-disabled="true"]) { color: var(--text); }
+  .session-action.session-delete:hover:not(:disabled) { background: var(--error-tint); color: var(--error); }
   .connection-status button:hover { color: var(--text); }
 
   .app-dialog button:hover:not(:disabled) {
@@ -1068,7 +1084,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 
   .sidebar-button { min-height: 44px; }
   .session-row { min-height: 52px; }
-  .session-delete { flex-basis: 44px; }
+  .session-action { flex-basis: 44px; }
+  .session-name-input { font-size: 16px; }
 
   .sidebar-backdrop {
     position: absolute;

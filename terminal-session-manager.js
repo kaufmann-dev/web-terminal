@@ -19,7 +19,7 @@ const MAX_SCROLLBACK = 10000;
 // terminal that cannot keep up, and Ctrl+C takes effect without a backlog to print first.
 const PAUSE_OUTPUT_BYTES = 256 * 1024;
 const RESUME_OUTPUT_BYTES = 64 * 1024;
-const MAX_TITLE_LENGTH = 80;
+const MAX_LABEL_LENGTH = 80;
 
 const SOCKET_CLOSE_CODES = Object.freeze({
   PROTOCOL_ERROR: 4000,
@@ -120,14 +120,14 @@ function signalLinuxSession(sessionId, signal, {
   }
 }
 
+function cleanLabel(value) {
+  const text = value.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim();
+  return text.slice(0, MAX_LABEL_LENGTH).trim() || null;
+}
+
 // Programs set titles with arbitrary text; spinners and status glyphs often lead it.
 function cleanTerminalTitle(title) {
-  const text = String(title)
-    .replace(/\p{Cc}/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[^\p{L}\p{N}]+/u, '')
-    .trim();
-  return text ? text.slice(0, MAX_TITLE_LENGTH).trim() : null;
+  return cleanLabel(String(title).replace(/^[^\p{L}\p{N}]+/u, ''));
 }
 
 function folderLabel(directory) {
@@ -175,11 +175,28 @@ class TerminalSessionManager {
         : null;
       return {
         id: session.id,
-        label: title || folderLabel(directory) || 'shell',
+        name: session.name,
+        label: session.name || title || folderLabel(directory) || 'shell',
         program: foreground ? foreground.program : null,
         directory,
       };
     });
+  }
+
+  // An empty name brings back the automatic label. Positions past the end mean the end.
+  updateSession(id, { name, position }) {
+    const session = this.sessions.get(id);
+    if (!session) {
+      return false;
+    }
+    if (name !== undefined) {
+      session.name = cleanLabel(name);
+    }
+    if (position !== undefined) {
+      const others = [...this.sessions].filter(([otherId]) => otherId !== id);
+      this.sessions = new Map(others.toSpliced(position, 0, [id, session]));
+    }
+    return true;
   }
 
   hasSession(id) {
@@ -235,6 +252,7 @@ class TerminalSessionManager {
       serializeAddon,
       ptyProcess,
       client: null,
+      name: null,
       title: null,
       queue: Promise.resolve(),
       pendingOutput: '',

@@ -302,6 +302,7 @@ test('accepted terminal-session mutations count as interactive activity', async 
       ids.add('0a1b2c3d');
       return { id: '0a1b2c3d' };
     },
+    updateSession: (id) => ids.has(id),
     deleteSession: async (id) => ids.delete(id),
     shutdown: async () => {},
   };
@@ -332,6 +333,22 @@ test('accepted terminal-session mutations count as interactive activity', async 
   assert.equal(pollResponse.status, 200);
   assert.deepEqual((await pollResponse.json()).sessions.map((session) => session.id), ['0a1b2c3d']);
   assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime - 1000);
+
+  const change = (id, body, token = csrfToken) => fetch(`${baseUrl}/api/terminal-sessions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'CSRF-Token': token, Cookie: cookieHeader(cookies) },
+    body: JSON.stringify(body),
+  });
+  for (const body of [{}, { name: 5 }, { position: -1 }, { position: 1.5 }]) {
+    assert.equal((await change('0a1b2c3d', body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await change('ffffffff', { name: 'x' })).status, 404);
+  assert.equal((await change('0a1b2c3d', { name: 'x' }, 'wrong')).status, 403);
+  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime - 1000);
+  const changeResponse = await change('0a1b2c3d', { name: 'x', position: 0 });
+  assert.equal(changeResponse.status, 200);
+  assert.deepEqual((await changeResponse.json()).sessions.map((session) => session.id), ['0a1b2c3d']);
+  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime);
 
   currentTime += 1000;
   const deleteResponse = await fetch(`${baseUrl}/api/terminal-sessions/0a1b2c3d`, {

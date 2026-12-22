@@ -335,16 +335,40 @@ test('lists each session with its foreground program and home-relative directory
   const ids = Array.from({ length: 5 }, () => manager.createSession().id);
 
   assert.deepEqual(manager.listSessions(), [
-    { id: ids[0], label: '~', program: 'bash', directory: '~' },
-    { id: ids[1], label: 'app', program: 'bash', directory: '~/projects/app' },
-    { id: ids[2], label: 'codex', program: 'bash', directory: '/codex' },
-    { id: ids[3], label: 'shell', program: null, directory: null },
-    { id: ids[4], label: '/', program: 'bash', directory: '/' },
+    { id: ids[0], name: null, label: '~', program: 'bash', directory: '~' },
+    { id: ids[1], name: null, label: 'app', program: 'bash', directory: '~/projects/app' },
+    { id: ids[2], name: null, label: 'codex', program: 'bash', directory: '/codex' },
+    { id: ids[3], name: null, label: 'shell', program: null, directory: null },
+    { id: ids[4], name: null, label: '/', program: 'bash', directory: '/' },
   ]);
   assert.equal(manager.getSessionDirectory(ids[0]), '/code');
   assert.equal(manager.getSessionDirectory(ids[1]), '/code/projects/app');
   assert.equal(manager.getSessionDirectory(ids[3]), null);
   assert.equal(manager.getSessionDirectory('missing'), null);
+});
+
+test('a session keeps the name and position the user gives it', () => {
+  const { manager } = createFakeManager({
+    readForeground: (pid) => ({ group: pid, program: 'bash', directory: '/srv/app' }),
+  });
+  const [a, b, c] = Array.from({ length: 3 }, () => manager.createSession().id);
+  const order = () => manager.listSessions().map(({ id }) => id);
+
+  assert.equal(manager.updateSession(c, { name: '  Web\n server ' }), true);
+  assert.deepEqual(manager.listSessions()[2], {
+    id: c, name: 'Web server', label: 'Web server', program: 'bash', directory: '/srv/app',
+  });
+  manager.updateSession(c, { position: 0 });
+  assert.deepEqual(order(), [c, a, b]);
+  manager.updateSession(c, { position: 1 });
+  assert.deepEqual(order(), [a, c, b]);
+  manager.updateSession(a, { position: 99 });
+  assert.deepEqual(order(), [c, b, a]);
+  assert.equal(manager.listSessions()[0].name, 'Web server');
+
+  manager.updateSession(c, { name: ' ' });
+  assert.equal(manager.listSessions()[0].label, 'app');
+  assert.equal(manager.updateSession('missing', { name: 'x' }), false);
 });
 
 test('labels a session with a program title only while its process group is in the foreground', async () => {
@@ -430,7 +454,7 @@ test('real node-pty session reports its foreground program and directory', {
   }
   const directory = manager.getSessionDirectory(id);
   await manager.deleteSession(id);
-  assert.deepEqual(listed, { id, label: 'test', program: 'sleep', directory: '~/test' });
+  assert.deepEqual(listed, { id, name: null, label: 'test', program: 'sleep', directory: '~/test' });
   assert.equal(directory, path.join(home, 'test'));
   assert.equal(manager.getSessionDirectory(id), null);
 });

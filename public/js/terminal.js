@@ -78,6 +78,8 @@
   let activeSessionId = null;
   let activeController = null;
   let mutationInProgress = false;
+  let sessionChanges = Promise.resolve();
+  let sessionChangeCount = 0;
   let clipboardStatusTimer = null;
   let mobileViewportSyncFrame = null;
   let photoTarget = null;
@@ -86,6 +88,11 @@
   const renderSessionList = createSessionList(document.getElementById('session-list'), {
     onOpen: (id) => selectSession(id, { closeSidebar: true }),
     onDelete: (id) => deleteSession(sessions.find((session) => session.id === id)),
+    onRename: (id, name) => changeSession(id, () => ({ name })),
+    onMove: (id, offset) => changeSession(id, () => {
+      const position = sessions.findIndex((session) => session.id === id) + offset;
+      return { position: Math.max(0, position) };
+    }),
   });
 
   const voice = new VoiceRecorder({
@@ -1267,9 +1274,12 @@
   }
 
   async function fetchSessions() {
+    const changeCount = sessionChangeCount;
     const data = await apiRequest('/api/terminal-sessions');
-    sessions = data.sessions || [];
-    return sessions;
+    // A list requested before a name or position changed would briefly show the old one.
+    if (changeCount === sessionChangeCount) {
+      sessions = data.sessions || [];
+    }
   }
 
   function postSession() {
@@ -1335,6 +1345,25 @@
       createSessionBtn.disabled = false;
       renderSessions();
     }
+  }
+
+  // Changes run one after another, so that quick clicks on an arrow each move by one more place.
+  function changeSession(id, createChange) {
+    sessionChanges = sessionChanges.then(async () => {
+      setSessionError('');
+      try {
+        const data = await apiRequest(`/api/terminal-sessions/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrfToken },
+          body: JSON.stringify(createChange()),
+        });
+        sessionChangeCount += 1;
+        sessions = data.sessions;
+        renderSessions();
+      } catch (err) {
+        setSessionError(err.message);
+      }
+    });
   }
 
   async function deleteSession(session) {

@@ -29,6 +29,7 @@ left off: your shells keep running when you close the tab.
 | Task                   | How                                                                |
 | ---------------------- | ------------------------------------------------------------------ |
 | Start a shell          | **New session** in the sidebar                                     |
+| Rename or move a shell | Pencil button on the open session; clear the name to undo          |
 | Copy                   | Select text; it is copied automatically                            |
 | Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                            |
 | Open a link            | Click it in the terminal                                           |
