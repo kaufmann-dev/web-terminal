@@ -159,6 +159,7 @@ bash scripts/start.sh
   On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
+  Show task-list checkboxes and link bare `http(s)` addresses, as GitHub does.
   Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
   top-level keys head rows, nested mappings become tables with keys as column headings, and lists
   become single-row tables, capped at 1,000 values. Each top-level nested table scrolls on its own so

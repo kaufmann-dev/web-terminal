@@ -746,6 +746,12 @@ test('Markdown preview renders document navigation and keeps raw bytes available
     '  const value = 42;',
     '```',
     '',
+    '- [ ] open **task**',
+    '- [x] done',
+    '- [link] text',
+    '',
+    'Bare https://example.com/bare and notes.md',
+    '',
     '<b>literal HTML</b> [Unsafe](javascript:noop) [Network path](//example.com/docs)',
   ].join('\n');
   await fs.writeFile(path.join(project, name), source);
@@ -782,6 +788,10 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.match(html, /<a href="https:\/\/example\.com\/docs">Website<\/a>/);
   assert.match(html, /<img src="[^"]+\/assets\/plot%23%3F\.png" alt="Local graphic"/);
   assert.match(html, /Remote graphic/);
+  assert.match(html, /<li class="markdown-task"><input type="checkbox" disabled> open <strong>task<\/strong><\/li>/);
+  assert.match(html, /<li class="markdown-task"><input type="checkbox" disabled checked> done<\/li>/);
+  assert.match(html, /<li>\[link\] text<\/li>/);
+  assert.match(html, /Bare <a href="https:\/\/example\.com\/bare">https:\/\/example\.com\/bare<\/a> and notes\.md/);
   assert.match(html, /<div class="markdown-table"[^>]+ tabindex="0"><table>/);
   assert.match(html, /<pre><code class="language-js">  const value = 42;/);
   assert.match(html, /&lt;b&gt;literal HTML&lt;\/b&gt;/);

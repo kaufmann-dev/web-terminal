@@ -10,7 +10,9 @@ const { fileContentUrl, fileOpenUrl, filePreviewType } = require('./public/js/wo
 
 const MAX_MARKDOWN_BYTES = 512 * 1024;
 const HEADING_PREFIX = 'md-';
-const markdown = new MarkdownIt({ html: false, linkify: false });
+// Bare web addresses become links; names that only look like one, such as notes.md, do not.
+const markdown = new MarkdownIt({ html: false, linkify: true });
+markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 const MAX_FRONTMATTER_VALUES = 1000;
 const DIAGRAM_FONT_IMPORT = /^\s*@import url\('https:\/\/fonts\.googleapis\.com\/[^']*'\);\n/gm;
@@ -102,6 +104,21 @@ markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
   token.attrSet('decoding', 'async');
   return renderImage(tokens, index, options, env, renderer);
 };
+
+// `- [ ]` and `- [x]` list items show a checkbox, as on GitHub.
+markdown.core.ruler.after('inline', 'task-lists', ({ tokens, Token }) => {
+  for (let index = 2; index < tokens.length; index += 1) {
+    const [text] = tokens[index].children ?? [];
+    const marker = tokens[index - 2].type === 'list_item_open' && text?.type === 'text'
+      && /^\[([ xX])\]\s+/.exec(text.content);
+    if (!marker) continue;
+    text.content = text.content.slice(marker[0].length);
+    const checkbox = new Token('html_inline', '', 0);
+    checkbox.content = `<input type="checkbox" disabled${marker[1] === ' ' ? '' : ' checked'}> `;
+    tokens[index].children.unshift(checkbox);
+    tokens[index - 2].attrJoin('class', 'markdown-task');
+  }
+});
 
 // A paragraph that is bold from start to end acts as a heading, so printing keeps it with what follows.
 markdown.renderer.rules.paragraph_open = (tokens, index, options, _env, renderer) => {

@@ -757,6 +757,8 @@ body.preview-page {
 .markdown-prose :is(ul, ol) { padding-inline-start: 1.65em; }
 .markdown-prose li + li { margin-block-start: 0.25em; }
 .markdown-prose li > :is(ul, ol) { margin-block-end: 0; }
+.markdown-prose .markdown-task { list-style: none; }
+.markdown-prose .markdown-task input { width: 16px; height: 16px; margin: 0 6px 0 -22px; accent-color: var(--accent); vertical-align: -2px; }
 .markdown-prose a[href] { color: var(--accent-bright); text-underline-offset: 3px; }
 .markdown-prose :is(hr, blockquote) { border: 0; }
 .markdown-prose hr { margin-block: 1.5em; border-top: 1px solid var(--border); }
