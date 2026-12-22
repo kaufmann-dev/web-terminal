@@ -86,7 +86,7 @@ test('browsing starts at the workspace, resolves relative paths there, and reach
   const { directory, root, store } = await workspace(t);
   const start = await store.list();
   assert.equal(start.directory, directory);
-  assert.deepEqual(start.directories, ['.hidden', 'project']);
+  assert.deepEqual(start.directories.map(({ name }) => name), ['.hidden', 'project']);
   assert.equal((await store.list('project')).directory, path.join(directory, 'project'));
   for (const destination of ['../outside', 'escape', path.join(root, 'outside')]) {
     assert.equal((await store.list(destination)).directory, path.join(root, 'outside'), destination);
@@ -256,13 +256,14 @@ test('swapping the destination for a symlink cannot redirect an upload', async (
   assert.deepEqual(await fs.readdir(path.join(root, 'moved')), []);
 });
 
-test('listings include regular files only, with size and modification time', async (t) => {
+test('listings include folders and regular files only, with modification times and file sizes', async (t) => {
   const { directory, store } = await workspace(t);
   await fs.writeFile(path.join(directory, 'b.txt'), 'bb');
   await fs.writeFile(path.join(directory, '.env'), 'a');
   await fs.symlink('b.txt', path.join(directory, 'link.txt'));
   const { files, directories } = await store.list();
-  assert.deepEqual(directories, ['.hidden', 'project']);
+  assert.deepEqual(directories, await Promise.all(['.hidden', 'project'].map(async (name) => (
+    { name, modified: (await fs.stat(path.join(directory, name))).mtimeMs }))));
   assert.deepEqual(files.map(({ name, size }) => ({ name, size })), [{ name: '.env', size: 1 }, { name: 'b.txt', size: 2 }]);
   assert.equal(files[1].modified, (await fs.stat(path.join(directory, 'b.txt'))).mtimeMs);
 });

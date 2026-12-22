@@ -215,20 +215,20 @@ class WorkspaceFileStore {
     const target = await this.openDirectory(value);
     try {
       const entries = await fs.readdir(target.anchoredPath, { withFileTypes: true });
-      const files = await Promise.all(entries.filter((entry) => entry.isFile()).map(async (entry) => {
-        try {
-          const stats = await fs.lstat(`${target.anchoredPath}/${entry.name}`);
-          return stats.isFile() ? { name: entry.name, size: stats.size, modified: stats.mtimeMs } : null;
-        } catch {
-          return null;
-        }
-      }));
-      return {
-        directory: target.directory,
-        directories: entries.filter((entry) => entry.isDirectory())
-          .map((entry) => entry.name).sort((a, b) => a.localeCompare(b)),
-        files: files.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)),
-      };
+      const describe = async (type, details) => (await Promise.all(entries.filter((entry) => entry[type]())
+        .map(async (entry) => {
+          try {
+            const stats = await fs.lstat(`${target.anchoredPath}/${entry.name}`);
+            return stats[type]() ? { name: entry.name, modified: stats.mtimeMs, ...details?.(stats) } : null;
+          } catch {
+            return null;
+          }
+        }))).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+      const [directories, files] = await Promise.all([
+        describe('isDirectory'),
+        describe('isFile', (stats) => ({ size: stats.size })),
+      ]);
+      return { directory: target.directory, directories, files };
     } finally {
       await target.handle.close();
     }

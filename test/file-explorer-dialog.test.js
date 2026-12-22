@@ -17,7 +17,7 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     isHidden,
     formatModified,
     parentDirectory,
-    sortFiles,
+    sortEntries,
   } = await import('../public/js/file-explorer.mjs');
   const { fileContentUrl, fileOpenUrl, filePreviewType } = await import('../public/js/workspace-file-urls.mjs');
 
@@ -42,15 +42,12 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
   assert.equal(parentDirectory('/code/project'), '/code');
   assert.equal(parentDirectory('/code/.cargo/registry'), '/code/.cargo');
 
-  const names = ['api', 'Web-App', '.cargo', 'webhooks'];
-  assert.deepEqual(filterEntries(names, ''), names);
-  assert.deepEqual(filterEntries(names, '  WEB '), ['Web-App', 'webhooks']);
-  assert.deepEqual(filterEntries(names, 'missing'), []);
-  assert.deepEqual(names.filter(isHidden), ['.cargo']);
+  const entries = ['api', 'Web-App', '.cargo', 'webhooks'].map((name) => ({ name }));
+  assert.deepEqual(filterEntries(entries, ''), entries);
+  assert.deepEqual(filterEntries(entries, '  WEB '), [entries[1], entries[3]]);
+  assert.deepEqual(filterEntries(entries, 'missing'), []);
   assert.equal(isHidden({ name: '.env' }), true);
   assert.equal(isHidden({ name: 'a.env' }), false);
-  const files = [{ name: 'README.md' }, { name: 'web.config' }];
-  assert.deepEqual(filterEntries(files, 'web'), [files[1]]);
 
   assert.equal(fileContentUrl('/code/a b/é&#?.txt'), '/api/files/content/code/a%20b/%C3%A9%26%23%3F.txt');
   assert.equal(fileContentUrl('/code/a.zip', { download: true }), '/api/files/content/code/a.zip?download=1');
@@ -75,8 +72,8 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     { name: 'c.js', modified: 300 },
     { name: 'a.js', modified: 200 },
   ];
-  assert.deepEqual(sortFiles(timed).map((file) => file.name), ['a.js', 'b.js', 'c.js']);
-  assert.deepEqual(sortFiles(timed, 'modified').map((file) => file.name), ['c.js', 'a.js', 'b.js']);
+  assert.deepEqual(sortEntries(timed).map((file) => file.name), ['a.js', 'b.js', 'c.js']);
+  assert.deepEqual(sortEntries(timed, 'modified').map((file) => file.name), ['c.js', 'a.js', 'b.js']);
   assert.deepEqual(timed.map((file) => file.name), ['b.js', 'c.js', 'a.js']);
 
   const now = new Date(2026, 9, 1, 15, 0).getTime();

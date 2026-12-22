@@ -204,8 +204,8 @@ bash scripts/start.sh
   keyboard unchanged, and consuming a modifier clears all armed modifiers. One-finger drags scroll
   the history, or become wheel input in alternate-screen and mouse-tracking programs.
 - The Files dialog opens in the active terminal's working directory, else in `TERMINAL_WORKDIR`. It
-  omits symlinks from lists, shows hidden entries only while the eye button is on, and sorts files
-  by name by default or newest-first while the sort toggle is on.
+  omits symlinks from lists, shows hidden entries only while the eye button is on, and lists
+  folders before files, each sorted by name by default or newest-first while the sort toggle is on.
 - Dialogs close with Close, Escape, or an outside click, except that an outside click never closes a
   job being created or edited. Show errors next to the action and no routine success messages.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.

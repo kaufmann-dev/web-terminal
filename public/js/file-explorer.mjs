@@ -237,16 +237,15 @@ export function parentDirectory(directory) {
   return directory.slice(0, directory.lastIndexOf('/')) || '/';
 }
 
-// Entries are folder names or file objects with a name.
 export function filterEntries(entries, query = '') {
   const needle = query.trim().toLowerCase();
   return needle
-    ? entries.filter((entry) => (entry.name ?? entry).toLowerCase().includes(needle))
+    ? entries.filter((entry) => entry.name.toLowerCase().includes(needle))
     : entries;
 }
 
 export function isHidden(entry) {
-  return (entry.name ?? entry).startsWith('.');
+  return entry.name.startsWith('.');
 }
 
 export function folderName(directory) {
@@ -257,11 +256,11 @@ export function folderArchiveUrl(path, { includeHidden = false } = {}) {
   return `/api/files/archive?${new URLSearchParams({ path, ...(includeHidden ? { hidden: '1' } : {}) })}`;
 }
 
-export function sortFiles(files, sortBy = 'name') {
+export function sortEntries(entries, sortBy = 'name') {
   const compare = sortBy === 'modified'
     ? (a, b) => (b.modified - a.modified) || a.name.localeCompare(b.name)
     : (a, b) => a.name.localeCompare(b.name);
-  return [...files].sort(compare);
+  return [...entries].sort(compare);
 }
 
 export function formatModified(ms, now = Date.now(), locale = undefined) {
@@ -350,7 +349,7 @@ export function bindFileExplorer({
   let browseSequence = 0;
   let editingPath = false;
   let configured = false;
-  // Dotfiles are hidden and files sort by name by default; both choices last until the page reloads.
+  // Dotfiles are hidden and entries sort by name by default; both choices last until the page reloads.
   let showHidden = false;
   let sortBy = 'name';
   const setError = (message = '') => {
@@ -415,11 +414,18 @@ export function bindFileExplorer({
     link.removeAttribute('aria-disabled');
   }
 
-  function folderRow(label, target, iconName, { ariaLabel, download = true } = {}) {
+  function modifiedMeta(modified, now, prefix = '') {
+    const meta = element('span', `${prefix}${formatModified(modified, now)}`, 'files-meta');
+    meta.title = new Date(modified).toLocaleString();
+    return meta;
+  }
+
+  function folderRow(label, target, iconName, { ariaLabel, meta, download = true } = {}) {
     const entry = element('div', '', 'files-entry');
     const row = button('', () => browse(target, { focusFolders: true }), 'app-list-row upload-folder');
     const name = element('span', label, 'upload-folder-name');
-    row.append(icon(iconName, 'app-list-icon'), name, icon('chevron-right', 'app-list-chevron'));
+    row.append(icon(iconName, 'app-list-icon'), name, ...(meta ? [meta] : []),
+      icon('chevron-right', 'app-list-chevron'));
     row.title = target;
     if (ariaLabel) row.setAttribute('aria-label', ariaLabel);
     entry.append(row);
@@ -456,10 +462,8 @@ export function bindFileExplorer({
     link.title = filePath;
     const preview = filePreviewType(file.name);
     if (preview) link.dataset.preview = preview;
-    const meta = element('span', `${formatBytes(file.size)} · ${formatModified(file.modified, now)}`, 'files-meta');
-    meta.title = new Date(file.modified).toLocaleString();
     link.append(icon(PREVIEW_ICONS[preview] ?? 'file', 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
-      meta);
+      modifiedMeta(file.modified, now, `${formatBytes(file.size)} · `));
     const download = element('a', '', 'icon-button icon-button-compact files-download');
     download.href = fileContentUrl(filePath, { download: true });
     download.download = file.name;
@@ -473,7 +477,7 @@ export function bindFileExplorer({
   function renderSortToggle() {
     const byTime = sortBy === 'modified';
     toggleSort.setAttribute('aria-pressed', String(byTime));
-    toggleSort.title = byTime ? 'Sorted by newest first — click to sort by name' : 'Sort files by newest first';
+    toggleSort.title = byTime ? 'Sorted by newest first — click to sort by name' : 'Sort by newest first';
   }
 
   function renderHiddenToggle() {
@@ -486,7 +490,7 @@ export function bindFileExplorer({
   }
 
   function renderEntries() {
-    const listedFolders = showHidden ? directories : directories.filter((name) => !isHidden(name));
+    const listedFolders = showHidden ? directories : directories.filter((folder) => !isHidden(folder));
     const listedFiles = showHidden ? files : files.filter((file) => !isHidden(file));
     const hiddenCount = directories.length + files.length - listedFolders.length - listedFiles.length;
     filter.hidden = loading || listedFolders.length + listedFiles.length <= ENTRY_FILTER_THRESHOLD;
@@ -503,11 +507,12 @@ export function bindFileExplorer({
     const parent = parentDirectory(destination);
     if (parent) folders.append(folderRow('..', parent, 'corner-left-up', { ariaLabel: 'Parent folder', download: false }));
     const query = filter.hidden ? '' : filter.value;
-    const visibleFolders = filterEntries(listedFolders, query);
-    const visibleFiles = sortFiles(filterEntries(listedFiles, query), sortBy);
+    const visibleFolders = sortEntries(filterEntries(listedFolders, query), sortBy);
+    const visibleFiles = sortEntries(filterEntries(listedFiles, query), sortBy);
     const now = Date.now();
-    for (const name of visibleFolders) {
-      folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, 'folder'));
+    for (const { name, modified } of visibleFolders) {
+      folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, 'folder',
+        { meta: modifiedMeta(modified, now) }));
     }
     for (const file of visibleFiles) folders.append(fileRow(file, now));
     if (!listedFolders.length && !listedFiles.length) {
