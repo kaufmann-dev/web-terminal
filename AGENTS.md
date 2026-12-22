@@ -102,7 +102,8 @@ bash scripts/start.sh
   client.
 - Users never name sessions. Label each session with the terminal title set by its foreground
   program, only while the non-shell process group that set it remains in the foreground; otherwise
-  label it with the working-directory folder. List sessions in creation order.
+  label it with the working-directory folder. List sessions in creation order. The active session's
+  label is also the browser tab's title and, at widths of 720px or less, the toolbar's first row.
 - Feed PTY output through headless xterm before sending it. Reconnect snapshots must serialize
   retained normal scrollback and the active/alternate screen before live output resumes.
   The browser confirms displayed output with `displayed` messages. While more than 256 KiB is

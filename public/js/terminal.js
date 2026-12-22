@@ -20,7 +20,7 @@
     { bindFileExplorer },
     { bindScheduledJobs },
     { preparePhoto },
-    { icon },
+    { createSessionList, titleText },
     { TERMINAL_THEMES, bindTheme, currentTheme },
   ] = await Promise.all([
     import('/vendor/xterm/xterm.mjs'),
@@ -33,7 +33,7 @@
     import('/static/js/file-explorer.mjs'),
     import('/static/js/scheduled-jobs.mjs'),
     import('/static/js/photo-capture.mjs'),
-    import('/static/js/icons.mjs'),
+    import('/static/js/session-list.mjs'),
     import('/static/js/theme.mjs'),
   ]);
   await Promise.all([
@@ -41,15 +41,17 @@
     document.fonts.load(`600 ${desktopTerminalFontSize}px "JetBrains Mono"`),
   ]);
 
-  const logoutButtons = document.querySelectorAll('[data-logout]');
+  const logoutButton = document.getElementById('logout-btn');
   const sidebar = document.getElementById('session-sidebar');
   const sidebarToggle = document.getElementById('sidebar-toggle');
   const sidebarBackdrop = document.getElementById('sidebar-backdrop');
   const createSessionBtn = document.getElementById('create-session-btn');
-  const sessionList = document.getElementById('session-list');
+  const mobileSessionLabel = document.getElementById('mobile-session-label');
   const sessionError = document.getElementById('session-error');
   const terminalHost = document.getElementById('terminal-host');
   const connectionStatus = document.getElementById('connection-status');
+  const connectionStatusText = connectionStatus.querySelector('span');
+  const takeOverButton = connectionStatus.querySelector('button');
   const clipboardStatus = document.getElementById('clipboard-status');
   const terminalPlaceholder = document.getElementById('terminal-placeholder');
   const terminalPlaceholderMessage = document.getElementById('terminal-placeholder-message');
@@ -65,6 +67,7 @@
   const mobileViewportOffsetTopProperty = '--mobile-visual-viewport-offset-top';
 
   const refreshIntervalMs = 15000;
+  const labelRefreshDelayMs = 700;
   const imageReconnectTimeoutMs = 30000;
   // The server pauses a program while more than 256 KiB of its output is unconfirmed.
   const confirmDisplayedBytes = 32 * 1024;
@@ -78,6 +81,12 @@
   let clipboardStatusTimer = null;
   let mobileViewportSyncFrame = null;
   let photoTarget = null;
+  let labelRefreshTimer = null;
+
+  const renderSessionList = createSessionList(document.getElementById('session-list'), {
+    onOpen: (id) => selectSession(id, { closeSidebar: true }),
+    onDelete: (id) => deleteSession(sessions.find((session) => session.id === id)),
+  });
 
   const voice = new VoiceRecorder({
     getTarget: () => activeController?.ready && !activeController.disposed
@@ -114,9 +123,7 @@
 
   const themeToggle = document.getElementById('theme-toggle');
   const toggleTheme = bindTheme((theme) => {
-    const label = `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`;
-    themeToggle.setAttribute('aria-label', label);
-    themeToggle.title = label;
+    themeToggle.querySelector('span').textContent = theme === 'light' ? 'Dark theme' : 'Light theme';
     activeController?.applyTheme(theme);
   });
   themeToggle.addEventListener('click', toggleTheme);
@@ -193,8 +200,9 @@
     sessionError.hidden = !message;
   }
 
-  function setConnectionStatus(message, isError = false) {
-    connectionStatus.textContent = message;
+  function setConnectionStatus(message, isError = false, { canTakeOver = false } = {}) {
+    connectionStatusText.textContent = message;
+    takeOverButton.hidden = !canTakeOver;
     connectionStatus.classList.toggle('is-error', isError);
     connectionStatus.hidden = !message;
   }
@@ -262,6 +270,7 @@
       this.resizeTimer = null;
       this.writeQueue = Promise.resolve();
       this.displayedBytes = 0;
+      this.title = '';
       this.imageUploadController = null;
       this.clipboardOperationQueue = Promise.resolve();
       this.readyWaiters = new Set();
@@ -312,11 +321,21 @@
             this.clearMobileModifiers();
             this.closeMobileKeyboard();
           }
+          if (transformedInput.data.includes('\r')) {
+            refreshLabelsSoon();
+          }
         }
       });
       this.binaryDisposable = this.terminal.onBinary((data) => {
         if (this.ready) {
           this.send({ type: 'binary', data: window.btoa(data) });
+        }
+      });
+      this.titleDisposable = this.terminal.onTitleChange((title) => {
+        const text = titleText(title);
+        if (text !== this.title) {
+          this.title = text;
+          refreshLabelsSoon();
         }
       });
       this.selectionDisposable = this.terminal.onSelectionChange(this.copySelection);
@@ -1001,7 +1020,7 @@
         updateMobileTerminalControls();
 
         if (event.code === 4001) {
-          setConnectionStatus('This session was opened in another tab.', true);
+          setConnectionStatus('This session is open in another window.', false, { canTakeOver: true });
           return;
         }
         if (event.code === 4002 || event.code === 4004) {
@@ -1180,6 +1199,7 @@
       this.settleReadyWaiters(false);
       this.inputDisposable.dispose();
       this.binaryDisposable.dispose();
+      this.titleDisposable.dispose();
       this.selectionDisposable.dispose();
       this.osc52Disposable.dispose();
       if (this.socket && (this.socket.readyState === WebSocket.CONNECTING
@@ -1237,52 +1257,11 @@
     }
   }
 
-  function buildSessionRow(session) {
-    const row = document.createElement('div');
-    row.className = 'session-row';
-    if (session.id === activeSessionId) {
-      row.classList.add('is-active');
-    }
-
-    const openButton = document.createElement('button');
-    openButton.type = 'button';
-    openButton.className = 'session-open';
-    openButton.setAttribute('aria-pressed', String(session.id === activeSessionId));
-    openButton.title = `Open ${session.label}`;
-
-    const label = document.createElement('span');
-    label.className = 'session-row-name';
-    label.textContent = session.label;
-
-    const details = document.createElement('span');
-    details.className = 'session-row-details';
-    details.textContent = [session.program, session.directory].filter(Boolean).join(' · ');
-    details.hidden = !details.textContent;
-
-    openButton.append(label, details);
-    openButton.addEventListener('click', () => selectSession(session.id, { closeSidebar: true }));
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'session-delete';
-    deleteButton.title = `Delete ${session.label}`;
-    deleteButton.setAttribute('aria-label', `Delete terminal session ${session.label}`);
-    deleteButton.append(icon('x'));
-    deleteButton.disabled = mutationInProgress;
-    deleteButton.addEventListener('click', () => deleteSession(session));
-
-    row.append(openButton, deleteButton);
-    return row;
-  }
-
   function renderSessions() {
-    sessionList.replaceChildren(...sessions.map(buildSessionRow));
-    if (sessions.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'session-list-empty';
-      empty.textContent = 'No sessions yet.';
-      sessionList.append(empty);
-    }
+    renderSessionList(sessions, { activeId: activeSessionId, busy: mutationInProgress });
+    const label = sessions.find((session) => session.id === activeSessionId)?.label ?? '';
+    mobileSessionLabel.textContent = label;
+    document.title = label ? `${label} — Terminal` : 'Terminal';
   }
 
   async function fetchSessions() {
@@ -1320,6 +1299,22 @@
     }
 
     showEmptyTerminal('Create a session to open a terminal.');
+  }
+
+  // Labels follow the program in the foreground. A failed refresh needs no message of its own: the
+  // terminal shows a lost connection, and the next refresh catches up.
+  function refreshLabels() {
+    if (document.hidden || mutationInProgress) {
+      return;
+    }
+    refreshSessions().catch(() => {});
+  }
+
+  function refreshLabelsSoon() {
+    labelRefreshTimer ??= window.setTimeout(() => {
+      labelRefreshTimer = null;
+      refreshLabels();
+    }, labelRefreshDelayMs);
   }
 
   async function createSession() {
@@ -1377,9 +1372,7 @@
     voice.cancel();
     uploads.cancel();
     setSessionError('');
-    for (const button of logoutButtons) {
-      button.disabled = true;
-    }
+    logoutButton.disabled = true;
     try {
       const response = await fetch('/logout', {
         method: 'POST',
@@ -1393,13 +1386,11 @@
         window.location.href = data.redirect;
         return;
       }
-      setSessionError('Logout failed. Please try again.');
+      setSessionError('Could not log out. Try again.');
     } catch (err) {
-      setSessionError('Logout failed. Please try again.');
+      setSessionError('Could not log out. Try again.');
     }
-    for (const button of logoutButtons) {
-      button.disabled = false;
-    }
+    logoutButton.disabled = false;
   }
 
   async function initialize() {
@@ -1435,9 +1426,8 @@
   });
   sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
   createSessionBtn.addEventListener('click', createSession);
-  for (const button of logoutButtons) {
-    button.addEventListener('click', logout);
-  }
+  logoutButton.addEventListener('click', logout);
+  takeOverButton.addEventListener('click', () => activeController?.connect());
   for (const button of photoButtons) {
     // Keep desktop focus in the terminal while the picker is open.
     button.addEventListener('mousedown', (event) => event.preventDefault());
@@ -1648,16 +1638,10 @@
 
   window.addEventListener('focus', () => {
     requestMobileViewportSync();
-    if (!mutationInProgress) {
-      refreshSessions().catch((err) => setSessionError(err.message));
-    }
+    refreshLabels();
   });
 
-  window.setInterval(() => {
-    if (!document.hidden && !mutationInProgress) {
-      refreshSessions().catch((err) => setSessionError(err.message));
-    }
-  }, refreshIntervalMs);
+  window.setInterval(refreshLabels, refreshIntervalMs);
 
   await initialize();
 })().catch((err) => {

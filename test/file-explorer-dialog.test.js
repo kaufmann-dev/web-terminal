@@ -124,7 +124,7 @@ test('files dialog markup puts the folder listing first and keeps a single path 
   assert.match(location, /<button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
   assert.match(location, /<a id="upload-download-folder" class="icon-button files-download" aria-disabled="true"/);
   assert.match(dialog, /<h2 id="upload-title">Files<\/h2>/);
-  assert.match(view, /<button id="upload-open" class="sidebar-action" type="button" aria-label="Files" title="Files" disabled>\s*<svg [^>]*><use href="#icon-folder"><\/use><\/svg>\s*<span id="upload-progress" hidden><\/span>\s*<\/button>/);
+  assert.match(view, /<button id="upload-open"[^>]* disabled>[\s\S]*?<span>Files<\/span>\s*<span id="upload-progress"[^>]* hidden><\/span>\s*<\/button>/);
   assert.match(dialog, /<div id="upload-path-editor" class="upload-path-row" hidden>/);
   assert.match(dialog, /id="upload-directory"[^>]*enterkeyhint="go"/);
   assert.match(dialog, /<button id="upload-submit" class="btn-dialog-primary"/);

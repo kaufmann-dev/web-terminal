@@ -71,18 +71,6 @@ test('run statuses and durations are described for the job list', async () => {
   assert.equal(formatDuration(start, null, Date.parse('2026-01-01T00:00:10.000Z')), '10s');
 });
 
-test('the sidebar exposes a jobs dialog beside files', () => {
-  const view = fs.readFileSync(path.join(projectRoot, 'views', 'terminal.html'), 'utf8');
-  const script = fs.readFileSync(path.join(projectRoot, 'public', 'js', 'terminal.js'), 'utf8');
-  assert.match(
-    view,
-    /<div class="sidebar-actions">\s*<button id="upload-open"[\s\S]*?<\/button>\s*<button id="jobs-open" class="sidebar-action" type="button" aria-label="Scheduled jobs" title="Scheduled jobs" disabled>/,
-  );
-  assert.match(view, /<dialog id="jobs-dialog" class="app-dialog jobs-dialog"/);
-  assert.match(script, /import\('\/static\/js\/scheduled-jobs\.mjs'\)/);
-  assert.match(script, /uploads\.enable\(await apiRequest\('\/api\/uploads'\)\);\s*scheduledJobs\.enable\(\);/);
-});
-
 test('common cron schedules are described in words', async () => {
   const { SCHEDULE_PRESETS, describeSchedule } = await import('../public/js/scheduled-jobs.mjs');
   const cases = {

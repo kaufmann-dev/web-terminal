@@ -7,7 +7,7 @@ const { icons } = require('@iconify-json/lucide/icons.json');
 const ICON_NAMES = [
   'arrow-down', 'arrow-down-a-z', 'arrow-up', 'calendar', 'calendar-clock', 'camera', 'chevron-down',
   'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'corner-left-up', 'download', 'ellipsis-vertical', 'eye', 'eye-off',
-  'file', 'file-spreadsheet', 'file-text', 'folder', 'funnel', 'menu', 'mic', 'moon', 'pencil', 'plus',
+  'file', 'file-spreadsheet', 'file-text', 'folder', 'funnel', 'log-out', 'menu', 'mic', 'moon', 'pencil', 'plus',
   'redo-2', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
 ];
 

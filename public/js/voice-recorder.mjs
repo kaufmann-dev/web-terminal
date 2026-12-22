@@ -48,24 +48,25 @@ export class VoiceRecorder {
     if (!this.mediaDevices?.getUserMedia || !this.Recorder?.isTypeSupported || !this.AudioContext) {
       return 'Microphone recording is unsupported.';
     }
-    if (!this.config) return 'Checking voice availability…';
-    if (!this.config.available) return 'Voice model is not installed.';
+    if (this.config && !this.config.available) return 'Voice model is not installed.';
     if (!RECORDING_TYPES.some((type) => this.Recorder.isTypeSupported(type))) {
       return 'No supported audio recording format.';
     }
-    if (!this.getTarget()) return 'Connect a terminal to dictate.';
     return '';
+  }
+
+  canRecord() {
+    return !this.unavailable() && Boolean(this.config && this.getTarget());
   }
 
   update() {
     if (this.operation && !this.isCurrent(this.operation)) this.cancel();
-    const reason = this.unavailable();
     const elapsed = this.operation?.startedAt === undefined ? 0
       : Math.min(this.config.maxDurationMs, this.now() - this.operation.startedAt);
     const seconds = Math.floor(elapsed / 1000);
-    this.render({ state: this.state, disabled: Boolean(reason) ||
+    this.render({ state: this.state, disabled: !this.canRecord() ||
       ['permission', 'transcribing'].includes(this.state),
-    cancelDisabled: !this.operation, message: reason || this.message || 'Ready to dictate',
+    cancelDisabled: !this.operation, message: this.unavailable() || this.message,
     elapsed: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` });
   }
 
@@ -109,7 +110,7 @@ export class VoiceRecorder {
   }
 
   async start() {
-    if (this.operation || this.unavailable()) return;
+    if (this.operation || !this.canRecord()) return;
     const operation = { target: this.getTarget(), chunks: [], bytes: 0, abort: new AbortController() };
     this.operation = operation;
     this.state = 'permission';
@@ -205,7 +206,7 @@ export class VoiceRecorder {
       this.release(operation);
       if (text) operation.target.controller.pasteTerminalProgrammatically(text);
       this.state = 'idle';
-      this.message = text ? 'Text inserted. Press Enter to execute.' : 'No speech detected';
+      this.message = text ? '' : 'No speech detected';
       this.update();
     } catch (err) {
       this.fail(operation, err.message || 'Transcription failed. Try again.');
@@ -221,7 +222,7 @@ export function bindVoiceControls(root, recorder) {
     for (const button of group.querySelectorAll('[data-voice-action], [data-voice-cancel]')) {
       const activate = () => {
         if (button.disabled) return;
-        if (button.hasAttribute('data-voice-cancel')) recorder.cancel('Dictation canceled.');
+        if (button.hasAttribute('data-voice-cancel')) recorder.cancel();
         else if (recorder.state === 'recording') recorder.stop();
         else recorder.start();
       };
@@ -258,9 +259,11 @@ export function bindVoiceControls(root, recorder) {
       group.dataset.state = state;
       const action = group.querySelector('[data-voice-action]');
       // The markup holds microphone and stop icons; CSS shows one based on the group's state.
-      const actionLabel = state === 'recording' ? 'Stop dictation' : 'Start dictation';
+      const actionLabel = state === 'recording' ? 'Stop dictation' : 'Dictate';
       action.setAttribute('aria-label', actionLabel);
       action.setAttribute('title', actionLabel);
+      const visibleLabel = group.querySelector('[data-voice-label]');
+      if (visibleLabel) visibleLabel.textContent = actionLabel;
       action.disabled = disabled;
       group.querySelector('[data-voice-cancel]').disabled = cancelDisabled;
       const status = group.querySelector('[data-voice-status]');

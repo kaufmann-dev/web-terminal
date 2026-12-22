@@ -215,14 +215,11 @@ body {
   border-color: var(--accent-bright);
 }
 
-.btn-primary:focus-visible,
-.btn-session-create:focus-visible,
-.btn-logout:focus-visible {
+.btn-primary:focus-visible {
   outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
 
-.btn-session-create:disabled,
 .session-delete:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -263,24 +260,6 @@ body {
   display: none;
 }
 
-.btn-logout {
-  height: 32px;
-  padding: 0 11px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
-}
-
-.btn-logout:hover {
-  background: var(--panel);
-  color: var(--accent-bright);
-  border-color: var(--accent);
-}
-
 .terminal-main {
   position: relative;
   display: flex;
@@ -296,81 +275,64 @@ body {
   flex: 0 0 264px;
   flex-direction: column;
   min-width: 0;
-  padding: 16px 12px 12px;
+  padding: 8px;
   background: var(--panel);
   border-right: 1px solid var(--border);
+  font-size: 13px;
   overflow-y: auto;
 }
 
-.session-sidebar-header {
+.sidebar-button {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
   align-items: center;
-  justify-content: space-between;
-  min-height: 28px;
-  margin-bottom: 16px;
-  padding: 0 4px;
-}
-
-.session-sidebar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.session-sidebar h1 {
-  margin: 0;
+  gap: 10px;
+  padding: 0 10px;
+  background: transparent;
   color: var(--text);
+  border: 0;
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sidebar-button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-button > .icon { color: var(--muted); }
+.sidebar-button:disabled { color: var(--muted); cursor: default; }
+.sidebar-button-note { margin-left: auto; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+
+.sidebar-button:focus-visible,
+.session-open:focus-visible,
+.session-delete:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: -2px;
 }
 
 .session-create {
-  padding: 0 4px 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.btn-session-create {
-  width: 100%;
-  height: 36px;
-  padding: 0;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: 1px solid var(--accent);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.btn-session-create:hover {
-  background: var(--accent-bright);
-  border-color: var(--accent-bright);
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  font-weight: 500;
 }
 
 .session-list {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 12px;
+  min-height: 96px;
+  margin-block: 8px;
+  overflow-y: auto;
 }
 
 .session-row {
   display: flex;
-  align-items: stretch;
   min-height: 48px;
-  background: transparent;
-  border-left: 2px solid transparent;
-}
-
-.session-row:hover {
-  background: var(--panel-raised);
-}
-
-.session-row.is-active {
-  background: var(--panel-raised);
-  border-left-color: var(--accent-bright);
+  align-items: stretch;
 }
 
 .session-open {
@@ -380,19 +342,12 @@ body {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 1px;
-  padding: 6px 8px;
+  padding: 4px 0 4px 10px;
   background: transparent;
   color: var(--text);
   border: 0;
   cursor: pointer;
   text-align: left;
-}
-
-.session-open:focus-visible,
-.session-delete:focus-visible {
-  outline: 2px solid var(--accent-bright);
-  outline-offset: -2px;
 }
 
 .session-row-name,
@@ -403,23 +358,18 @@ body {
   white-space: nowrap;
 }
 
-.session-row-name {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
-}
-
-.session-row.is-active .session-row-name {
-  color: var(--accent-bright);
-}
+.session-row-name { font-size: 13px; }
+.session-row.is-active { background: var(--panel-raised); }
+.session-row.is-active .session-row-name { font-weight: 600; }
 
 .session-row-details {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .session-delete {
   display: grid;
-  flex: 0 0 34px;
+  flex: 0 0 36px;
   place-items: center;
   padding: 0;
   background: transparent;
@@ -428,22 +378,16 @@ body {
   cursor: pointer;
 }
 
-.session-delete:hover {
-  background: var(--error-tint);
-  color: var(--error);
-}
-
 .session-list-empty {
   margin: 0;
-  padding: 8px 6px;
+  padding: 8px 10px;
   color: var(--muted);
-  font-size: 11px;
 }
 
 .session-error {
-  margin: 8px 0 0;
+  margin: 8px 10px 0;
   color: var(--error);
-  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 .sidebar-backdrop {
@@ -469,42 +413,36 @@ body {
   overscroll-behavior: contain;
 }
 
-.connection-status {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 5;
-  max-width: min(28rem, calc(100% - 24px));
-  padding: 7px 10px;
-  background: var(--panel-raised);
-  color: var(--text);
-  border: 1px solid var(--accent);
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.connection-status.is-error {
-  color: var(--error);
-  border-color: var(--error);
-}
-
+.connection-status,
 .clipboard-status {
   position: absolute;
   right: 12px;
-  bottom: 12px;
   z-index: 5;
   max-width: min(28rem, calc(100% - 24px));
   padding: 7px 10px;
   background: var(--panel-raised);
   color: var(--text);
-  border: 1px solid var(--accent);
-  font-size: 11px;
+  border: 1px solid var(--border);
+  font-size: 13px;
   pointer-events: none;
 }
 
-.clipboard-status.is-error {
-  color: var(--error);
-  border-color: var(--error);
+.connection-status { top: 12px; }
+.clipboard-status { bottom: 12px; }
+.connection-status.is-error,
+.clipboard-status.is-error { color: var(--error); border-color: var(--error); }
+
+.connection-status button {
+  min-height: 24px;
+  margin-left: 10px;
+  padding: 0;
+  background: transparent;
+  color: var(--accent-bright);
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .terminal-placeholder {
@@ -525,16 +463,15 @@ body {
   display: none;
 }
 
-.sidebar-actions {
+.sidebar-actions,
+.sidebar-footer {
   flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  padding: 12px 4px 8px;
   border-top: 1px solid var(--border);
+  padding-block: 8px;
 }
 
-.sidebar-action,
+.sidebar-footer { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 0; }
+
 .app-dialog button {
   min-height: 40px;
   padding: 0 12px;
@@ -547,31 +484,20 @@ body {
   transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
-.sidebar-action {
-  display: flex;
-  width: 100%;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 4px;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
 :root[data-theme="light"] .theme-icon-light,
 :root:not([data-theme="light"]) .theme-icon-dark {
   display: none;
 }
 
-.sidebar-action:disabled,
 .app-dialog button:disabled { color: var(--muted); cursor: default; }
 
 @media (hover: hover) {
-  .sidebar-action:hover:not(:disabled),
-  .app-dialog button:hover:not(:disabled),
-  .sidebar-input .input-button:hover:not(:disabled) {
+  .sidebar-button:hover:not(:disabled),
+  .session-row:hover { background: var(--panel-raised); }
+  .session-delete:hover:not(:disabled) { background: var(--error-tint); color: var(--error); }
+  .connection-status button:hover { color: var(--text); }
+
+  .app-dialog button:hover:not(:disabled) {
     background: var(--panel-raised);
     color: var(--accent-bright);
     border-color: var(--accent);
@@ -620,7 +546,6 @@ body {
   }
 }
 
-.sidebar-action:focus-visible,
 .app-dialog :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -3px; }
 
 /* Dialog components shared by the files and scheduled-job dialogs */
@@ -1039,75 +964,26 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jobs-preview[data-state="error"] { color: var(--error); }
 .upload-dragging::after { content: 'Drop files to upload'; position: absolute; inset: 12px; z-index: 6; display: grid; place-items: center; background: var(--panel); color: var(--text); border: 2px dashed var(--accent-bright); pointer-events: none; }
 
-.input-controls {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
-  height: 44px;
-  min-width: 0;
-  align-items: center;
-}
-
-.mobile-terminal-controls > .input-controls { grid-column: 1 / -1; }
-.input-controls > .voice-status { grid-column: span 5; }
-
-.sidebar-input {
-  flex: 0 0 auto;
-  padding: 0 4px 4px;
-}
-
-.sidebar-input .input-controls {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: 38px auto;
-  gap: 8px;
-  height: auto;
-}
-
-.sidebar-input .voice-status {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-height: 18px;
-  font-size: 11px;
-  text-align: center;
-}
-
-.input-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  height: 44px;
-  padding: 0 4px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
-}
-
-.sidebar-input .input-button {
-  height: 38px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.input-button:disabled { color: var(--muted); cursor: default; }
-.input-icon { display: block; width: 18px; height: 18px; }
+.input-controls { display: none; }
+.sidebar-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.sidebar-input [data-photo-action],
+.sidebar-input .voice-status { grid-column: 1 / -1; }
+.sidebar-input .voice-status { padding: 2px 10px 4px 36px; white-space: normal; }
+.voice-cancel { width: 36px; justify-content: center; padding: 0; }
+/* The cancel buttons exist only while there is something to cancel. */
+[data-voice-cancel]:disabled,
+.voice-status:empty { display: none; }
 .voice-icon-stop { display: none; fill: currentColor; }
 [data-state="recording"] .voice-icon-mic { display: none; }
 [data-state="recording"] .voice-icon-stop { display: block; }
-[data-state="recording"] [data-voice-action]:not(:disabled) { color: var(--error); }
-.input-button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -3px; }
+[data-state="recording"] [data-voice-action]:not(:disabled) .icon { color: var(--error); }
 .voice-status {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 [data-state="error"] .voice-status { color: var(--error); }
 
@@ -1215,9 +1091,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
     transform: translateX(0);
   }
 
-  .sidebar-action {
-    min-height: 44px;
-  }
+  .sidebar-button { min-height: 44px; }
+  .session-row { min-height: 52px; }
+  .session-delete { flex-basis: 44px; }
 
   .sidebar-backdrop {
     position: absolute;
@@ -1257,25 +1133,47 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   }
 
   .mobile-terminal-controls > .input-controls {
+    display: grid;
+    grid-column: 1 / -1;
     grid-template-columns: subgrid;
     gap: 1px;
   }
 
-  .mobile-terminal-controls .voice-status {
-    align-self: stretch;
-    padding: 0 8px;
+  /* The session's name fills the row until dictation has something to say. */
+  .mobile-terminal-controls .voice-status,
+  .mobile-session-label {
+    grid-column: 3 / -1;
+    overflow: hidden;
+    padding: 0 12px;
     background: var(--panel);
+    color: var(--muted);
+    font-size: 13px;
     line-height: 44px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
+  .mobile-terminal-controls .voice-status:has(~ [data-voice-cancel]:enabled) { grid-column: 3 / -2; }
+  .mobile-terminal-controls [data-state="error"] .voice-status { color: var(--error); }
+  .voice-status:not(:empty) + .mobile-session-label { display: none; }
+
   .input-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 44px;
     padding: 0;
+    background: var(--panel);
+    color: var(--text);
     border: 0;
-    font-family: "JetBrains Mono", monospace;
-    font-size: clamp(9px, 2.6vw, 12px);
-    font-weight: 600;
-    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  .input-button:disabled { color: var(--muted); cursor: default; }
+  .input-button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -2px; }
 
   .mobile-terminal-key {
     display: inline-flex;

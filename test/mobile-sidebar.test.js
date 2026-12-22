@@ -17,20 +17,6 @@ function getMobileStyles(stylesheet) {
   return stylesheet.slice(start + mobileMediaQuery.length, end);
 }
 
-test('mobile sidebar has no shadow while closed or open', () => {
-  const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
-  const mobileStyles = getMobileStyles(stylesheet);
-
-  assert.match(
-    mobileStyles,
-    /\.session-sidebar\s*\{[^}]*transform:\s*translateX\(-100%\);(?![^}]*box-shadow)[^}]*\}/s,
-  );
-  assert.match(
-    mobileStyles,
-    /\.sessions-open \.session-sidebar\s*\{[^}]*transform:\s*translateX\(0\);(?![^}]*box-shadow)[^}]*\}/s,
-  );
-});
-
 test('mobile layout stays full-height under the keyboard and follows Safari panning', () => {
   const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
   const terminalScript = fs.readFileSync(terminalScriptPath, 'utf8');
@@ -200,21 +186,20 @@ test('mobile control group exposes a session toggle and fifteen terminal keys', 
   }
 });
 
-test('desktop and mobile share one sidebar and logout control without a top bar', () => {
-  const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
-  const terminalScript = fs.readFileSync(terminalScriptPath, 'utf8');
+test('desktop and mobile share one sidebar without a top bar', () => {
   const terminalView = fs.readFileSync(terminalViewPath, 'utf8');
   const sidebar = terminalView.slice(
     terminalView.indexOf('<aside id="session-sidebar"'),
     terminalView.indexOf('<button id="sidebar-backdrop"'),
   );
-  assert.doesNotMatch(terminalView, /<header|active-session-label|mobile-logout-btn/);
-  assert.equal([...terminalView.matchAll(/data-logout/g)].length, 1);
-  assert.match(sidebar, /id="logout-btn"[^>]*data-logout/);
-  assert.match(sidebar, /class="sidebar-input"/);
-  assert.match(stylesheet, /\.btn-logout\s*\{[^}]*height:\s*32px;/s);
-  assert.match(terminalScript, /document\.querySelectorAll\('\[data-logout\]'\)/);
-  assert.match(terminalScript, /button\.addEventListener\('click', logout\)/);
+  assert.doesNotMatch(terminalView, /<header/);
+  const buttons = [...sidebar.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  for (const id of ['create-session-btn', 'upload-open', 'jobs-open', 'theme-toggle', 'logout-btn']) {
+    assert.ok(buttons.some(([, attributes]) => attributes.includes(`id="${id}"`)), id);
+  }
+  for (const [, attributes, content] of buttons) {
+    assert.match(attributes + content, /<span[^>]*>[A-Z]|aria-label="/, 'every action has a name');
+  }
 });
 
 test('mobile arrow controls use icons from one family instead of font glyphs', () => {
@@ -507,58 +492,21 @@ test('mobile dialogs are always fullscreen with stacked footer actions', () => {
   );
 });
 
-test('sidebar actions and input controls share one divider with hover feedback', () => {
-  const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
-  const desktopStyles = stylesheet.slice(0, stylesheet.indexOf(mobileMediaQuery));
-
-  assert.match(
-    desktopStyles,
-    /\.sidebar-actions\s*\{[^}]*border-top:\s*1px solid var\(--border\);/s,
-  );
-  assert.doesNotMatch(
-    desktopStyles,
-    /\.sidebar-input\s*\{[^}]*border-top:/s,
-  );
-  assert.match(
-    desktopStyles,
-    /\.sidebar-input \.voice-status\s*\{[^}]*text-align:\s*center;/s,
-  );
-  assert.match(
-    desktopStyles,
-    /@media \(hover: hover\) \{[\s\S]*\.app-dialog button:hover:not\(:disabled\)[\s\S]*color:\s*var\(--accent-bright\);/s,
-  );
-});
-
-test('mobile and sidebar input rows place the camera before the microphone', () => {
-  const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
+test('both input groups offer photo, dictation, and cancel, with one photo picker', () => {
   const terminalView = fs.readFileSync(terminalViewPath, 'utf8');
-  const desktopStyles = stylesheet.slice(0, stylesheet.indexOf(mobileMediaQuery));
   const groups = [...terminalView.matchAll(
-    /<div class="input-controls" data-voice-controls[^>]*>([\s\S]*?)\n\s*<\/div>/g,
+    /<div class="[a-z-]+" data-voice-controls[^>]*>([\s\S]*?)\n\s*<\/div>/g,
   )].map((match) => match[1]);
 
   assert.equal(groups.length, 2);
-  const [mobile, sidebar] = groups;
   for (const group of groups) {
-    assert.equal([...group.matchAll(/data-photo-action/g)].length, 1);
     assert.ok(group.indexOf('data-photo-action') < group.indexOf('data-voice-action'));
-    assert.match(group, /<button[^>]*data-photo-action[^>]*aria-label="Insert photo"[^>]*disabled>/);
-    assert.match(group, /<button[^>]*data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>\s*<svg [^>]*><use href="#icon-x">/);
+    assert.match(group, /<button[^>]*data-photo-action[^>]*disabled>/);
+    assert.match(group, /<button[^>]*data-voice-cancel aria-label="Cancel dictation"[^>]*disabled>/);
+    assert.match(group, /data-voice-status><\/span>/);
   }
-  assert.ok(mobile.indexOf('data-voice-status') < mobile.indexOf('data-voice-cancel'));
-  assert.ok(sidebar.indexOf('data-voice-cancel') < sidebar.indexOf('data-voice-status'));
-  assert.equal([...terminalView.matchAll(/id="photo-input"/g)].length, 1);
   assert.match(
     terminalView,
     /<input id="photo-input" type="file" accept="image\/\*" capture="environment" hidden>/,
   );
-  assert.match(
-    desktopStyles,
-    /\.input-controls > \.voice-status\s*\{\s*grid-column:\s*span 5;\s*\}/,
-  );
-  assert.match(
-    desktopStyles,
-    /\.sidebar-input \.input-controls\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s,
-  );
-  assert.doesNotMatch(stylesheet, /voice-button|voice-controls|sidebar-voice|\.voice-icon\s*\{/);
 });

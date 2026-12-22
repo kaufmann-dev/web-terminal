@@ -24,7 +24,8 @@
           <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
           <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
         </button>
-        <span class="voice-status" data-voice-status>Checking voice availability…</span>
+        <span class="voice-status" data-voice-status></span>
+        <span id="mobile-session-label" class="mobile-session-label"></span>
         <button class="input-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
           <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
         </button>
@@ -58,46 +59,49 @@
     </div>
 
     <aside id="session-sidebar" class="session-sidebar" aria-label="Terminal sessions">
-      <div class="session-sidebar-header">
-        <h1>Sessions</h1>
-        <div class="session-sidebar-actions">
-          <button id="logout-btn" class="btn-logout" type="button" data-logout title="Logout">Logout</button>
-        </div>
-      </div>
-
-      <div class="session-create">
-        <button id="create-session-btn" class="btn-session-create" type="button">New session</button>
-        <p id="session-error" class="session-error" role="alert" hidden></p>
-      </div>
-
-      <div id="session-list" class="session-list" aria-label="Available sessions"></div>
+      <h1 class="sr-only">Terminal</h1>
+      <button id="create-session-btn" class="sidebar-button session-create" type="button">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+        <span>New session</span>
+      </button>
+      <p id="session-error" class="session-error" role="alert" hidden></p>
+      <div id="session-list" class="session-list" role="list" aria-label="Terminal sessions"></div>
       <div class="sidebar-actions">
-        <button id="upload-open" class="sidebar-action" type="button" aria-label="Files" title="Files" disabled>
-          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-folder"></use></svg>
-          <span id="upload-progress" hidden></span>
+        <button id="upload-open" class="sidebar-button" type="button" disabled>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-folder"></use></svg>
+          <span>Files</span>
+          <span id="upload-progress" class="sidebar-button-note" hidden></span>
         </button>
-        <button id="jobs-open" class="sidebar-action" type="button" aria-label="Scheduled jobs" title="Scheduled jobs" disabled>
-          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-calendar-clock"></use></svg>
+        <button id="jobs-open" class="sidebar-button" type="button" disabled>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-calendar-clock"></use></svg>
+          <span>Scheduled jobs</span>
         </button>
-        <button id="theme-toggle" class="sidebar-action" type="button" aria-label="Switch color theme" title="Switch color theme">
-          <svg class="icon input-icon theme-icon-light" aria-hidden="true" focusable="false"><use href="#icon-sun"></use></svg>
-          <svg class="icon input-icon theme-icon-dark" aria-hidden="true" focusable="false"><use href="#icon-moon"></use></svg>
-        </button>
-      </div>
-      <div class="sidebar-input">
-        <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
-          <button class="input-button" type="button" data-photo-action aria-label="Insert photo" title="Insert photo" disabled>
-            <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
+        <div class="sidebar-input" data-voice-controls role="group" aria-label="Photo and voice input">
+          <button class="sidebar-button" type="button" data-photo-action disabled>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
+            <span>Insert photo</span>
           </button>
-          <button class="input-button" type="button" data-voice-action aria-label="Start dictation" title="Start dictation" disabled>
-            <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
-            <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
+          <button class="sidebar-button" type="button" data-voice-action disabled>
+            <svg class="icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
+            <svg class="icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
+            <span data-voice-label>Dictate</span>
           </button>
-          <button class="input-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
-            <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+          <button class="sidebar-button voice-cancel" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
           </button>
-          <span class="voice-status" data-voice-status>Checking voice availability…</span>
+          <span class="voice-status" data-voice-status></span>
         </div>
+      </div>
+      <div class="sidebar-footer">
+        <button id="theme-toggle" class="sidebar-button" type="button">
+          <svg class="icon theme-icon-light" aria-hidden="true" focusable="false"><use href="#icon-sun"></use></svg>
+          <svg class="icon theme-icon-dark" aria-hidden="true" focusable="false"><use href="#icon-moon"></use></svg>
+          <span>Light theme</span>
+        </button>
+        <button id="logout-btn" class="sidebar-button" type="button">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-log-out"></use></svg>
+          <span>Log out</span>
+        </button>
       </div>
     </aside>
 
@@ -108,7 +112,10 @@
         <p id="terminal-placeholder-message">Loading terminal sessions…</p>
       </div>
       <div id="terminal-host" class="terminal-host" aria-label="Terminal input" hidden></div>
-      <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden></div>
+      <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden>
+        <span></span>
+        <button type="button" hidden>Use it here</button>
+      </div>
       <div id="clipboard-status" class="clipboard-status" role="status" aria-live="polite" hidden></div>
     </section>
 
