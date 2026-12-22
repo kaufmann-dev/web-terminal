@@ -196,7 +196,7 @@ bash scripts/start.sh
   terminal. Keep `SERVER_ONLY_ENVIRONMENT` in `app.js` and `server_only_environment` in `scripts/start.sh` identical.
 - Login sessions use a bounded, expiring in-process `memorystore`, and PTY sessions are also
   process-local. Do not configure multiple application replicas without replacing both designs.
-- Serve only the pinned xterm browser module, fit addon, stylesheet, the KaTeX stylesheet and its
+- Serve only the pinned xterm browser module, fit and web-links addons, stylesheet, the KaTeX stylesheet and its
   woff2 fonts, and self-hosted font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
   so adjacent block-character rows remain continuous. Do not copy package artifacts into the
   repository or add a bundler.

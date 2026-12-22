@@ -4,6 +4,7 @@
   const [
     { Terminal },
     { FitAddon },
+    { WebLinksAddon },
     {
       MobileTerminalFocusManager,
       TouchControlActivationGuard,
@@ -24,6 +25,7 @@
   ] = await Promise.all([
     import('/vendor/xterm/xterm.mjs'),
     import('/vendor/xterm/addon-fit.mjs'),
+    import('/vendor/xterm/addon-web-links.mjs'),
     import('/static/js/terminal-input.mjs'),
     import('/static/js/clipboard-reader.mjs'),
     import('/static/js/terminal-clipboard.mjs'),
@@ -283,6 +285,12 @@
       });
       this.fitAddon = new FitAddon();
       this.terminal.loadAddon(this.fitAddon);
+      this.terminal.loadAddon(new WebLinksAddon((_event, url) => {
+        // Dragging across part of a URL selects and copies it instead of opening it.
+        if (!this.terminal.hasSelection()) {
+          window.open(url, '_blank', 'noopener');
+        }
+      }));
       this.terminal.open(terminalHost);
       this.terminalElement = this.terminal.element;
       this.mobileFocus = new MobileTerminalFocusManager(

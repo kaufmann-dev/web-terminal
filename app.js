@@ -520,10 +520,12 @@ function createWebTerminal(options = {}) {
 
   const xtermEntry = require.resolve('@xterm/xterm');
   const fitEntry = require.resolve('@xterm/addon-fit');
+  const webLinksEntry = require.resolve('@xterm/addon-web-links');
   const interEntry = require.resolve('@fontsource/inter');
   const jetBrainsMonoEntry = require.resolve('@fontsource/jetbrains-mono');
   const xtermModule = path.join(path.dirname(xtermEntry), 'xterm.mjs');
   const fitModule = path.join(path.dirname(fitEntry), 'addon-fit.mjs');
+  const webLinksModule = path.join(path.dirname(webLinksEntry), 'addon-web-links.mjs');
   const xtermStylesheet = path.join(path.dirname(path.dirname(xtermEntry)), 'css', 'xterm.css');
   const katexStylesheet = require.resolve('katex/dist/katex.min.css');
   const katexFontDirectory = path.join(path.dirname(katexStylesheet), 'fonts');
@@ -550,6 +552,7 @@ function createWebTerminal(options = {}) {
 
   app.get('/vendor/xterm/xterm.mjs', requireAuth, (req, res) => res.sendFile(xtermModule));
   app.get('/vendor/xterm/addon-fit.mjs', requireAuth, (req, res) => res.sendFile(fitModule));
+  app.get('/vendor/xterm/addon-web-links.mjs', requireAuth, (req, res) => res.sendFile(webLinksModule));
   app.get('/vendor/xterm/xterm.css', requireAuth, (req, res) => res.sendFile(xtermStylesheet));
   app.get('/vendor/katex/katex.min.css', requireAuth, (req, res) => res.sendFile(katexStylesheet));
   for (const fileName of katexFonts) {

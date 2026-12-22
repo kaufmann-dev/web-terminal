@@ -102,6 +102,7 @@ test('xterm browser modules require authentication', async (t) => {
   for (const modulePath of [
     xtermPath,
     '/vendor/xterm/addon-fit.mjs',
+    '/vendor/xterm/addon-web-links.mjs',
   ]) {
     const response = await fetch(`${baseUrl}${modulePath}`, {
       headers: { Cookie: cookieHeader(cookies) },
