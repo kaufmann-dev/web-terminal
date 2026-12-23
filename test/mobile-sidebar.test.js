@@ -84,7 +84,7 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-key\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--accent-bright\);/s,
+    /\.mobile-terminal-key\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--accent-ink\);/s,
   );
   assert.match(
     mobileStyles,
@@ -104,7 +104,7 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles.slice(finePointerStylesStart),
-    /\.mobile-terminal-key:active\s*\{[^}]*color:\s*var\(--accent-bright\);/s,
+    /\.mobile-terminal-key:active\s*\{[^}]*color:\s*var\(--accent-ink\);/s,
   );
   assert.match(
     mobileStyles,

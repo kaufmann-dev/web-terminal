@@ -215,6 +215,8 @@ bash scripts/start.sh
   throughout with what follows. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
   keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
   background, and keep the dark entry free of it.
+- The accent is the teal of the `design-system` skill: `--accent` is a fill with `--on-accent` on it, and
+  `--accent-ink` the accent as text, icon, or line, because the fill is too pale to read on white.
 - Keep the interface monochrome with flat surfaces: the accent marks only primary buttons, links,
   focus, selection, and switched-on toggles. Show at most one primary button per view. Round surfaces
   and controls with `--radius`, keep edge-to-edge rows and the phone toolbar square, and add no

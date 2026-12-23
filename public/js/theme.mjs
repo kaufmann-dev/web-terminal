@@ -9,8 +9,8 @@ export const TERMINAL_THEMES = {
     theme: {
       background: '#0d0e11',
       foreground: '#eaebee',
-      cursor: '#67d2cc',
-      selectionBackground: '#24504e',
+      cursor: '#04daf4',
+      selectionBackground: '#1f4952',
     },
   },
   light: {
@@ -18,9 +18,9 @@ export const TERMINAL_THEMES = {
     theme: {
       background: '#ffffff',
       foreground: '#17181b',
-      cursor: '#005d59',
+      cursor: '#00707f',
       cursorAccent: '#ffffff',
-      selectionBackground: '#b9dfdc',
+      selectionBackground: '#b9ecf6',
       black: '#17181b',
       red: '#b3261e',
       green: '#2a7a2e',

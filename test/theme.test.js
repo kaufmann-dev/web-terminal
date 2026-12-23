@@ -54,12 +54,15 @@ test('both themes define the same colors and nothing else does', () => {
 test('text stays readable in both themes', () => {
   for (const [name, theme] of [['dark', tokens(darkBlock)], ['light', tokens(lightBlock)]]) {
     for (const surface of ['--bg', '--panel', '--panel-raised']) {
-      for (const color of ['--text', '--muted', '--accent-bright', '--error']) {
+      for (const color of ['--text', '--muted', '--accent-ink', '--error']) {
         assert.ok(contrast(theme[color], theme[surface]) >= 4.5, `${name} ${color} on ${surface}`);
       }
-      for (const color of ['--accent', '--file-document', '--file-table']) {
+      for (const color of ['--file-document', '--file-table']) {
         assert.ok(contrast(theme[color], theme[surface]) >= 3, `${name} ${color} on ${surface}`);
       }
+    }
+    for (const fill of ['--accent', '--accent-strong']) {
+      assert.ok(contrast(theme['--on-accent'], theme[fill]) >= 4.5, `${name} text on ${fill}`);
     }
     assert.ok(contrast(theme['--on-mark'], theme['--mark']) >= 4.5, `${name} mark`);
   }
@@ -69,7 +72,7 @@ test('the terminal follows the theme and stays readable in light', async () => {
   const { TERMINAL_THEMES } = await import('../public/js/theme.mjs');
   assert.deepEqual(TERMINAL_THEMES.dark, {
     minimumContrastRatio: 1,
-    theme: { background: '#0d0e11', foreground: '#eaebee', cursor: '#67d2cc', selectionBackground: '#24504e' },
+    theme: { background: '#0d0e11', foreground: '#eaebee', cursor: '#04daf4', selectionBackground: '#1f4952' },
   });
   assert.equal(TERMINAL_THEMES.dark.theme.background, tokens(darkBlock)['--bg']);
   const { minimumContrastRatio, theme } = TERMINAL_THEMES.light;
