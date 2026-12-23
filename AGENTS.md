@@ -211,10 +211,10 @@ bash scripts/start.sh
   throughout with what follows. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
   keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
   background, and keep the dark entry free of it.
-- Keep the interface monochrome with flat surfaces: `--accent` marks only links, focus, selection,
-  and switched-on toggles, and primary buttons use the text color. Round surfaces and controls with
-  `--radius`, keep edge-to-edge rows and the phone toolbar square, and add no shadows, transitions,
-  or uppercase labels.
+- Keep the interface monochrome with flat surfaces: the accent marks only primary buttons, links,
+  focus, selection, and switched-on toggles. Show at most one primary button per view. Round surfaces
+  and controls with `--radius`, keep edge-to-edge rows and the phone toolbar square, and add no
+  shadows, transitions, or uppercase labels.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
   than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in

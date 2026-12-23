@@ -277,14 +277,14 @@ body {
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  background: var(--text);
+  background: var(--accent-bright);
   color: var(--bg);
   border-radius: var(--radius);
   font-weight: 600;
   text-decoration: none;
 }
 
-.btn-primary:hover { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
+.btn-primary:hover { background: color-mix(in srgb, var(--accent-bright) 75%, var(--text)); }
 
 .btn-primary:focus-visible {
   outline: 2px solid var(--accent-bright);
@@ -589,7 +589,7 @@ body {
   }
 
   .app-dialog .btn-dialog-primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text) 85%, var(--bg));
+    background: color-mix(in srgb, var(--accent-bright) 75%, var(--text));
     color: var(--bg);
     border-color: transparent;
   }
@@ -675,7 +675,8 @@ body {
 .app-dialog-checkbox { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .app-dialog-checkbox input { width: 18px; height: 18px; margin: 0; }
 .app-dialog-checkbox input:focus-visible { outline-offset: 2px; }
-.app-dialog .btn-dialog-primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.app-dialog .btn-dialog-primary { background: var(--accent-bright); color: var(--bg); border-color: var(--accent-bright); font-weight: 600; }
+.app-dialog .btn-dialog-primary:focus-visible { outline-offset: 2px; }
 .app-dialog .btn-dialog-primary:disabled { background: var(--panel); color: var(--muted); border-color: var(--border); font-weight: 500; }
 .app-dialog .btn-dialog-danger { color: var(--error); }
 .app-dialog .btn-compact { min-height: 32px; padding: 0 10px; }
