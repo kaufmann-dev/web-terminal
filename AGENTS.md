@@ -9,6 +9,9 @@
 npm ci
 ```
 
+- Regenerate `package-lock.json` with the npm version that the image installs (`nodejs26-npm`).
+  Another npm version can write a lockfile that `npm ci` rejects during the image build.
+
 - Keep `agent-browser` and `pnpm` as exact production dependencies so `npm ci`
   installs them into the immutable image. Advance the pins and lockfile
   when newer compatible stable releases are available.
@@ -86,6 +89,8 @@ bash scripts/start.sh
   unparsed or unconfirmed, the PTY is not read, which blocks the program instead of buffering.
 - Browser disconnects, refresh, session switching, and logout must detach clients without stopping
   PTYs. A newer client replaces the older client for the same session.
+- Detach the terminal WebSocket while the page is hidden and restore from a snapshot on return.
+  Browsers throttle hidden pages, so a socket left attached queues output and replays it on return.
 - Treat terminal-session deletion as the only UI operation that intentionally stops PTY processes.
   Signal every process in the PTY's Linux session with SIGHUP, then SIGKILL survivors after two
   seconds. Natural shell exit removes the session.
@@ -183,6 +188,12 @@ bash scripts/start.sh
   once per touch. Only Ctrl and Alt open the keyboard; all other controls leave focus and the
   keyboard unchanged, and consuming a modifier clears all armed modifiers. One-finger drags scroll
   the history, or become wheel input in alternate-screen and mouse-tracking programs.
+- Handle toolbar taps in the deduplicated `click`, not in `pointerup`, and give touch no `:active` style.
+  Change focus only through `MobileTerminalFocusManager`: iOS opens the keyboard only for a focus made
+  synchronously in the tap, after a blur, and the blur must come before a modifier is armed. Do not
+  add listeners to xterm's textarea, not even to fix iOS dictation. Earlier changes here passed in
+  Chromium's emulation and broke on iPhones, so report them as unverified until tried on one.
+- Give text inputs at least `16px` at phone widths; iOS Safari zooms the page on focus otherwise.
 - The Files dialog opens in the active terminal's working directory, else in `TERMINAL_WORKDIR`. It
   omits symlinks from lists, shows hidden entries only while the eye button is on, and lists
   folders before files, each sorted by name by default or newest-first while the sort toggle is on.
