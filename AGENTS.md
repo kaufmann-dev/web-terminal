@@ -199,6 +199,8 @@ bash scripts/start.sh
   folders before files, each sorted by name by default or newest-first while the sort toggle is on.
 - Dialogs close with Close, Escape, or an outside click, except that an outside click never closes a
   job being created or edited. Show errors next to the action and no routine success messages.
+- When a poll redraws a list, build the new rows first, swap them in with one `replaceChildren` call, and set
+  `scrollTop` only on attached elements. Otherwise iOS can jump to the top, which Chromium does not show.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.
   The terminal view alone gets the icon sprite inserted at startup.
 - Take every color from the theme tokens at the top of `public/css/style.css`, and define each token

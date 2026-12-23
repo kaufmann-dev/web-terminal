@@ -449,12 +449,13 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   function renderRuns() {
     const runs = detailJob.runs || [];
     const previousLog = runsList.querySelector('.jobs-log');
-    const previousScroll = previousLog && {
+    const previousScroll = previousLog && !previousLog.classList.contains('jobs-log-empty') && {
       runId: previousLog.dataset.runId,
       top: previousLog.scrollTop,
       atBottom: previousLog.scrollTop + previousLog.clientHeight >= previousLog.scrollHeight - 4,
     };
-    runsList.replaceChildren();
+    const items = [];
+    let log = null;
     runsEmpty.hidden = runs.length > 0;
     for (const run of runs) {
       const item = element('li', '', 'jobs-run-item');
@@ -492,13 +493,21 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
             : run.status === 'running' ? 'Waiting for output…' : 'No output.';
         }
         item.append(output);
-        if (previousScroll?.runId === run.id) {
-          output.scrollTop = previousScroll.atBottom ? output.scrollHeight : previousScroll.top;
-        } else if (run.status === 'running') {
-          output.scrollTop = output.scrollHeight;
-        }
+        log = { output, run };
       }
-      runsList.append(item);
+      items.push(item);
+    }
+    // An unchanged list stays in place, so a refresh does not interrupt scrolling or text selection.
+    if (items.length === runsList.children.length
+      && items.every((item, index) => item.isEqualNode(runsList.children[index]))) return;
+    // Swap the rows in one step and scroll only afterwards: WebKit lays out the page when scrollTop is
+    // set, and a list that is empty at that moment sends the dialog back to its top.
+    runsList.replaceChildren(...items);
+    if (!log) return;
+    if (previousScroll?.runId === log.run.id) {
+      log.output.scrollTop = previousScroll.atBottom ? log.output.scrollHeight : previousScroll.top;
+    } else if (log.run.status === 'running') {
+      log.output.scrollTop = log.output.scrollHeight;
     }
   }
 
