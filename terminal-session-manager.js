@@ -14,6 +14,7 @@ const MAX_ROWS = 200;
 const MIN_COLS = 2;
 const MIN_ROWS = 1;
 const MAX_SCROLLBACK = 10000;
+const THEME_REPORT_MODE = 2031;
 // Output not yet parsed by the headless terminal or not yet confirmed as displayed by the browser.
 // Above the first mark the PTY is not read, so the kernel blocks the program, as it would for any
 // terminal that cannot keep up, and Ctrl+C takes effect without a backlog to print first.
@@ -254,6 +255,8 @@ class TerminalSessionManager {
       client: null,
       name: null,
       title: null,
+      theme: null,
+      themeReports: null,
       queue: Promise.resolve(),
       pendingOutput: '',
       paused: false,
@@ -278,6 +281,24 @@ class TerminalSessionManager {
       const text = cleanTerminalTitle(title);
       const foreground = text ? this.readForeground(ptyProcess.pid) : null;
       session.title = text && foreground ? { text, group: foreground.group } : null;
+    }));
+
+    // Mode 2031 asks for a report whenever the theme changes. The program reads the current theme
+    // itself, which only a browser can answer.
+    session.disposables.push(terminal.parser.registerCsiHandler({ prefix: '?', final: 'h' }, (params) => {
+      if (params.includes(THEME_REPORT_MODE)) {
+        const group = this.readForeground(ptyProcess.pid)?.group;
+        session.themeReports = group && group !== ptyProcess.pid
+          ? { group, theme: session.client?.ready ? session.theme : null }
+          : null;
+      }
+      return false;
+    }));
+    session.disposables.push(terminal.parser.registerCsiHandler({ prefix: '?', final: 'l' }, (params) => {
+      if (params.includes(THEME_REPORT_MODE)) {
+        session.themeReports = null;
+      }
+      return false;
     }));
 
     session.disposables.push(ptyProcess.onData((data) => {
@@ -396,6 +417,22 @@ class TerminalSessionManager {
     }
     session.ptyProcess.write(data);
     return true;
+  }
+
+  // Only the program that asked is told, so that the shell never receives a report as typed text.
+  setTheme(id, socket, theme) {
+    const session = this._getReadySessionForSocket(id, socket);
+    if (!session) {
+      return;
+    }
+    session.theme = theme;
+    const reports = session.themeReports;
+    if (reports
+      && reports.theme !== theme
+      && this.readForeground(session.ptyProcess.pid)?.group === reports.group) {
+      reports.theme = theme;
+      session.ptyProcess.write(`\x1b[?997;${theme === 'light' ? 2 : 1}n`);
+    }
   }
 
   resize(id, socket, cols, rows) {

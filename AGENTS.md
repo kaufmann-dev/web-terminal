@@ -91,6 +91,10 @@ bash scripts/start.sh
   PTYs. A newer client replaces the older client for the same session.
 - Detach the terminal WebSocket while the page is hidden and restore from a snapshot on return.
   Browsers throttle hidden pages, so a socket left attached queues output and replays it on return.
+- Tell programs about theme switches through mode 2031, which xterm.js lacks. The browser sends its
+  theme when a terminal is ready and after each switch, once xterm has the new colors, because
+  programs then query them. The session manager sends `CSI ? 997 ; 1 n` (dark) or `2 n` (light) only
+  to the foreground process group that enabled the mode, and only when the theme changed for it.
 - Treat terminal-session deletion as the only UI operation that intentionally stops PTY processes.
   Signal every process in the PTY's Linux session with SIGHUP, then SIGKILL survivors after two
   seconds. Natural shell exit removes the session.

@@ -1405,6 +1405,11 @@ function createWebTerminal(options = {}) {
         return;
       }
 
+      if (message.type === 'theme' && THEMES.includes(message.theme)) {
+        sessionManager.setTheme(sessionId, socket, message.theme);
+        return;
+      }
+
       closeWithProtocolError(socket, 'Invalid terminal message.');
     });
 

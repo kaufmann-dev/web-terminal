@@ -382,7 +382,9 @@
     }
 
     applyTheme(theme) {
-      if (!this.disposed) Object.assign(this.terminal.options, TERMINAL_THEMES[theme]);
+      if (this.disposed) return;
+      Object.assign(this.terminal.options, TERMINAL_THEMES[theme]);
+      if (this.ready) this.send({ type: 'theme', theme });
     }
 
     focusTerminal = (event) => {
@@ -994,6 +996,7 @@
               return;
             }
             this.ready = true;
+            this.send({ type: 'theme', theme: currentTheme() });
             this.reconnectDelay = 250;
             updateMobileTerminalControls();
             this.settleReadyWaiters(true);

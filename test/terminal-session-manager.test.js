@@ -397,6 +397,59 @@ test('labels a session with a program title only while its process group is in t
   await manager.deleteSession(id);
 });
 
+test('reports theme changes only to the foreground program that asked for them', async () => {
+  let group;
+  const { manager, ptys } = createFakeManager({
+    readForeground: () => ({ group, program: 'claude', directory: '/' }),
+  });
+  const { id } = manager.createSession();
+  const session = manager.sessions.get(id);
+  const [pty] = ptys;
+  const emit = async (data) => {
+    pty.emitData(data);
+    await session.queue;
+  };
+  const reports = () => pty.writes.splice(0);
+  const socket = new FakeSocket();
+  await manager.attachClient(id, socket, 'login-1', 80, 24);
+  manager.setTheme(id, socket, 'dark');
+
+  group = pty.pid;
+  await emit('\x1b[?2031h');
+  manager.setTheme(id, socket, 'light');
+  assert.deepEqual(reports(), [], 'the shell is never told');
+
+  group = 50001;
+  await emit('\x1b[?1004;2031h');
+  assert.equal(session.terminal.modes.sendFocusMode, true, 'other modes in the sequence still apply');
+  manager.setTheme(id, socket, 'light');
+  assert.deepEqual(reports(), [], 'the program already read this theme');
+  manager.setTheme(id, socket, 'dark');
+  manager.setTheme(id, new FakeSocket(), 'light');
+  assert.deepEqual(reports(), ['\x1b[?997;1n']);
+
+  group = pty.pid;
+  manager.setTheme(id, socket, 'light');
+  assert.deepEqual(reports(), [], 'the program is not in the foreground');
+  group = 50001;
+  manager.detachClient(id, socket);
+  const nextSocket = new FakeSocket();
+  await manager.attachClient(id, nextSocket, 'login-1', 80, 24);
+  manager.setTheme(id, nextSocket, 'light');
+  assert.deepEqual(reports(), ['\x1b[?997;2n'], 'a missed change is reported on return');
+
+  await emit('\x1b[?2031l');
+  manager.setTheme(id, nextSocket, 'dark');
+  assert.deepEqual(reports(), []);
+
+  manager.detachClient(id, nextSocket);
+  await emit('\x1b[?2031h');
+  await manager.attachClient(id, socket, 'login-1', 80, 24);
+  manager.setTheme(id, socket, 'dark');
+  assert.deepEqual(reports(), ['\x1b[?997;1n'], 'a program started without a browser could not read the theme');
+  await manager.deleteSession(id);
+});
+
 test('cleans program titles for display', () => {
   assert.equal(cleanTerminalTitle('✳ Fix login bug'), 'Fix login bug');
   assert.equal(cleanTerminalTitle('⠂  Review\u0007 the\tPR  '), 'Review the PR');

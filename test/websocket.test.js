@@ -62,6 +62,10 @@ class FakeSessionManager {
     return true;
   }
 
+  setTheme(_id, _socket, theme) {
+    this.theme = theme;
+  }
+
   async shutdown() {}
 }
 
@@ -223,6 +227,8 @@ test('WebSocket input activity is debounced and heartbeat expiry closes only the
   socket.send(JSON.stringify({ type: 'attach', cols: 80, rows: 24 }));
   await waitFor(() => sessionManager.attachedSockets.size === 1, 'socket did not attach');
   socket.send(JSON.stringify({ type: 'resize', cols: 100, rows: 30 }));
+  socket.send(JSON.stringify({ type: 'theme', theme: 'light' }));
+  await waitFor(() => sessionManager.theme === 'light', 'theme was not passed on');
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal((await getStoredSessions(service.sessionStore))[0].lastActivityAt,
     initialSession.lastActivityAt);
