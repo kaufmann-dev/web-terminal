@@ -236,11 +236,11 @@
           <p class="app-dialog-hint">minute · hour · day of month · month · day of week</p>
         </div>
         <div class="app-dialog-field">
-          <span id="job-timezone-label" class="app-dialog-label">Timezone</span>
-          <span class="app-dialog-select">
-            <select id="job-timezone" aria-labelledby="job-timezone-label" required></select>
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
-          </span>
+          <label id="job-timezone-label" class="app-dialog-label" for="job-timezone">Timezone</label>
+          <div class="timezone-field">
+            <input id="job-timezone" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="job-timezone-list" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type a city" required>
+            <ul id="job-timezone-list" class="timezone-list" role="listbox" aria-labelledby="job-timezone-label" hidden></ul>
+          </div>
           <div id="job-preview" class="jobs-preview" aria-live="polite"></div>
         </div>
         <div class="app-dialog-field">

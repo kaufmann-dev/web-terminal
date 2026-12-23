@@ -55,26 +55,28 @@ test('schedule presets round-trip and form payloads are validated', async () => 
   }
 });
 
-test('timezones are grouped by region with the city first and suggestions on top', async () => {
-  const { timezoneGroups } = await import('../public/js/scheduled-jobs.mjs');
-  const vienna = { value: 'Europe/Vienna', label: 'Vienna (Europe)' };
-  assert.deepEqual(
-    timezoneGroups(
-      ['America/New_York', 'America/Argentina/Buenos_Aires', 'Europe/Vienna', 'UTC'],
-      ['Europe/Vienna', 'UTC', 'Europe/Vienna', 'Etc/GMT+1'],
-    ),
-    [
-      { label: 'Suggested', options: [vienna, { value: 'UTC', label: 'UTC' }, { value: 'Etc/GMT+1', label: 'GMT+1 (Etc)' }] },
-      {
-        label: 'America',
-        options: [
-          { value: 'America/Argentina/Buenos_Aires', label: 'Buenos Aires (America/Argentina)' },
-          { value: 'America/New_York', label: 'New York (America)' },
-        ],
-      },
-      { label: 'Europe', options: [vienna] },
-    ],
-  );
+test('timezones are found by typing part of a city or region', async () => {
+  const { matchTimezones, resolveTimezone } = await import('../public/js/timezone-field.mjs');
+  const zones = [
+    'UTC', 'America/New_York', 'America/Argentina/Buenos_Aires', 'America/Santiago', 'Asia/Yekaterinburg',
+    'Europe/San_Marino', 'Europe/Vienna', 'Pacific/Easter',
+  ];
+  assert.deepEqual(matchTimezones(zones, 'VIE'), ['Europe/Vienna']);
+  assert.deepEqual(matchTimezones(zones, 'new york'), ['America/New_York']);
+  assert.deepEqual(matchTimezones(zones, 'buenos argentina'), ['America/Argentina/Buenos_Aires']);
+  assert.deepEqual(matchTimezones(zones, 'y'), [
+    'Asia/Yekaterinburg', 'America/New_York',
+  ]);
+  assert.deepEqual(matchTimezones(zones, 'nowhere'), []);
+  assert.deepEqual(matchTimezones(zones, ' '), []);
+
+  assert.equal(resolveTimezone(zones, ' vienna '), 'Europe/Vienna');
+  assert.equal(resolveTimezone(zones, 'europe/vienna'), 'Europe/Vienna');
+  assert.equal(resolveTimezone(zones, 'utc'), 'UTC');
+  assert.equal(resolveTimezone(zones, 'york'), 'America/New_York');
+  assert.equal(resolveTimezone(zones, 'san'), 'san', 'ambiguous text is not guessed');
+  assert.equal(resolveTimezone(zones, 'EST'), 'EST', 'a valid name is kept even if it is part of another');
+  assert.equal(resolveTimezone(zones, 'Asia/Kolkata'), 'Asia/Kolkata');
 });
 
 test('run statuses and durations are described for the job list', async () => {

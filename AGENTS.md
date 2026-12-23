@@ -228,6 +228,8 @@ bash scripts/start.sh
   `(hover: hover) and (pointer: fine)`, so that phones and tablets keep their own picker. Options of
   a styled list receive key and pointer events, which bubble to the select's ancestors. Name a select
   with `aria-labelledby` instead of `<label for>`: clicking a label does not close an open styled list.
+  The job timezone is the one custom list, in `public/js/timezone-field.mjs`: a text field that lists
+  matching zones, because a select of over 400 is too long to browse and a datalist cannot be styled.
   Marks inside controls are masks of the `CONTROL_ICONS` in `icons.js`, served at `/vendor/icons/`.
 
 ## Deployment Configuration

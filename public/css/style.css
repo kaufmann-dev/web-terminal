@@ -204,15 +204,12 @@ option { background: var(--panel-raised); color: var(--text); }
       overscroll-behavior: contain;
     }
 
-    optgroup { padding-top: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
-
     option {
       min-height: 32px;
       gap: 8px;
       padding: 6px 12px 6px 8px;
       border-radius: var(--radius);
       font-size: 13px;
-      font-weight: 400;
       line-height: 20px;
       overflow-wrap: anywhere;
       white-space: normal;
@@ -1047,6 +1044,13 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
 .jobs-editor #job-schedule { font-family: "JetBrains Mono", monospace; }
 .jobs-editor textarea { font-size: 13px; }
 .jobs-editor input[type="number"] { max-width: 160px; }
+/* Looks like the opened list of a select. */
+.timezone-field { position: relative; }
+.timezone-list { position: absolute; z-index: 1; top: 100%; right: 0; left: 0; max-height: 208px; margin: 4px 0 0; padding: 4px; overflow-y: auto; background: var(--panel-raised); border: 1px solid var(--border); border-radius: var(--radius); list-style: none; overscroll-behavior: contain; }
+.timezone-list [role="option"] { padding: 6px 12px; border-radius: var(--radius); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.timezone-list [role="option"]:not([aria-disabled]) { cursor: pointer; }
+.timezone-list [aria-disabled] { color: var(--muted); }
+.timezone-list [aria-selected="true"] { background: color-mix(in srgb, var(--accent) 24%, var(--panel-raised)); outline: 2px solid var(--accent-bright); outline-offset: -2px; }
 .jobs-preview { margin-top: 8px; color: var(--muted); }
 .jobs-preview p { margin: 0 0 4px; }
 .jobs-preview ol { margin: 0; padding-left: 20px; }
@@ -1101,6 +1105,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted); visibility: hidden; }
   .app-dialog select,
   .app-dialog textarea { min-height: 44px; font-size: 16px; }
   .app-dialog input.input-compact { min-height: 40px; font-size: 16px; }
+  .timezone-list [role="option"] { padding-block: 12px; }
   .app-dialog textarea { min-height: 112px; }
   .app-dialog-footer { flex-direction: column; align-items: stretch; }
   .app-dialog-actions { flex-direction: column; align-items: stretch; }
