@@ -416,7 +416,7 @@ export function bindFileExplorer({
   // Folders, and files that open in a reader, have an icon in the accent color.
   function fillRow(row, iconName, label, { size, modified, opens = false } = {}) {
     row.classList.add('files-row');
-    if (opens) row.dataset.opens = '';
+    if (opens) row.dataset.opens = iconName;
     const text = element('span', '', 'files-text');
     text.append(element('span', label, 'files-name'));
     if (modified !== undefined) {

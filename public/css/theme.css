@@ -121,13 +121,15 @@
   --sidebar-border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
 
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
-     depending on the accent. --primary-ink is the accent on the page itself, as text, icon, or line.
-     The soft one fills buttons beside the main one, and selected things. */
+     depending on the accent. On the page itself, --primary-ink is the accent as text, and
+     --primary-line, which can be brighter, as icon or line. The soft one fills buttons beside the main
+     one, and selected things. It is as strong for every accent, and visible on --card as well. */
   --primary: var(--brand-light);
   --primary-foreground: var(--brand-light-text);
   --primary-strong: var(--brand-light-hover); /* when hovered */
   --primary-ink: oklch(from var(--primary) min(l, 0.5) calc(c * min(1, 0.5 / l)) h);
-  --primary-soft: color-mix(in oklab, var(--primary) 15%, var(--background));
+  --primary-line: oklch(from var(--primary) min(l, 0.6) calc(c * min(1, 0.6 / l)) h);
+  --primary-soft: oklch(from var(--primary) 0.9 min(c, 0.065) h);
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 75%, var(--foreground));
 
   /* States. Each has one hue, which its tag below shares. */
@@ -184,6 +186,7 @@
   --primary-foreground: var(--brand-dark-text);
   --primary-strong: var(--brand-dark-hover); /* when hovered */
   --primary-ink: oklch(from var(--primary) max(l, 0.7) calc(c * min(1, 0.3 / (1 - l))) h);
+  --primary-line: var(--primary-ink);
   --primary-soft: color-mix(in oklab, var(--primary) 26%, var(--background));
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 45%, var(--foreground));
 
@@ -212,10 +215,10 @@
 .light,
 .dark,
 [data-theme] {
-  --ring: var(--primary-ink);
+  --ring: var(--primary-line);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--primary-ink);
+  --sidebar-ring: var(--primary-line);
   --primary-soft-strong: color-mix(in oklab, var(--foreground) 8%, var(--primary-soft));
   --selected: var(--primary-soft);
   --selected-foreground: var(--foreground);

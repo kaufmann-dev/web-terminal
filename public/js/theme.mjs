@@ -37,8 +37,8 @@ export const TERMINAL_THEMES = {
     theme: {
       background: '#ffffff',
       foreground: '#151919',
-      cursor: '#00707f',
-      cursorAccent: '#ffffff',
+      cursor: '#00cce6',
+      cursorAccent: '#0b0f10',
       selectionBackground: '#c2eef7',
       black: '#151919',
       red: '#c51d28',

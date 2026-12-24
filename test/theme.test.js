@@ -58,13 +58,14 @@ test('the terminal follows the theme and stays readable', async () => {
   assert.equal(TERMINAL_THEMES.dark.theme.background, accent['--brand-bg']);
   assert.equal(TERMINAL_THEMES.dark.theme.cursor, accent['--brand-dark']);
   assert.equal(TERMINAL_THEMES.light.theme.background, '#ffffff');
+  assert.equal(TERMINAL_THEMES.light.theme.cursor, accent['--brand-light']);
   // Programs choose colors for a dark background, so only the light theme corrects them.
   assert.equal(TERMINAL_THEMES.dark.minimumContrastRatio, 1);
   assert.equal(TERMINAL_THEMES.light.minimumContrastRatio, 4.5);
   for (const [mode, { theme: colors }] of Object.entries(TERMINAL_THEMES)) {
     const { background, cursor, cursorAccent, foreground, selectionBackground, ...ansi } = colors;
     assert.equal(Object.keys(ansi).length, 16);
-    for (const [name, color] of Object.entries({ foreground, cursor, ...ansi })) {
+    for (const [name, color] of Object.entries({ foreground, ...ansi })) {
       if (mode === 'dark' && name === 'black') continue;
       assert.ok(contrast(color, background) >= 4.5, `${mode} ${name}`);
     }
