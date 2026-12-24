@@ -55,6 +55,7 @@
   const clipboardStatus = document.getElementById('clipboard-status');
   const terminalPlaceholder = document.getElementById('terminal-placeholder');
   const terminalPlaceholderMessage = document.getElementById('terminal-placeholder-message');
+  const terminalPlaceholderCreate = document.getElementById('terminal-placeholder-create');
   const mobileTerminalControls = document.getElementById('mobile-terminal-controls');
   const mobileTerminalButtons = mobileTerminalControls.querySelectorAll(
     '[data-terminal-control]',
@@ -248,10 +249,8 @@
 
   function setSidebarOpen(open) {
     document.body.classList.toggle('sessions-open', open);
-    const toggleLabel = open ? 'Hide terminal sessions' : 'Show terminal sessions';
     sidebarToggle.setAttribute('aria-expanded', String(open));
-    sidebarToggle.setAttribute('aria-label', toggleLabel);
-    sidebarToggle.title = toggleLabel;
+    sidebarToggle.title = open ? 'Hide terminal sessions' : 'Show terminal sessions';
   }
 
   function updateTerminalUrl(id) {
@@ -1232,13 +1231,14 @@
     updateMobileTerminalControls();
   }
 
-  function showEmptyTerminal(message) {
+  function showEmptyTerminal(message, { offerSession = false } = {}) {
     disposeActiveController();
     activeSessionId = null;
     terminalHost.hidden = true;
     setConnectionStatus('');
     setClipboardStatus('');
     terminalPlaceholderMessage.textContent = message;
+    terminalPlaceholderCreate.hidden = !offerSession;
     terminalPlaceholder.hidden = false;
     updateTerminalUrl(null);
   }
@@ -1313,7 +1313,7 @@
       return;
     }
 
-    showEmptyTerminal('Create a session to open a terminal.');
+    showEmptyTerminal('No terminal session is open.', { offerSession: true });
   }
 
   // Labels follow the program in the foreground. A failed refresh needs no message of its own: the
@@ -1335,6 +1335,7 @@
   async function createSession() {
     mutationInProgress = true;
     createSessionBtn.disabled = true;
+    terminalPlaceholderCreate.disabled = true;
     setSessionError('');
     renderSessions();
 
@@ -1346,6 +1347,7 @@
     } finally {
       mutationInProgress = false;
       createSessionBtn.disabled = false;
+      terminalPlaceholderCreate.disabled = false;
       renderSessions();
     }
   }
@@ -1460,6 +1462,7 @@
   });
   sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
   createSessionBtn.addEventListener('click', createSession);
+  terminalPlaceholderCreate.addEventListener('click', createSession);
   logoutButton.addEventListener('click', logout);
   takeOverButton.addEventListener('click', () => activeController?.connect());
   for (const button of photoButtons) {

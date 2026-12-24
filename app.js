@@ -59,13 +59,13 @@ const PREVIEWS = new Map([
   ['markdown', {
     csp: MARKDOWN_CSP,
     read: readMarkdownPreview,
-    layout: { type: 'markdown', mainClass: 'markdown-prose', stylesheets: ['/vendor/katex/katex.min.css'] },
+    layout: { mainClass: 'markdown-prose', stylesheets: ['/vendor/katex/katex.min.css'] },
     wrongType: 'Choose a .md or .markdown file to preview.',
     unavailable: 'The Markdown preview could not be opened.',
   }],
   ['jsonl', {
     csp: JSONL_CSP, read: readJsonlPreview,
-    layout: { type: 'jsonl', bodyClass: 'preview-wide', mainClass: 'jsonl-page', titleTag: 'h1' },
+    layout: { bodyClass: 'preview-wide', mainClass: 'jsonl-page', titleTag: 'h1' },
     wrongType: 'Choose a .jsonl file to preview.',
     unavailable: 'The table could not be opened.',
   }],
@@ -83,8 +83,7 @@ function themeOf(req) {
 function readThemedView(name, icons = '') {
   const html = fs.readFileSync(path.join(__dirname, 'views', name), 'utf8')
     .replace('<!-- icons -->', () => icons);
-  return new Map(THEMES.map((theme) => [theme, html.replace('<html lang="en" data-theme="dark">',
-    `<html lang="en" data-theme="${theme}">`)]));
+  return new Map(THEMES.map((theme) => [theme, html.replace('data-theme="dark">', `data-theme="${theme}">`)]));
 }
 
 function sendThemedPage(res, html) {

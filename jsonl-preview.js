@@ -22,14 +22,18 @@ const JSONL_CSP = [
 ].join('; ');
 
 const HEADER_CONTENT = `<div class="jsonl-find">
-        <input id="jsonl-search" type="search" placeholder="Search all columns" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
-        <button id="jsonl-clear" class="jsonl-button" type="button" hidden>Clear filters</button>
+        <label class="search-field">
+          ${iconMarkup('search')}
+          <input id="jsonl-search" type="search" placeholder="Search all columns" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </label>
+        <button id="jsonl-clear" class="button" type="button" hidden>Clear filters</button>
       </div>
       <div class="jsonl-tools">
-        <button id="jsonl-undo" class="jsonl-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${iconMarkup('undo-2')}</button>
-        <button id="jsonl-redo" class="jsonl-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${iconMarkup('redo-2')}</button>
-        <button id="jsonl-toggle-filters" class="jsonl-button" type="button" aria-label="Filters" aria-pressed="true" title="Show or hide the filter row">${iconMarkup('funnel')}<span>Filters</span><span id="jsonl-filter-count" class="jsonl-filter-count"></span></button>
-        <button id="jsonl-toggle-wrap" class="jsonl-button" type="button" aria-label="Wrap text" aria-pressed="false" title="Show long text on several lines">${iconMarkup('wrap-text')}<span>Wrap text</span></button>
+        <button id="jsonl-undo" class="icon-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${iconMarkup('undo-2')}</button>
+        <button id="jsonl-redo" class="icon-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${iconMarkup('redo-2')}</button>
+        <span class="divider"></span>
+        <button id="jsonl-toggle-filters" class="toggle" type="button" aria-label="Filters" aria-pressed="true" title="Show or hide the filter row">${iconMarkup('funnel')}<span>Filters</span><span id="jsonl-filter-count" class="jsonl-filter-count"></span></button>
+        <button id="jsonl-toggle-wrap" class="toggle" type="button" aria-label="Wrap text" aria-pressed="false" title="Show long text on several lines">${iconMarkup('wrap-text')}<span>Wrap text</span></button>
       </div>`;
 
 // The sandbox blocks form submission, so the column dialog has no form.
@@ -37,7 +41,7 @@ function tableMarkup(documentPath) {
   return `<div id="jsonl" class="jsonl" data-content-url="${escapeHtml(fileContentUrl(documentPath))}" data-max-bytes="${MAX_JSONL_BYTES}">
       <div id="jsonl-alert" class="jsonl-alert" role="alert" hidden>
         <p id="jsonl-alert-text"></p>
-        <button id="jsonl-alert-action" class="jsonl-button" type="button"></button>
+        <button id="jsonl-alert-action" class="button button-small" type="button"></button>
       </div>
       <div id="jsonl-scroll" class="jsonl-scroll">
         <table id="jsonl-grid" class="jsonl-grid" role="grid" aria-label="Rows" hidden>
@@ -48,18 +52,18 @@ function tableMarkup(documentPath) {
         </table>
         <div id="jsonl-empty" class="jsonl-empty">
           <p id="jsonl-empty-text">Loading…</p>
-          <button id="jsonl-empty-action" class="jsonl-button" type="button" hidden></button>
+          <button id="jsonl-empty-action" class="button button-soft" type="button" hidden></button>
         </div>
-        <button id="jsonl-more" class="jsonl-button jsonl-more" type="button" hidden>Show more rows</button>
+        <button id="jsonl-more" class="button jsonl-more" type="button" hidden>Show more rows</button>
       </div>
       <footer class="jsonl-footer">
         <span id="jsonl-count" role="status"></span>
-        <button id="jsonl-hidden" class="jsonl-button" type="button" popovertarget="jsonl-hidden-details" hidden></button>
+        <button id="jsonl-hidden" class="jsonl-hidden" type="button" popovertarget="jsonl-hidden-details" hidden></button>
         <span id="jsonl-status" role="status"></span>
         <span id="jsonl-stats" class="jsonl-stats"></span>
       </footer>
-      <p id="jsonl-hidden-details" class="jsonl-popover" popover></p>
-      <div id="jsonl-menu" class="jsonl-popover jsonl-menu" popover role="menu"></div>
+      <p id="jsonl-hidden-details" class="menu" popover></p>
+      <div id="jsonl-menu" class="menu jsonl-menu" popover role="menu"></div>
       <dialog id="jsonl-column-dialog" class="app-dialog" aria-labelledby="jsonl-column-title">
         <div class="app-dialog-header"><h2 id="jsonl-column-title"></h2></div>
         <div class="app-dialog-body">
@@ -68,10 +72,9 @@ function tableMarkup(documentPath) {
           <input id="jsonl-column-name" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
         </div>
         <div class="app-dialog-footer">
-          <p class="app-dialog-status"></p>
           <div class="app-dialog-actions">
-            <button id="jsonl-column-cancel" type="button">Cancel</button>
-            <button id="jsonl-column-save" class="btn-dialog-primary" type="button"></button>
+            <button id="jsonl-column-cancel" class="button" type="button">Cancel</button>
+            <button id="jsonl-column-save" class="button button-primary" type="button"></button>
           </div>
         </div>
       </dialog>

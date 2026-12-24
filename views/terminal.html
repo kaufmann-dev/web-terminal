@@ -1,38 +1,43 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-accent="teal" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terminal</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preload" href="/vendor/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/inter-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/jetbrains-mono-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/vendor/xterm/xterm.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="terminal-body">
   <!-- icons -->
   <main class="terminal-main">
     <div id="mobile-terminal-controls" class="mobile-terminal-controls" role="group" aria-label="Terminal and session controls">
-      <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
-        <button class="input-button" type="button" data-photo-action aria-label="Insert photo" title="Insert photo" disabled>
-          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
+      <div class="mobile-terminal-header">
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="session-sidebar" aria-expanded="false" title="Show terminal sessions">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>
+          <span class="sr-only">Terminal sessions</span>
+          <span id="mobile-session-label" class="mobile-session-label"></span>
         </button>
-        <button class="input-button" type="button" data-voice-action aria-label="Start dictation" title="Start dictation" disabled>
-          <svg class="icon input-icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
-          <svg class="icon input-icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
-        </button>
-        <span class="voice-status" data-voice-status></span>
-        <span id="mobile-session-label" class="mobile-session-label"></span>
-        <button class="input-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
-          <svg class="icon input-icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
-        </button>
+        <div class="input-controls" data-voice-controls role="group" aria-label="Photo and voice input">
+          <span class="voice-status" data-voice-status></span>
+          <button class="icon-button" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+          </button>
+          <button class="icon-button" type="button" data-photo-action aria-label="Insert photo" title="Insert photo" disabled>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-camera"></use></svg>
+          </button>
+          <button class="icon-button" type="button" data-voice-action aria-label="Start dictation" title="Start dictation" disabled>
+            <svg class="icon voice-icon-mic" aria-hidden="true" focusable="false"><use href="#icon-mic"></use></svg>
+            <svg class="icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
+          </button>
+        </div>
       </div>
-      <button id="sidebar-toggle" class="mobile-terminal-key sidebar-toggle" type="button" aria-controls="session-sidebar" aria-expanded="false" aria-label="Show terminal sessions" title="Show terminal sessions">
-        <svg class="icon mobile-terminal-key-icon" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>
-      </button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="modifier-ctrl" data-terminal-modifier="ctrl" aria-label="Toggle Control modifier" aria-pressed="false" disabled>Ctrl</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="modifier-shift" data-terminal-modifier="shift" aria-label="Toggle Shift modifier" aria-pressed="false" disabled>Shift</button>
       <button class="mobile-terminal-key" type="button" data-terminal-control="modifier-alt" data-terminal-modifier="alt" aria-label="Toggle Alt modifier" aria-pressed="false" disabled>Alt</button>
@@ -60,7 +65,7 @@
 
     <aside id="session-sidebar" class="session-sidebar" aria-label="Terminal sessions">
       <h1 class="sr-only">Terminal</h1>
-      <button id="create-session-btn" class="sidebar-button session-create" type="button">
+      <button id="create-session-btn" class="button button-soft session-create" type="button">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
         <span>New session</span>
       </button>
@@ -86,7 +91,7 @@
             <svg class="icon voice-icon-stop" aria-hidden="true" focusable="false"><use href="#icon-square"></use></svg>
             <span data-voice-label>Dictate</span>
           </button>
-          <button class="sidebar-button voice-cancel" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
+          <button class="icon-button voice-cancel" type="button" data-voice-cancel aria-label="Cancel dictation" title="Cancel dictation" disabled>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
           </button>
           <span class="voice-status" data-voice-status></span>
@@ -110,11 +115,15 @@
     <section class="terminal-workspace" aria-label="Active terminal">
       <div id="terminal-placeholder" class="terminal-placeholder">
         <p id="terminal-placeholder-message">Loading terminal sessions…</p>
+        <button id="terminal-placeholder-create" class="button button-primary" type="button" hidden>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+          New session
+        </button>
       </div>
       <div id="terminal-host" class="terminal-host" role="group" aria-label="Terminal input" hidden></div>
       <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden>
         <span></span>
-        <button type="button" hidden>Use it here</button>
+        <button class="button button-soft button-small" type="button" hidden>Use it here</button>
       </div>
       <div id="clipboard-status" class="clipboard-status" role="status" aria-live="polite" hidden></div>
     </section>
@@ -123,15 +132,30 @@
   <dialog id="upload-dialog" class="app-dialog upload-dialog" aria-labelledby="upload-title">
     <div class="app-dialog-header">
       <h2 id="upload-title">Files</h2>
-      <button id="upload-close" type="button" autofocus>Close</button>
+      <button id="upload-close" class="icon-button dialog-close" type="button" aria-label="Close" title="Close" autofocus>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+      </button>
     </div>
     <div class="app-dialog-body">
       <p id="upload-error" class="app-dialog-error" role="alert" hidden></p>
-      <form id="upload-path-form" class="app-dialog-section">
+      <form id="upload-path-form" class="files-browser">
         <fieldset id="upload-destination-fields">
-          <legend class="app-dialog-label">Location</legend>
-          <div id="upload-location" class="upload-location">
+          <legend class="sr-only">Folder</legend>
+          <div id="upload-location" class="files-location">
             <nav id="upload-breadcrumbs" class="upload-breadcrumbs" aria-label="Current folder"></nav>
+            <button id="upload-edit-path" class="icon-button" type="button" aria-label="Type a folder path" title="Type a folder path">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
+            </button>
+          </div>
+          <div id="upload-path-editor" class="files-path-editor" hidden>
+            <input id="upload-directory" aria-label="Folder path" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Folder path">
+            <button class="button" type="submit">Go</button>
+          </div>
+          <div class="files-tools">
+            <label class="search-field">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
+              <input id="upload-folder-filter" type="search" aria-label="Filter this folder" placeholder="Filter this folder" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
             <button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false" aria-label="Sort by newest first" title="Sort by newest first">
               <svg class="icon upload-sort-name" aria-hidden="true" focusable="false"><use href="#icon-arrow-down-a-z"></use></svg>
               <svg class="icon upload-sort-time" aria-hidden="true" focusable="false"><use href="#icon-clock-arrow-down"></use></svg>
@@ -140,71 +164,54 @@
               <svg class="icon upload-hidden-shown" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
               <svg class="icon upload-hidden-off" aria-hidden="true" focusable="false"><use href="#icon-eye-off"></use></svg>
             </button>
-            <button id="upload-edit-path" class="icon-button" type="button" aria-label="Type a folder path" title="Type a folder path">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
-            </button>
-            <a id="upload-download-folder" class="icon-button files-download" aria-disabled="true" aria-label="Download this folder as ZIP" title="Download this folder as ZIP">
+            <span class="divider"></span>
+            <a id="upload-download-folder" class="icon-button" aria-disabled="true" aria-label="Download this folder as ZIP" title="Download this folder as ZIP">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
             </a>
           </div>
-          <div id="upload-path-editor" class="upload-path-row" hidden>
-            <input id="upload-directory" aria-label="Folder path" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Folder path">
-            <button type="submit">Go</button>
-          </div>
-          <input id="upload-folder-filter" class="upload-folder-filter" type="search" aria-label="Filter this folder" placeholder="Filter this folder" autocomplete="off" autocapitalize="none" spellcheck="false" hidden>
-          <div id="upload-folders" class="app-list upload-folders" aria-label="Folder contents"></div>
+          <div id="upload-folders" class="files-list" aria-label="Folder contents"></div>
         </fieldset>
       </form>
-      <section class="app-dialog-section" aria-labelledby="upload-files-label">
-        <h3 id="upload-files-label" class="app-dialog-label">Upload to this folder</h3>
+      <section class="files-upload" aria-label="Upload to this folder">
         <button id="upload-choose" class="dashed-panel upload-dropzone" type="button">
-          <svg class="icon upload-dropzone-icon" aria-hidden="true" focusable="false"><use href="#icon-upload"></use></svg>
-          <span class="upload-dropzone-desktop">Drop files here or <span class="upload-dropzone-link">browse</span></span>
-          <span class="upload-dropzone-touch">Choose files</span>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-upload"></use></svg>
+          <span><span class="upload-dropzone-desktop">Drop files here to upload, or <span class="upload-dropzone-link">browse</span></span><span class="upload-dropzone-touch">Upload files</span><span id="upload-limit" class="upload-limit"></span></span>
         </button>
         <input id="upload-files" type="file" multiple hidden>
-        <ul id="upload-file-list" class="app-list upload-file-list" aria-label="Selected files"></ul>
+        <ul id="upload-file-list" class="upload-file-list" aria-label="Selected files"></ul>
       </section>
     </div>
-    <div class="app-dialog-footer">
+    <div id="upload-footer" class="app-dialog-footer" hidden>
       <p id="upload-summary" class="app-dialog-status" role="status" aria-live="polite"></p>
       <div class="app-dialog-actions">
-        <button id="upload-cancel" type="button" hidden>Cancel remaining</button>
-        <button id="upload-submit" class="btn-dialog-primary" type="button" disabled>Upload</button>
+        <button id="upload-cancel" class="button" type="button" hidden>Cancel remaining</button>
+        <button id="upload-submit" class="button button-primary" type="button" disabled>Upload</button>
       </div>
     </div>
   </dialog>
   <dialog id="jobs-dialog" class="app-dialog jobs-dialog" aria-labelledby="jobs-title">
     <div class="app-dialog-header">
+      <button id="jobs-back" class="icon-button dialog-back" type="button" aria-label="All jobs" title="All jobs" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
+      </button>
       <h2 id="jobs-title">Scheduled jobs</h2>
-      <button id="jobs-close" type="button">Close</button>
+      <button id="jobs-close" class="icon-button dialog-close" type="button" aria-label="Close" title="Close">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+      </button>
     </div>
     <div class="app-dialog-body">
       <p id="jobs-error" class="app-dialog-error" role="alert" hidden></p>
       <section id="jobs-list-view" aria-label="Scheduled job list">
-        <div id="jobs-empty" class="dashed-panel jobs-empty" hidden>
-          <p class="jobs-empty-title">No scheduled jobs yet</p>
-          <p>Jobs run a Bash command in the background on a cron schedule, for example a nightly backup or a cleanup every Sunday. Use <strong>New job</strong> to create one.</p>
-        </div>
-        <ul id="jobs-list" class="app-list jobs-list"></ul>
+        <p id="jobs-empty" class="dashed-panel" hidden>Create a job to run a Bash command in the background on a schedule, such as a nightly backup.</p>
+        <ul id="jobs-list" class="jobs-list"></ul>
       </section>
-      <section id="jobs-detail-view" aria-labelledby="jobs-detail-title" hidden>
-        <button id="jobs-detail-back" class="btn-link jobs-back" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>All jobs</button>
-        <div class="jobs-detail-header">
-          <h3 id="jobs-detail-title"></h3>
-          <span id="jobs-detail-status"></span>
-        </div>
-        <pre id="jobs-detail-command" class="code-block jobs-command" aria-label="Command"></pre>
+      <section id="jobs-detail-view" aria-labelledby="jobs-title" hidden>
         <dl id="jobs-detail-meta" class="jobs-meta"></dl>
-        <div class="jobs-detail-actions">
-          <button id="jobs-detail-toggle" type="button">Pause</button>
-          <button id="jobs-detail-edit" type="button">Edit</button>
-          <button id="jobs-detail-delete" class="btn-dialog-danger" type="button">Delete</button>
-        </div>
-        <section class="app-dialog-section" aria-labelledby="jobs-runs-label">
-          <h4 id="jobs-runs-label" class="app-dialog-label">Recent runs</h4>
-          <ul id="jobs-runs" class="app-list jobs-runs" aria-labelledby="jobs-runs-label"></ul>
-          <p id="jobs-runs-empty" class="dashed-panel jobs-runs-empty" hidden>No runs yet. Use <strong>Run now</strong> to test the command.</p>
+        <pre id="jobs-detail-command" class="code-block jobs-command" tabindex="0" role="region" aria-label="Command"></pre>
+        <section class="jobs-history" aria-labelledby="jobs-runs-label">
+          <h3 id="jobs-runs-label">Recent runs</h3>
+          <ul id="jobs-runs" class="jobs-runs" aria-labelledby="jobs-runs-label"></ul>
+          <p id="jobs-runs-empty" class="dashed-panel" hidden>No runs yet. Use Run now to test the command.</p>
         </section>
       </section>
       <form id="jobs-editor" class="jobs-editor" hidden novalidate>
@@ -230,34 +237,40 @@
             </div>
             <div>
               <label class="app-dialog-label" for="job-schedule">Cron expression</label>
-              <input id="job-schedule" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="0 3 * * *" required>
+              <input id="job-schedule" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="0 3 * * *" aria-describedby="job-schedule-hint" required>
+              <p id="job-schedule-hint" class="app-dialog-hint">minute · hour · day of month · month · day of week</p>
             </div>
           </div>
-          <p class="app-dialog-hint">minute · hour · day of month · month · day of week</p>
         </div>
         <div class="app-dialog-field">
-          <label id="job-timezone-label" class="app-dialog-label" for="job-timezone">Timezone</label>
-          <div class="timezone-field">
-            <input id="job-timezone" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="job-timezone-list" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type a city" required>
-            <ul id="job-timezone-list" class="timezone-list" role="listbox" aria-labelledby="job-timezone-label" hidden></ul>
+          <div class="jobs-field-row">
+            <div>
+              <label id="job-timezone-label" class="app-dialog-label" for="job-timezone">Timezone</label>
+              <div class="timezone-field">
+                <input id="job-timezone" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="job-timezone-list" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type a city" required>
+                <ul id="job-timezone-list" class="menu timezone-list" role="listbox" aria-labelledby="job-timezone-label" hidden></ul>
+              </div>
+            </div>
+            <div>
+              <label class="app-dialog-label" for="job-timeout">Timeout in minutes</label>
+              <input id="job-timeout" type="number" min="0" max="10080" step="1" inputmode="numeric" value="0" aria-describedby="job-timeout-hint">
+              <p id="job-timeout-hint" class="app-dialog-hint">0 means no timeout.</p>
+            </div>
           </div>
-          <div id="job-preview" class="jobs-preview" aria-live="polite"></div>
         </div>
-        <div class="app-dialog-field">
-          <label class="app-dialog-label" for="job-timeout">Timeout in minutes</label>
-          <input id="job-timeout" type="number" min="0" max="10080" step="1" inputmode="numeric" value="0">
-          <p class="app-dialog-hint">0 means no timeout.</p>
-        </div>
+        <div id="job-preview" class="jobs-preview" aria-live="polite"></div>
         <label class="app-dialog-checkbox"><input id="job-enabled" type="checkbox" checked> Enabled</label>
       </form>
     </div>
     <div class="app-dialog-footer">
-      <p id="jobs-summary" class="app-dialog-status" role="status" aria-live="polite"></p>
+      <button id="jobs-detail-delete" class="button button-danger" type="button" hidden>Delete</button>
       <div class="app-dialog-actions">
-        <button id="jobs-new" class="btn-dialog-primary" type="button">New job</button>
-        <button id="jobs-detail-run" class="btn-dialog-primary" type="button" hidden>Run now</button>
-        <button id="job-cancel" type="button" hidden>Cancel</button>
-        <button id="job-save" class="btn-dialog-primary" type="submit" form="jobs-editor" hidden>Create job</button>
+        <button id="jobs-new" class="button button-primary" type="button">New job</button>
+        <button id="jobs-detail-edit" class="button" type="button" hidden>Edit</button>
+        <button id="jobs-detail-toggle" class="button button-soft" type="button" hidden>Pause</button>
+        <button id="jobs-detail-run" class="button button-primary" type="button" hidden>Run now</button>
+        <button id="job-cancel" class="button" type="button" hidden>Cancel</button>
+        <button id="job-save" class="button button-primary" type="submit" form="jobs-editor" hidden>Create job</button>
       </div>
     </div>
   </dialog>

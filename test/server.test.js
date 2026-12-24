@@ -35,7 +35,7 @@ test('error pages use status-specific copy', () => {
   assert.match(renderErrorPage(500), /<h1>Something went wrong<\/h1>/);
   assert.match(renderErrorPage(503), /<h1>Something went wrong<\/h1>/);
   assert.match(renderErrorPage(400), /<h1>Request could not be completed<\/h1>/);
-  assert.match(renderErrorPage(500), /<a class="btn-primary" href="\/">Back to terminal<\/a>/);
+  assert.match(renderErrorPage(500), /<a class="button button-primary" href="\/">Back to terminal<\/a>/);
 });
 
 test('an open connection without a request does not hold up shutdown', { timeout: 5000 }, async () => {

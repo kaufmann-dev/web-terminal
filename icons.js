@@ -5,10 +5,10 @@ const { icons } = require('@iconify-json/lucide/icons.json');
 // Every icon in the app is a Lucide icon from this list. Pages inline them once as a sprite and draw
 // them by reference, so they need no request and no exception in a Content-Security-Policy.
 const ICON_NAMES = [
-  'arrow-down', 'arrow-down-a-z', 'arrow-up', 'calendar', 'calendar-clock', 'camera', 'chevron-down',
-  'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'corner-left-up', 'download', 'ellipsis-vertical', 'eye', 'eye-off',
-  'file', 'file-spreadsheet', 'file-text', 'folder', 'funnel', 'log-out', 'menu', 'mic', 'moon', 'pencil', 'plus',
-  'redo-2', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
+  'arrow-down', 'arrow-down-a-z', 'arrow-left', 'arrow-up', 'calendar', 'calendar-clock', 'camera', 'chevron-down',
+  'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'code', 'corner-left-up', 'download',
+  'ellipsis-vertical', 'eye', 'eye-off', 'file', 'file-spreadsheet', 'file-text', 'folder', 'funnel', 'log-out', 'menu',
+  'mic', 'moon', 'pencil', 'plus', 'redo-2', 'search', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
 ];
 
 // The stylesheet draws all icons alike, so the symbols carry shapes only.

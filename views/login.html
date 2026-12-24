@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-accent="teal" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,18 +7,17 @@
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preload" href="/vendor/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/vendor/fonts/jetbrains-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <main class="login-container">
-    <div class="login-card">
-      <img class="login-logo" src="/static/logo.svg" alt="">
+  <main class="plain-page">
+    <div class="plain-page-column">
+      <img class="plain-page-logo" src="/static/logo.svg" alt="">
       <h1>Terminal</h1>
-      <a class="btn-primary" href="/login">Sign in</a>
+      <a class="button button-primary" href="/login">Sign in</a>
       <footer class="legal">
         <a href="https://legal.kaufmann.dev/privacy?site=terminal.kaufmann.dev" target="_blank" rel="noopener">Privacy</a>
-        <span class="sep">·</span>
         <a href="https://legal.kaufmann.dev/imprint?site=terminal.kaufmann.dev" target="_blank" rel="noopener">Imprint</a>
       </footer>
     </div>

@@ -14,7 +14,7 @@ const modules = fs.readdirSync(path.join(projectRoot, 'public', 'js')).filter((n
 
 test('the sprite holds the icons the app uses and no others', async () => {
   const { PREVIEW_ICONS } = await import('../public/js/icons.mjs');
-  const sources = [read('views', 'terminal.html'), read('jsonl-preview.js'), ...modules.map((name) => read('public', 'js', name))];
+  const sources = [read('views', 'terminal.html'), read('jsonl-preview.js'), read('file-preview.js'), ...modules.map((name) => read('public', 'js', name))];
   const quoted = (source) => [...source.matchAll(/(?:'|#icon-)([a-z0-9-]+)/g)].map(([, name]) => name);
   const used = new Set([...Object.values(PREVIEW_ICONS), ...sources.flatMap(quoted)]);
   assert.deepEqual(ICON_NAMES.filter((name) => !used.has(name)), []);

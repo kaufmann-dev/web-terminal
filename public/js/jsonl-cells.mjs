@@ -6,7 +6,7 @@ import { isBlank } from './jsonl-document.mjs';
 
 const MAX_CELL_TEXT = 500;
 const MAX_MEASURED_TEXT = 200;
-const TEXT_FONT = '13px Inter';
+const TEXT_FONT = '14px Inter';
 const CHIP_FONT = '500 12px Inter';
 const HEADER_FONT = '600 12px Inter';
 const MONO_FONT = '12px "JetBrains Mono"';

@@ -19,20 +19,22 @@ function renderErrorPage(status, theme, {
   action = { label: 'Back to terminal', href: '/' },
 } = {}) {
   return `<!DOCTYPE html>
-<html lang="en" data-theme="${theme}">
+<html lang="en" data-accent="teal" data-theme="${theme}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title} — Terminal</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <main class="login-container">
-    <div class="login-card">
+  <main class="plain-page">
+    <div class="plain-page-column">
+      <img class="plain-page-logo" src="/static/logo.svg" alt="">
       <h1>${title}</h1>
-      <p class="login-intro">${message}</p>
-      <a class="btn-primary" href="${action.href}">${action.label}</a>
+      <p>${message}</p>
+      <a class="button button-primary" href="${action.href}">${action.label}</a>
     </div>
   </main>
 </body>

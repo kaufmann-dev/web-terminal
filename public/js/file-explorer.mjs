@@ -294,10 +294,9 @@ export function describeUploadStatus(item) {
   }
 }
 
-export function selectionSummary(items, destination, running = false, maxBytes = 0) {
+export function selectionSummary(items, destination, running = false) {
   const saved = items.filter((item) => item.status === 'saved').length;
   if (running) return `${saved} of ${items.length} saved. Uploading…`;
-  if (!items.length) return `No files selected · up to ${formatBytes(maxBytes)} each`;
   const failed = items.filter((item) => item.status === 'error').length;
   const cancelled = items.filter((item) => item.status === 'cancelled').length;
   if (saved || failed || cancelled) {
@@ -309,7 +308,6 @@ export function selectionSummary(items, destination, running = false, maxBytes =
   return destination ? `${files} → ${destination}` : files;
 }
 
-const ENTRY_FILTER_THRESHOLD = 8;
 // A folder that loads faster than this shows no loading state, and the dialog opens with its list.
 const LOADING_DELAY_MS = 150;
 const OPEN_WAIT_MS = 200;
@@ -334,6 +332,7 @@ export function bindFileExplorer({
   const fileList = get('upload-file-list');
   const error = get('upload-error');
   const summary = get('upload-summary');
+  const footer = get('upload-footer');
   const submit = get('upload-submit');
   const cancel = get('upload-cancel');
   const fields = get('upload-destination-fields');
@@ -414,32 +413,45 @@ export function bindFileExplorer({
     link.removeAttribute('aria-disabled');
   }
 
-  function modifiedMeta(modified, now, prefix = '') {
-    const meta = element('span', `${prefix}${formatModified(modified, now)}`, 'files-meta');
-    meta.title = new Date(modified).toLocaleString();
-    return meta;
+  // Folders, and files that open in a reader, have an icon in the accent color.
+  function fillRow(row, iconName, label, { size, modified, opens = false } = {}) {
+    row.classList.add('files-row');
+    if (opens) row.dataset.opens = '';
+    const text = element('span', '', 'files-text');
+    text.append(element('span', label, 'files-name'));
+    if (modified !== undefined) {
+      const details = element('span', '', 'files-details');
+      if (size !== undefined) details.append(element('span', formatBytes(size), 'files-size'));
+      const date = element('span', formatModified(modified), 'files-date');
+      date.title = new Date(modified).toLocaleString();
+      details.append(date);
+      text.append(details);
+    }
+    row.append(icon(iconName), text);
+    return row;
   }
 
-  function folderRow(label, target, iconName, { ariaLabel, meta, download = true } = {}) {
+  function folderRow(label, target, iconName, { modified } = {}) {
     const entry = element('div', '', 'files-entry');
-    const row = button('', () => browse(target, { focusFolders: true }), 'app-list-row upload-folder');
-    const name = element('span', label, 'upload-folder-name');
-    row.append(icon(iconName, 'app-list-icon'), name, ...(meta ? [meta] : []),
-      icon('chevron-right', 'app-list-chevron'));
+    const row = fillRow(button('', () => browse(target, { focusFolders: true })), iconName, label, { modified, opens: true });
     row.title = target;
-    if (ariaLabel) row.setAttribute('aria-label', ariaLabel);
     entry.append(row);
-    if (download) {
-      const link = element('a', '', 'icon-button icon-button-compact files-download');
-      setArchiveLink(link, target);
-      link.append(icon('download'));
-      entry.append(link);
-    } else {
-      // Keeps this row's chevron in line with the folder rows that have a download button.
-      const spacer = element('span', '', 'files-action-spacer');
-      spacer.setAttribute('aria-hidden', 'true');
-      entry.append(spacer);
-    }
+    return entry;
+  }
+
+  function folderEntry({ name, modified }) {
+    const target = `${destination.replace(/\/$/, '')}/${name}`;
+    const entry = folderRow(name, target, 'folder', { modified });
+    const download = element('a', '', 'icon-button');
+    setArchiveLink(download, target);
+    download.append(icon('download'));
+    entry.append(download);
+    return entry;
+  }
+
+  function parentEntry(parent) {
+    const entry = folderRow('..', parent, 'corner-left-up');
+    entry.firstElementChild.setAttribute('aria-label', 'Parent folder');
     return entry;
   }
 
@@ -452,19 +464,17 @@ export function bindFileExplorer({
     }
   }
 
-  function fileRow(file, now) {
+  function fileEntry(file) {
     const filePath = `${destination.replace(/\/$/, '')}/${file.name}`;
-    const entry = element('div', '', 'files-entry files-entry-file');
-    const link = element('a', '', 'app-list-row files-file');
+    const entry = element('div', '', 'files-entry');
+    const link = element('a');
     link.href = fileOpenUrl(filePath);
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = filePath;
     const preview = filePreviewType(file.name);
-    if (preview) link.dataset.preview = preview;
-    link.append(icon(PREVIEW_ICONS[preview] ?? 'file', 'app-list-icon'), element('span', file.name, 'upload-folder-name'),
-      modifiedMeta(file.modified, now, `${formatBytes(file.size)} · `));
-    const download = element('a', '', 'icon-button icon-button-compact files-download');
+    fillRow(link, PREVIEW_ICONS[preview] ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(preview) });
+    const download = element('a', '', 'icon-button');
     download.href = fileContentUrl(filePath, { download: true });
     download.download = file.name;
     download.title = 'Download';
@@ -493,33 +503,25 @@ export function bindFileExplorer({
     const listedFolders = showHidden ? directories : directories.filter((folder) => !isHidden(folder));
     const listedFiles = showHidden ? files : files.filter((file) => !isHidden(file));
     const hiddenCount = directories.length + files.length - listedFolders.length - listedFiles.length;
-    filter.hidden = loading || listedFolders.length + listedFiles.length <= ENTRY_FILTER_THRESHOLD;
     folders.replaceChildren();
     folders.setAttribute('aria-busy', String(browsing));
     renderSortToggle();
     renderHiddenToggle();
     renderFolderDownload();
     if (loading) {
-      folders.append(element('p', 'Loading…', 'app-list-note'));
+      folders.append(element('p', 'Loading…', 'files-note'));
       return;
     }
     if (!destination) return;
     const parent = parentDirectory(destination);
-    if (parent) folders.append(folderRow('..', parent, 'corner-left-up', { ariaLabel: 'Parent folder', download: false }));
-    const query = filter.hidden ? '' : filter.value;
-    const visibleFolders = sortEntries(filterEntries(listedFolders, query), sortBy);
-    const visibleFiles = sortEntries(filterEntries(listedFiles, query), sortBy);
-    const now = Date.now();
-    for (const { name, modified } of visibleFolders) {
-      folders.append(folderRow(name, `${destination.replace(/\/$/, '')}/${name}`, 'folder',
-        { meta: modifiedMeta(modified, now) }));
-    }
-    for (const file of visibleFiles) folders.append(fileRow(file, now));
+    const visibleFolders = sortEntries(filterEntries(listedFolders, filter.value), sortBy);
+    const visibleFiles = sortEntries(filterEntries(listedFiles, filter.value), sortBy);
+    folders.append(...(parent ? [parentEntry(parent)] : []), ...visibleFolders.map(folderEntry), ...visibleFiles.map(fileEntry));
     if (!listedFolders.length && !listedFiles.length) {
       folders.append(element('p', hiddenCount
-        ? `Only hidden items here (${hiddenCount}).` : 'This folder is empty.', 'app-list-note'));
+        ? `Only hidden items here (${hiddenCount}).` : 'This folder is empty.', 'files-note'));
     } else if (!visibleFolders.length && !visibleFiles.length) {
-      folders.append(element('p', 'Nothing matches the filter.', 'app-list-note'));
+      folders.append(element('p', 'Nothing matches the filter.', 'files-note'));
     }
   }
 
@@ -530,7 +532,7 @@ export function bindFileExplorer({
       row.dataset.state = item.status;
       const main = element('div', '', 'upload-file-main');
       if (!queue.running && item.status !== 'saved') {
-        const input = element('input', '', 'input-compact');
+        const input = element('input');
         input.type = 'text';
         input.value = item.name;
         input.spellcheck = false;
@@ -552,7 +554,7 @@ export function bindFileExplorer({
       }
       if (!queue.running) {
         if (['error', 'cancelled'].includes(item.status) && !item.tooLarge) {
-          const retry = button('Retry', () => upload([item]), 'btn-compact');
+          const retry = button('Retry', () => upload([item]), 'button button-small');
           retry.disabled = !destination || browsing || editingPath;
           retry.setAttribute('aria-label', `Retry ${item.name}`);
           main.append(retry);
@@ -561,7 +563,7 @@ export function bindFileExplorer({
         const remove = button('', () => {
           queue.remove(item);
           (fileList.querySelector('input, button') || choose).focus({ preventScroll: true });
-        }, 'icon-button icon-button-compact upload-file-remove');
+        }, 'icon-button icon-button-small');
         remove.setAttribute('aria-label', `${action} ${item.name}`);
         remove.title = action;
         remove.append(icon('x'));
@@ -595,7 +597,9 @@ export function bindFileExplorer({
     progress.hidden = !queue.running;
     progress.textContent = `${percent}%`;
     opener.setAttribute('aria-label', queue.running ? `Files, uploading ${percent}%` : 'Files');
-    summary.textContent = selectionSummary(queue.items, destination, queue.running, queue.maxBytes);
+    // Without files there is nothing to upload, and the list gets the room.
+    footer.hidden = !queue.items.length;
+    summary.textContent = selectionSummary(queue.items, destination, queue.running);
     renderFiles();
   }
 
@@ -771,6 +775,7 @@ export function bindFileExplorer({
   return {
     enable(config) {
       queue.maxBytes = config.maxBytes;
+      get('upload-limit').textContent = `up to ${formatBytes(config.maxBytes)} each`;
       chunkBytes = config.chunkBytes;
       configured = true;
       opener.disabled = false;

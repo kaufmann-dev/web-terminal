@@ -971,6 +971,12 @@ function renderToggles() {
 }
 
 search.addEventListener('input', updateView);
+document.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k' || dialog.open) return;
+  event.preventDefault();
+  search.focus();
+  search.select();
+});
 get('clear').addEventListener('click', () => {
   clearFilters();
   search.focus({ preventScroll: true });

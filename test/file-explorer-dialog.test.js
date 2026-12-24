@@ -87,8 +87,6 @@ test('upload summaries describe the selection, progress, and results', async () 
   const { selectionSummary, uploadableItems } = await import('../public/js/file-explorer.mjs');
   const item = (status, size = 1024 * 1024) => ({ status, file: { size } });
 
-  assert.equal(selectionSummary([], '/code', false, 100 * 1024 * 1024), 'No files selected · up to 100 MiB each');
-  assert.equal(selectionSummary([], '/code', false, 2 * 1024 ** 3), 'No files selected · up to 2.0 GiB each');
   assert.equal(selectionSummary([item('pending')], '/code/project'), '1 file · 1.0 MiB → /code/project');
   assert.equal(selectionSummary([item('pending'), item('pending')], null), '2 files · 2.0 MiB');
   assert.equal(
@@ -112,22 +110,24 @@ test('files dialog markup puts the folder listing first and keeps a single path 
     'upload-error', 'upload-choose', 'upload-files', 'upload-file-list', 'upload-path-form',
     'upload-destination-fields', 'upload-location', 'upload-breadcrumbs', 'upload-edit-path',
     'upload-path-editor', 'upload-toggle-sort', 'upload-toggle-hidden', 'upload-download-folder', 'upload-directory', 'upload-folder-filter', 'upload-folders',
-    'upload-summary', 'upload-cancel', 'upload-submit',
+    'upload-limit', 'upload-footer', 'upload-summary', 'upload-cancel', 'upload-submit',
   ]) {
     assert.match(dialog, new RegExp(`id="${id}"`), id);
   }
   assert.ok(dialog.indexOf('id="upload-folders"') < dialog.indexOf('id="upload-choose"'));
-  // The current-folder download is the location bar's last control, above the rows' download column.
-  const location = dialog.slice(dialog.indexOf('id="upload-location"'), dialog.indexOf('id="upload-path-editor"'));
-  assert.ok(location.indexOf('id="upload-toggle-sort"') < location.indexOf('id="upload-toggle-hidden"'));
-  assert.ok(location.indexOf('id="upload-edit-path"') < location.indexOf('id="upload-download-folder"'));
-  assert.match(location, /<button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
-  assert.match(location, /<a id="upload-download-folder" class="icon-button files-download" aria-disabled="true"/);
+  // The current-folder download is the toolbar's last control, above the rows' download column.
+  const tools = dialog.slice(dialog.indexOf('class="files-tools"'), dialog.indexOf('id="upload-folders"'));
+  const order = ['upload-folder-filter', 'upload-toggle-sort', 'upload-toggle-hidden', 'upload-download-folder']
+    .map((id) => tools.indexOf(`id="${id}"`));
+  assert.ok(order[0] > 0);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(tools, /<button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
+  assert.match(tools, /<a id="upload-download-folder" class="icon-button" aria-disabled="true"/);
   assert.match(dialog, /<h2 id="upload-title">Files<\/h2>/);
   assert.match(view, /<button id="upload-open"[^>]* disabled>[\s\S]*?<span>Files<\/span>\s*<span id="upload-progress"[^>]* hidden><\/span>\s*<\/button>/);
-  assert.match(dialog, /<div id="upload-path-editor" class="upload-path-row" hidden>/);
+  assert.match(dialog, /<div id="upload-path-editor" class="files-path-editor" hidden>/);
   assert.match(dialog, /id="upload-directory"[^>]*enterkeyhint="go"/);
-  assert.match(dialog, /<button id="upload-submit" class="btn-dialog-primary"/);
+  assert.match(dialog, /<button id="upload-submit" class="button button-primary"/);
 });
 
 test('files and job dialogs share one dialog structure and component set', () => {
@@ -140,15 +140,12 @@ test('files and job dialogs share one dialog structure and component set', () =>
     const dialog = dialogMarkup(id);
     assert.match(dialog, new RegExp(`^<dialog id="${id}" class="app-dialog `), id);
     for (const part of ['app-dialog-header', 'app-dialog-body', 'app-dialog-error', 'app-dialog-footer',
-      'app-dialog-status', 'app-dialog-actions', 'app-dialog-label', 'app-list', 'btn-dialog-primary', 'dashed-panel']) {
+      'app-dialog-actions', 'dialog-close', 'button-primary', 'dashed-panel']) {
       assert.match(dialog, new RegExp(`class="[^"]*\\b${part}\\b`), `${id} uses ${part}`);
     }
     const footer = dialog.slice(dialog.indexOf('app-dialog-footer'));
-    assert.match(footer, /class="btn-dialog-primary"/, `${id} keeps its primary action in the footer`);
-    assert.doesNotMatch(dialog, /class="[^"]*\bupload-(?:dialog-|footer|section|error|button)/, id);
+    assert.match(footer, /class="button button-primary"/, `${id} keeps its primary action in the footer`);
   }
-  const stylesheet = fs.readFileSync(path.join(projectRoot, 'public', 'css', 'style.css'), 'utf8');
-  assert.doesNotMatch(stylesheet, /\.(?:jobs-status|jobs-hint|upload-section-label|upload-footer-actions|sidebar-uploads)\b/);
 });
 
 test('upload file rows use the shared status badge vocabulary', async () => {

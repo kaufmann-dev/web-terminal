@@ -155,7 +155,7 @@ test('authorization uses openid-only PKCE, state, nonce, and one-time transactio
   assert.equal(expired.status, 400);
   const expiredPage = await expired.text();
   assert.match(expiredPage, /<h1>Sign-in failed<\/h1>/);
-  assert.match(expiredPage, /<a class="btn-primary" href="\/login">Sign in again<\/a>/);
+  assert.match(expiredPage, /<a class="button button-primary" href="\/login">Sign in again<\/a>/);
 });
 
 test('callback regenerates the session and admits provider-authorized subjects', async (t) => {

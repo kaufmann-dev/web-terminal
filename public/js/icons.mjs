@@ -1,6 +1,6 @@
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-// Files that open in a reader have their own icon and color.
+// Files that open in a reader have their own icon.
 export const PREVIEW_ICONS = { markdown: 'file-text', jsonl: 'file-spreadsheet' };
 
 // Draws an icon from the sprite the server puts in the page.

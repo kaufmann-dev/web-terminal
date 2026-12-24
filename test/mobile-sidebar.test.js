@@ -12,8 +12,7 @@ const mobileMediaQuery = '@media (max-width: 720px) {';
 function getMobileStyles(stylesheet) {
   const start = stylesheet.indexOf(mobileMediaQuery);
   assert.notEqual(start, -1, 'expected mobile breakpoint styles');
-  const end = stylesheet.indexOf('@media (prefers-reduced-motion: reduce)', start);
-  assert.notEqual(end, -1, 'expected reduced-motion styles after the mobile breakpoint');
+  const end = stylesheet.indexOf('\n}\n', start);
   return stylesheet.slice(start + mobileMediaQuery.length, end);
 }
 
@@ -67,11 +66,11 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-controls\s*\{[^}]*gap:\s*1px;[^}]*width:\s*100%;[^}]*padding:\s*0;[^}]*overflow:\s*hidden;/s,
+    /\.mobile-terminal-controls\s*\{[^}]*width:\s*100%;[^}]*overflow:\s*hidden;/s,
   );
   assert.doesNotMatch(
     mobileStyles,
-    /\.mobile-terminal-controls\s*\{[^}]*(?:border|overflow-x|scrollbar-width):/s,
+    /\.mobile-terminal-controls\s*\{[^}]*(?:border|gap|overflow-x|scrollbar-width):/s,
   );
   assert.doesNotMatch(mobileStyles, /safe-area-inset-bottom|border-top:/);
   assert.match(
@@ -84,15 +83,15 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-key\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--accent-ink\);/s,
+    /\.mobile-terminal-key\[aria-pressed="true"\]::before\s*\{[^}]*background:\s*var\(--primary\);/s,
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-key\.is-feedback-active\s*\{[^}]*animation:\s*mobile-terminal-key-feedback 160ms ease-out;/s,
+    /\.mobile-terminal-key\.is-feedback-active::before\s*\{[^}]*animation:\s*mobile-terminal-key-feedback 160ms;/s,
   );
   assert.match(
     stylesheet,
-    /@keyframes mobile-terminal-key-feedback\s*\{[\s\S]*background:\s*var\(--border\);[\s\S]*background:\s*var\(--panel\);/,
+    /@keyframes mobile-terminal-key-feedback\s*\{\s*from,\s*to\s*\{\s*background:\s*var\(--border\);/,
   );
   const finePointerStylesStart = mobileStyles.indexOf(
     '@media (hover: hover) and (pointer: fine)',
@@ -104,11 +103,11 @@ test('mobile layout stays full-height under the keyboard and follows Safari pann
   );
   assert.match(
     mobileStyles.slice(finePointerStylesStart),
-    /\.mobile-terminal-key:active\s*\{[^}]*color:\s*var\(--accent-ink\);/s,
+    /\.mobile-terminal-key:active[^{]*::before\s*\{[^}]*background:\s*var\(--accent\);/s,
   );
   assert.match(
     mobileStyles,
-    /\.mobile-terminal-key-icon\s*\{[^}]*width:\s*20px;/s,
+    /\.mobile-terminal-key-icon\s*\{[^}]*width:\s*18px;/s,
   );
   assert.match(
     mobileStyles,
@@ -136,15 +135,17 @@ test('mobile control group exposes a session toggle and fifteen terminal keys', 
   assert.match(controlsMatch[1], /\baria-label="Terminal and session controls"/);
   assert.doesNotMatch(controlsMatch[1], /\bhidden\b/);
 
-  const buttons = [...controlsMatch[2].matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)]
-    .filter((button) => button[1].includes('mobile-terminal-key'));
-  assert.equal(buttons.length, 16);
-  assert.match(buttons[0][1], /\bid="sidebar-toggle"/);
-  assert.match(buttons[0][1], /\baria-controls="session-sidebar"/);
-  assert.match(buttons[0][1], /\baria-expanded="false"/);
-  assert.doesNotMatch(buttons[0][1], /\bdisabled\b/);
+  const allButtons = [...controlsMatch[2].matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  const [toggle] = allButtons;
+  assert.match(toggle[1], /\bid="sidebar-toggle"/);
+  assert.match(toggle[1], /\baria-controls="session-sidebar"/);
+  assert.match(toggle[1], /\baria-expanded="false"/);
+  assert.doesNotMatch(toggle[1], /\bdisabled\b/);
+  assert.match(toggle[2], /Terminal sessions<\/span>\s*<span id="mobile-session-label"/, 'the session name is part of the toggle');
+  const buttons = allButtons.filter((button) => button[1].includes('mobile-terminal-key'));
+  assert.equal(buttons.length, 15);
   assert.deepEqual(
-    buttons.slice(1).map((button) => (
+    buttons.map((button) => (
       button[1].match(/data-terminal-control="([^"]+)"/)?.[1]
     )),
     [
@@ -165,7 +166,7 @@ test('mobile control group exposes a session toggle and fifteen terminal keys', 
       'page-down',
     ],
   );
-  for (const [, attributes] of buttons.slice(1)) {
+  for (const [, attributes] of buttons) {
     assert.match(attributes, /\btype="button"/);
     assert.match(attributes, /\baria-label="[^"]+"/);
     assert.match(attributes, /\bdisabled\b/);
@@ -470,26 +471,16 @@ test('collapsed-sidebar terminal scrolls retained output and full-screen program
   );
 });
 
-test('mobile dialogs are always fullscreen with stacked footer actions', () => {
+test('mobile dialogs are always fullscreen with footer actions that share the width', () => {
   const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
   const mobileStyles = getMobileStyles(stylesheet);
 
   assert.match(
     mobileStyles,
-    /\.app-dialog\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*height:\s*100dvh;[^}]*max-height:\s*100dvh;[^}]*margin:\s*0;[^}]*border:\s*0;[^}]*inset:\s*0;[^}]*\}/s,
+    /\.app-dialog\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*height:\s*100dvh;[^}]*max-height:\s*100dvh;[^}]*margin:\s*0;[^}]*border-radius:\s*0;[^}]*inset:\s*0;[^}]*\}/s,
   );
-  assert.match(
-    mobileStyles,
-    /\.app-dialog-body\s*\{[^}]*flex:\s*1 1 auto;[^}]*\}/s,
-  );
-  assert.match(
-    mobileStyles,
-    /\.app-dialog-actions\s*\{[^}]*flex-direction:\s*column;[^}]*\}/s,
-  );
-  assert.match(
-    mobileStyles,
-    /\.app-dialog-actions button\s*\{[^}]*width:\s*100%;[^}]*\}/s,
-  );
+  assert.match(stylesheet, /\.app-dialog-body\s*\{[^}]*flex:\s*1 1 auto;[^}]*\}/s);
+  assert.match(mobileStyles, /\.app-dialog-actions,\s*\.app-dialog-actions \.button\s*\{\s*flex:\s*1;\s*\}/s);
 });
 
 test('both input groups offer photo, dictation, and cancel, with one photo picker', () => {

@@ -150,11 +150,11 @@ test('the jobs dialog has a list, an empty state, a detail view, and an editor',
   const dialog = view.slice(view.indexOf('<dialog id="jobs-dialog"'));
   for (const id of [
     'jobs-list-view', 'jobs-empty', 'jobs-list', 'jobs-new', 'jobs-detail-view', 'jobs-runs-empty',
-    'jobs-detail-back', 'jobs-detail-title', 'jobs-detail-command', 'jobs-detail-meta', 'jobs-detail-run',
+    'jobs-back', 'jobs-title', 'jobs-detail-command', 'jobs-detail-meta', 'jobs-detail-run',
     'jobs-detail-toggle', 'jobs-detail-edit', 'jobs-detail-delete', 'jobs-runs', 'jobs-editor', 'job-save',
   ]) {
     assert.match(dialog, new RegExp(`id="${id}"`), id);
   }
-  assert.match(dialog, /<button id="jobs-detail-delete" class="btn-dialog-danger"/);
+  assert.match(dialog, /<button id="jobs-detail-delete" class="button button-danger"/);
   assert.doesNotMatch(dialog, /jobs-runs-view/);
 });

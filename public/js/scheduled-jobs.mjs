@@ -189,10 +189,8 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   const error = get('jobs-error');
   const listView = get('jobs-list-view');
   const list = get('jobs-list');
-  const summary = get('jobs-summary');
   const detailView = get('jobs-detail-view');
-  const detailTitle = get('jobs-detail-title');
-  const detailStatus = get('jobs-detail-status');
+  const backButton = get('jobs-back');
   const detailCommand = get('jobs-detail-command');
   const detailMeta = get('jobs-detail-meta');
   const detailRun = get('jobs-detail-run');
@@ -256,7 +254,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     badge.dataset.tone = tone;
     return badge;
   };
-  const scheduleText = (job) => `${describeSchedule(job.schedule) ?? job.schedule} · ${job.timezone}`;
   const mutate = (method, url, body) => apiRequest(url, {
     method,
     headers: { 'Content-Type': 'application/json', 'CSRF-Token': getCsrfToken() },
@@ -274,19 +271,14 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     listView.hidden = view !== 'list';
     detailView.hidden = view !== 'detail';
     editor.hidden = view !== 'editor';
-    title.textContent = view === 'editor' ? (editingJob ? 'Edit job' : 'New job') : 'Scheduled jobs';
-    // Each view keeps its main action in the shared dialog footer, like the upload dialog.
+    title.textContent = view === 'editor' ? (editingJob ? 'Edit job' : 'New job')
+      : view === 'detail' ? detailJob.name : 'Scheduled jobs';
+    // The header and the footer are shared, so each view shows its own buttons there.
     newButton.hidden = view !== 'list';
-    detailRun.hidden = view !== 'detail';
-    cancelButton.hidden = view !== 'editor';
-    saveButton.hidden = view !== 'editor';
-    summary.textContent = '';
+    for (const control of [backButton, detailDelete, detailEdit, detailToggle, detailRun]) control.hidden = view !== 'detail';
+    for (const control of [cancelButton, saveButton]) control.hidden = view !== 'editor';
+    dialog.querySelector('.app-dialog-body').scrollTop = 0;
     setError();
-  }
-
-  function lastRunText(job) {
-    if (job.running) return 'Running now…';
-    return job.lastRun ? `Last run ${formatRelativeTime(job.lastRun.startedAt)}` : 'Not run yet';
   }
 
   function schedulePoll() {
@@ -361,26 +353,19 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
 
   function renderList() {
     list.replaceChildren();
-    const running = jobs.filter((job) => job.running).length;
-    const paused = jobs.filter((job) => !job.enabled).length;
-    summary.textContent = jobs.length
-      ? [`${jobs.length} job${jobs.length === 1 ? '' : 's'}`, running && `${running} running`, paused && `${paused} paused`]
-        .filter(Boolean).join(' · ')
-      : '';
-    list.hidden = !jobs.length;
     get('jobs-empty').hidden = jobs.length > 0;
     const active = jobs.filter((job) => job.enabled);
     const pausedJobs = jobs.filter((job) => !job.enabled);
     active.forEach(renderJobItem);
     if (active.length && pausedJobs.length) {
-      const item = element('li', '', 'jobs-paused-item');
+      const item = element('li');
       const toggle = button('', () => {
         showPaused = !showPaused;
         renderList();
-      }, 'app-list-row jobs-paused-toggle');
+      }, 'jobs-disclosure jobs-paused-toggle');
       toggle.disabled = false;
       toggle.setAttribute('aria-expanded', String(showPaused));
-      toggle.append(icon('chevron-right', 'app-list-chevron jobs-paused-chevron'), `Paused · ${pausedJobs.length}`);
+      toggle.append(icon('chevron-right'), `Paused · ${pausedJobs.length}`);
       item.append(toggle);
       list.append(item);
     }
@@ -390,59 +375,54 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   function renderJobItem(job) {
     const item = element('li', '', 'jobs-item');
     item.dataset.enabled = String(job.enabled);
-    const row = button('', () => openDetail(job), 'app-list-row jobs-row');
-    const body = element('span', '', 'jobs-row-body');
-    const heading = element('span', '', 'jobs-row-heading');
-    heading.append(element('span', job.name, 'jobs-row-name'), statusBadge(job.running ? { status: 'running' } : job.lastRun));
+    const row = button('', () => openDetail(job), 'jobs-row');
+    const schedule = [describeSchedule(job.schedule) ?? job.schedule];
+    if (job.timezone !== browserTimezone) schedule.push(job.timezone);
     const timing = [job.enabled
-      ? (job.nextRunAt ? `Next ${formatRelativeTime(job.nextRunAt)}` : 'No upcoming run')
-      : 'Paused'];
+      ? (job.nextRunAt ? `next ${formatRelativeTime(job.nextRunAt)}` : 'no upcoming run')
+      : 'paused'];
     if (job.lastRun && job.lastRun.status !== 'running') timing.push(`last ran ${formatRelativeTime(job.lastRun.startedAt)}`);
-    body.append(
-      heading,
-      element('span', scheduleText(job), 'jobs-row-meta'),
-      element('span', timing.join(' · '), 'jobs-row-meta'),
-    );
-    row.append(body, icon('chevron-right', 'app-list-chevron'));
+    const meta = element('span', schedule.join(' · '), 'jobs-row-meta');
+    meta.append(element('span', ` · ${timing.join(' · ')}`, 'jobs-row-timing'));
+    row.append(element('span', job.name, 'jobs-row-name'), meta,
+      statusBadge(job.running ? { status: 'running' } : job.lastRun));
     row.title = job.nextRunAt && job.enabled ? `Next run: ${formatDateTime(job.nextRunAt)}` : '';
     const quick = job.running
-      ? button('Stop', () => perform(async () => { await stopJob(job); await refresh(); }), 'btn-compact jobs-quick', `Stop ${job.name}`)
-      : button('Run', () => perform(async () => { await runJob(job); await refresh(); }), 'btn-compact jobs-quick', `Run ${job.name} now`);
+      ? button('Stop', () => perform(async () => { await stopJob(job); await refresh(); }), 'button button-small jobs-quick', `Stop ${job.name}`)
+      : button('Run', () => perform(async () => { await runJob(job); await refresh(); }), 'button button-small jobs-quick', `Run ${job.name} now`);
     item.append(row, quick);
     list.append(item);
   }
 
   function renderDetail() {
     const job = detailJob;
-    detailTitle.textContent = job.name;
-    detailStatus.replaceChildren(statusBadge(job.running ? { status: 'running' } : job.lastRun));
+    title.textContent = job.name;
     detailCommand.textContent = job.command;
 
     detailMeta.replaceChildren();
-    const schedule = element('dd');
-    const description = describeSchedule(job.schedule);
-    if (description) {
-      schedule.append(`${description} · ${job.timezone}`, element('code', job.schedule, 'jobs-meta-cron'));
-    } else {
-      schedule.append(element('code', job.schedule), ` · ${job.timezone}`);
-    }
+    const schedule = element('dd', '', 'jobs-meta-schedule');
+    schedule.append(element('span', [describeSchedule(job.schedule), job.timezone].filter(Boolean).join(' · ')),
+      element('code', job.schedule));
     const next = element('dd', job.enabled
       ? (job.nextRunAt ? `${formatRelativeTime(job.nextRunAt)} · ${formatDateTime(job.nextRunAt)}` : 'No upcoming run')
       : 'Paused');
+    const last = element('dd');
+    last.append(statusBadge(job.running ? { status: 'running' } : job.lastRun),
+      job.lastRun ? formatRelativeTime(job.lastRun.startedAt) : '');
     for (const [label, value] of [
       ['Schedule', schedule],
       ['Next run', next],
+      ['Last run', last],
       ['Timeout', element('dd', formatTimeout(job.timeoutSeconds))],
     ]) {
       detailMeta.append(element('dt', label), value);
     }
 
     detailRun.textContent = job.running ? 'Stop' : 'Run now';
-    detailRun.classList.toggle('btn-dialog-primary', !job.running);
+    detailRun.classList.toggle('button-primary', !job.running);
     detailRun.setAttribute('aria-label', job.running ? `Stop ${job.name}` : `Run ${job.name} now`);
     detailToggle.textContent = job.enabled ? 'Pause' : 'Resume';
     for (const control of [detailRun, detailToggle, detailEdit, detailDelete]) control.disabled = busy;
-    summary.textContent = lastRunText(job);
     renderRuns();
   }
 
@@ -458,16 +438,15 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     let log = null;
     runsEmpty.hidden = runs.length > 0;
     for (const run of runs) {
-      const item = element('li', '', 'jobs-run-item');
+      const item = element('li');
       const expanded = run.id === expandedRunId;
       const toggle = button('', () => {
         expandedRunId = expanded ? null : run.id;
         renderRuns();
         loadExpandedLog();
-      }, 'app-list-row jobs-run');
+      }, 'jobs-disclosure');
       toggle.disabled = false;
       toggle.setAttribute('aria-expanded', String(expanded));
-      const chevron = icon('chevron-right', 'app-list-chevron jobs-run-chevron');
       const time = element('span', formatDateTime(run.startedAt), 'jobs-run-time');
       time.title = formatRelativeTime(run.startedAt);
       const detail = [
@@ -475,7 +454,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
         run.status === 'skipped' ? '' : formatDuration(run.startedAt, run.finishedAt),
         run.truncated ? 'output truncated' : '',
       ].filter(Boolean).join(' · ');
-      toggle.append(chevron, time, element('span', detail, 'jobs-run-detail'), statusBadge(run));
+      toggle.append(icon('chevron-right'), time, element('span', detail, 'jobs-run-detail'), statusBadge(run));
       item.append(toggle);
       if (expanded) {
         const output = element('pre', '', 'code-block jobs-log');
@@ -542,7 +521,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     logs.clear();
     showView('detail');
     renderDetail();
-    get('jobs-detail-back').focus({ preventScroll: true });
+    backButton.focus({ preventScroll: true });
     refresh();
   }
 
@@ -596,14 +575,17 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
       try {
         const data = await apiRequest(`/api/jobs/schedule-preview?${new URLSearchParams({ schedule, timezone })}`);
         if (sequence !== previewSequence) return;
-        const runs = element('ol');
-        for (const run of data.nextRuns) runs.append(element('li', formatDateTime(run, data.timezone)));
-        const description = describeSchedule(data.schedule);
+        const text = element('p');
+        // The schedule list already names a schedule that is in it.
+        const description = !presetForSchedule(data.schedule) && describeSchedule(data.schedule);
+        if (description) text.append(element('strong', description), '. ');
+        text.append(data.nextRuns.length ? 'Next runs: ' : 'No upcoming run.');
+        data.nextRuns.forEach((run, index) => {
+          if (index) text.append(' · ');
+          text.append(element('span', formatDateTime(run, data.timezone)));
+        });
         preview.dataset.state = 'ok';
-        preview.replaceChildren(
-          element('p', `${description ? `${description}. ` : ''}Next runs (${data.timezone}):`),
-          runs,
-        );
+        preview.replaceChildren(text);
       } catch (failure) {
         if (sequence !== previewSequence) return;
         preview.dataset.state = 'error';
@@ -636,7 +618,7 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     (isMobile() ? get('sidebar-toggle') : opener).focus({ preventScroll: true });
   });
   newButton.addEventListener('click', () => openEditor());
-  get('jobs-detail-back').addEventListener('click', () => {
+  backButton.addEventListener('click', () => {
     showList();
     newButton.focus({ preventScroll: true });
   });

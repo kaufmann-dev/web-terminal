@@ -13,7 +13,7 @@ export function titleText(title) {
 function createButton(iconName, label, onClick) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'session-action';
+  button.className = 'icon-button icon-button-small';
   button.title = label;
   button.setAttribute('aria-label', label);
   button.append(icon(iconName));
@@ -59,7 +59,7 @@ export function createSessionList(container, { onOpen, onDelete, onRename, onMov
     const { row, session } = rows.get(id);
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'session-name-input';
+    input.className = 'field session-name-input';
     input.maxLength = 80;
     input.autocomplete = 'off';
     input.value = session.name ?? '';

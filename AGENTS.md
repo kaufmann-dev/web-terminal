@@ -82,7 +82,8 @@ bash scripts/start.sh
   until it is cleared. List sessions in creation order unless the user moves them. Names and
   positions live in the session manager like the sessions, change through
   `PATCH /api/terminal-sessions/:id`, and are edited in the active session's row. The active session's
-  label is also the browser tab's title and, at widths of 720px or less, the toolbar's first row.
+  label is also the browser tab's title and, at widths of 720px or less, part of the button in the
+  toolbar's first row that opens the session list.
 - Feed PTY output through headless xterm before sending it. Reconnect snapshots must serialize
   retained normal scrollback and the active/alternate screen before live output resumes.
   The browser confirms displayed output with `displayed` messages. While more than 256 KiB is
@@ -207,20 +208,23 @@ bash scripts/start.sh
   `scrollTop` only on attached elements. Otherwise iOS can jump to the top, which Chromium does not show.
 - `views/` and `public/` are served directly; there is no frontend framework or asset build step.
   The terminal view alone gets the icon sprite inserted at startup.
-- Take every color from the theme tokens at the top of `public/css/style.css`, and define each token
-  for both the dark and the light theme. The server reads the `theme` cookie and puts `data-theme` on
-  `<html>` in every page, because the Markdown reader runs no script and no page may use inline
-  script. Dark is the default. A `@media print` block repeats the light tokens so printouts are
-  always light, leave out the preview header, and keep headings and paragraphs that are bold
-  throughout with what follows. The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`;
-  keep the minimum contrast ratio in the light theme, because programs choose colors for a dark
-  background, and keep the dark entry free of it.
-- The accent is the teal of the `design-system` skill: `--accent` is a fill with `--on-accent` on it, and
-  `--accent-ink` the accent as text, icon, or line, because the fill is too pale to read on white.
-- Keep the interface monochrome with flat surfaces: the accent marks only primary buttons, links,
-  focus, selection, and switched-on toggles. Show at most one primary button per view. Round surfaces
-  and controls with `--radius`, keep edge-to-edge rows and the phone toolbar square, and add no
-  shadows, transitions, or uppercase labels.
+- The interface uses the `design-system` skill. `public/css/theme.css` is a copy from it: never edit
+  it here. The accent is `data-accent` on `<html>`, in `views/*.html`, `error-page.js`, and
+  `file-preview.js`. Do not define other accents.
+- Link `theme.css` before every other stylesheet. `public/css/style.css` takes every color from its
+  variables and defines none. The server reads the `theme` cookie and puts `data-theme` on `<html>` in
+  every page, because the Markdown reader runs no script and no page may use inline script. Dark is
+  the default. The `@media print` block repeats the light values of `theme.css`, so update both
+  together. Printouts are always light, leave out the preview header, and keep headings and paragraphs
+  that are bold throughout with what follows.
+- The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`, because xterm.js needs plain hex
+  values. Their backgrounds and cursors match `theme.css`, and the ANSI colors use its state hues. Keep
+  the minimum contrast ratio in the light theme, because programs choose colors for a dark background,
+  and keep the dark entry free of it.
+- Size controls with `--control`, `--control-small`, and `--field-text`, which grow on phones and touch
+  screens. Dialogs share the `.app-dialog` parts: a header with the title and a round Close button, a
+  body that alone scrolls, and a footer with the primary button last. The keys of the phone toolbar are
+  drawn on `::before` with a gap between them, while their touch areas meet.
 - Draw every icon with Lucide from the exact `@iconify-json/lucide` dependency, which is far smaller
   than the official packages. `icons.js` lists the icons in use and builds the sprite that pages
   inline; add an icon there before referencing it through `iconMarkup`, `icon` in

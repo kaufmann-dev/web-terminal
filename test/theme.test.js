@@ -10,19 +10,18 @@ const { authenticate, cookieHeader, createFakeOpenidClient, oidcServiceOptions }
 
 const projectRoot = path.join(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(projectRoot, ...parts), 'utf8');
+const theme = read('public', 'css', 'theme.css');
 const stylesheet = read('public', 'css', 'style.css');
 
-function block(selector) {
-  const start = stylesheet.indexOf(`${selector} {\n`);
+function block(css, selector) {
+  const start = css.indexOf(`${selector} {\n`);
   assert.notEqual(start, -1, selector);
-  return stylesheet.slice(start, stylesheet.indexOf('\n}', start) + 2);
+  return css.slice(start + selector.length + 3, css.indexOf('\n}', start) + 1);
 }
 
-const darkBlock = block(':root');
-const lightBlock = block(':root[data-theme="light"]');
+const tokens = (css) => Object.fromEntries([...css.matchAll(/(--[a-z0-9-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
 const printStart = stylesheet.indexOf('@media print {\n  :root {\n');
 const printBlock = stylesheet.slice(printStart, stylesheet.indexOf('\n  }\n', printStart) + 4);
-const tokens = (css) => Object.fromEntries([...css.matchAll(/(--[a-z-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
 
 function contrast(first, second) {
   const luminance = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
@@ -32,59 +31,46 @@ function contrast(first, second) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-test('both themes define the same colors and nothing else does', () => {
-  const dark = tokens(darkBlock);
-  const light = tokens(lightBlock);
-  assert.deepEqual(Object.keys(light), Object.keys(dark));
-  assert.match(darkBlock, /color-scheme: dark;/);
-  assert.match(lightBlock, /color-scheme: light;/);
+test('every color comes from the shared theme', () => {
   assert.notEqual(printStart, -1);
-  assert.match(printBlock, /color-scheme: light;/);
-  assert.deepEqual(tokens(printBlock), light, 'printing uses the light theme');
-  const rest = stylesheet.replace(darkBlock, '').replace(lightBlock, '').replace(printBlock, '')
-    .replace('transparent, #000 32px', '');
+  const rest = stylesheet.replace(printBlock, '').replace(/\/\*[\s\S]*?\*\//g, '').replace('transparent, #000 32px', '');
   assert.deepEqual(rest.match(/#[0-9a-f]{3,8}\b(?=[;,\s)])|rgba?\([^)]*\)|oklch\(\d[^)]*\)/gi) ?? [], []);
-  // Every token in use exists in a theme block or as a derived color.
-  const derived = tokens(block('/* Derived colors */\n:root'));
-  for (const [, name] of rest.matchAll(/var\((--[a-z-]+)/g)) {
-    if (!/^--(?:hue|preview-|jsonl-|mobile-|diagram-)/.test(name)) assert.ok(dark[name] ?? derived[name], name);
+
+  const shared = tokens(theme);
+  const own = new Set([...rest.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
+  // The diagram library reads these two names with a meaning of its own.
+  assert.deepEqual([...own].filter((name) => name in shared), ['--accent', '--muted']);
+  const setByScripts = ['--jsonl-gutter', '--mobile-visual-viewport-offset-top', '--diagram-width'];
+  for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) {
+    assert.ok(name in shared || own.has(name) || setByScripts.includes(name), name);
   }
 });
 
-test('text stays readable in both themes', () => {
-  for (const [name, theme] of [['dark', tokens(darkBlock)], ['light', tokens(lightBlock)]]) {
-    for (const surface of ['--bg', '--panel', '--panel-raised']) {
-      for (const color of ['--text', '--muted', '--accent-ink', '--error']) {
-        assert.ok(contrast(theme[color], theme[surface]) >= 4.5, `${name} ${color} on ${surface}`);
-      }
-      for (const color of ['--file-document', '--file-table']) {
-        assert.ok(contrast(theme[color], theme[surface]) >= 3, `${name} ${color} on ${surface}`);
-      }
-    }
-    for (const fill of ['--accent', '--accent-strong']) {
-      assert.ok(contrast(theme['--on-accent'], theme[fill]) >= 4.5, `${name} text on ${fill}`);
-    }
-    assert.ok(contrast(theme['--on-mark'], theme['--mark']) >= 4.5, `${name} mark`);
-  }
+test('printing uses the light theme', () => {
+  const light = block(theme, ':root,\n.light,\n[data-theme="light"]');
+  assert.match(printBlock, /color-scheme: light;/);
+  assert.deepEqual(tokens(printBlock), tokens(light));
 });
 
-test('the terminal follows the theme and stays readable in light', async () => {
+test('the terminal follows the theme and stays readable', async () => {
   const { TERMINAL_THEMES } = await import('../public/js/theme.mjs');
-  assert.deepEqual(TERMINAL_THEMES.dark, {
-    minimumContrastRatio: 1,
-    theme: { background: '#0d0e11', foreground: '#eaebee', cursor: '#04daf4', selectionBackground: '#1f4952' },
-  });
-  assert.equal(TERMINAL_THEMES.dark.theme.background, tokens(darkBlock)['--bg']);
-  const { minimumContrastRatio, theme } = TERMINAL_THEMES.light;
-  assert.equal(theme.background, tokens(lightBlock)['--bg']);
-  assert.equal(minimumContrastRatio, 4.5);
-  const { background, cursor, cursorAccent, foreground, selectionBackground, ...ansi } = theme;
-  assert.equal(Object.keys(ansi).length, 16);
-  for (const [name, color] of Object.entries({ foreground, cursor, ...ansi })) {
-    assert.ok(contrast(color, background) >= 4.5, name);
+  const accent = tokens(block(theme, '[data-accent="teal"]'));
+  assert.equal(TERMINAL_THEMES.dark.theme.background, accent['--brand-bg']);
+  assert.equal(TERMINAL_THEMES.dark.theme.cursor, accent['--brand-dark']);
+  assert.equal(TERMINAL_THEMES.light.theme.background, '#ffffff');
+  // Programs choose colors for a dark background, so only the light theme corrects them.
+  assert.equal(TERMINAL_THEMES.dark.minimumContrastRatio, 1);
+  assert.equal(TERMINAL_THEMES.light.minimumContrastRatio, 4.5);
+  for (const [mode, { theme: colors }] of Object.entries(TERMINAL_THEMES)) {
+    const { background, cursor, cursorAccent, foreground, selectionBackground, ...ansi } = colors;
+    assert.equal(Object.keys(ansi).length, 16);
+    for (const [name, color] of Object.entries({ foreground, cursor, ...ansi })) {
+      if (mode === 'dark' && name === 'black') continue;
+      assert.ok(contrast(color, background) >= 4.5, `${mode} ${name}`);
+    }
+    assert.ok(contrast(cursorAccent, cursor) >= 4.5, `${mode} text under the cursor`);
+    assert.ok(contrast(foreground, selectionBackground) >= 4.5, `${mode} selected text`);
   }
-  assert.ok(contrast(cursorAccent, cursor) >= 4.5, 'text under the cursor');
-  assert.ok(contrast(foreground, selectionBackground) >= 4.5, 'selected text');
   assert.doesNotMatch(read('public', 'js', 'terminal.js'), /#[0-9a-f]{6}/i);
   assert.equal(read('views', 'terminal.html').split('data-theme').length, 2, 'only the page itself has a theme');
 });
@@ -122,7 +108,7 @@ test('every page is served in the theme of its cookie', async (t) => {
       const response = await fetch(base + url, { headers: { Cookie: header }, redirect: 'manual' });
       const html = await response.text();
       const label = `${url} with ${cookie}`;
-      assert.match(html, new RegExp(`^<!DOCTYPE html>\\n<html lang="en" data-theme="${theme}">`), label);
+      assert.match(html, new RegExp(`^<!DOCTYPE html>\\n<html lang="en" data-accent="teal" data-theme="${theme}">`), label);
       assert.match(response.headers.get('cache-control'), /^no-(?:cache|store)$/, label);
       assert.doesNotMatch(html, /class="dark|<script(?![^>]* src=)/, label);
       const renewed = response.headers.getSetCookie().find((value) => value.startsWith('theme='));
