@@ -27,14 +27,12 @@ test('schedule presets round-trip and form payloads are validated', async () => 
     schedule: '0  3 * * *',
     timezone: ' Europe/Vienna ',
     timeoutMinutes: '15',
-    enabled: true,
   };
   assert.deepEqual(jobPayloadFromForm(form), {
     name: 'Backup',
     command: 'restic backup /code',
     schedule: '0 3 * * *',
     timezone: 'Europe/Vienna',
-    enabled: true,
     timeoutSeconds: 900,
   });
   assert.equal(jobPayloadFromForm({ ...form, timeoutMinutes: '' }).timeoutSeconds, 0);

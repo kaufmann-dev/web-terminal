@@ -251,6 +251,9 @@ test('disabling a job unschedules it without losing its definition', async (t) =
   assert.equal(disabled.enabled, false);
   assert.equal(disabled.nextRunAt, null);
   assert.equal(manager.crons.has(job.id), false);
+  const edited = await manager.update(job.id, { name: 'Renamed' });
+  assert.equal(edited.enabled, false, 'editing a paused job keeps it paused');
+  assert.equal(manager.crons.has(job.id), false);
   const changed = await manager.update(job.id, { enabled: true, schedule: '@hourly' });
   assert.equal(changed.schedule, '@hourly');
   assert.ok(changed.nextRunAt);

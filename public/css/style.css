@@ -678,7 +678,6 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .app-dialog-select { position: relative; display: block; }
 .app-dialog-select select { padding-right: 38px; }
 .app-dialog-select .icon { position: absolute; top: 50%; right: 12px; color: var(--muted-foreground); transform: translateY(-50%); }
-.app-dialog-checkbox { display: flex; width: fit-content; min-height: var(--control); align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; }
 
 .code-block {
   margin: 0;

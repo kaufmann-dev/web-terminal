@@ -23,7 +23,7 @@ export function presetForSchedule(schedule) {
   return SCHEDULE_PRESETS.find((preset) => preset.schedule === normalized)?.schedule ?? '';
 }
 
-export function jobPayloadFromForm({ name, command, schedule, timezone, timeoutMinutes, enabled }) {
+export function jobPayloadFromForm({ name, command, schedule, timezone, timeoutMinutes }) {
   const trimmedName = String(name ?? '').trim();
   if (!trimmedName) throw new Error('Enter a job name.');
   if (trimmedName.length > 64) throw new Error('Job names can be at most 64 characters.');
@@ -45,7 +45,6 @@ export function jobPayloadFromForm({ name, command, schedule, timezone, timeoutM
     command,
     schedule: normalizedSchedule,
     timezone: trimmedTimezone,
-    enabled: Boolean(enabled),
     timeoutSeconds: minutes * 60,
   };
 }
@@ -205,7 +204,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   const scheduleInput = get('job-schedule');
   const timezoneInput = get('job-timezone');
   const timeoutInput = get('job-timeout');
-  const enabledInput = get('job-enabled');
   const preview = get('job-preview');
   const saveButton = get('job-save');
   const cancelButton = get('job-cancel');
@@ -537,7 +535,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
     presetSelect.value = presetForSchedule(scheduleInput.value);
     timezoneField.set(job?.timezone ?? browserTimezone, [browserTimezone, 'UTC', ...jobs.map(({ timezone }) => timezone)]);
     timeoutInput.value = String(Math.round((job?.timeoutSeconds ?? 0) / 60));
-    enabledInput.checked = job?.enabled ?? true;
     saveButton.textContent = job ? 'Save changes' : 'Create job';
     window.clearTimeout(pollTimer);
     showView('editor');
@@ -664,7 +661,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
         schedule: scheduleInput.value,
         timezone: timezoneInput.value,
         timeoutMinutes: timeoutInput.value,
-        enabled: enabledInput.checked,
       });
     } catch (failure) {
       setError(failure.message);
