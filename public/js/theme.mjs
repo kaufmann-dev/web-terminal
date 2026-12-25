@@ -1,8 +1,8 @@
 const COOKIE = 'theme';
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
-// xterm needs plain colors. Backgrounds, text, and cursor are those of css/theme.css with the teal accent,
-// and the selection is 35% of the accent on the background. Red, green, yellow, and blue have the hues of
+// xterm needs plain colors. Backgrounds and text are those of css/theme.css with the teal accent, the cursor
+// has the color of the text, and the selection is 35% of the accent on the background. Red, green, yellow, and blue have the hues of
 // the theme's states. Programs often choose colors made for a dark background, so in the light theme
 // xterm corrects text that would be too pale to read.
 export const TERMINAL_THEMES = {
@@ -11,7 +11,7 @@ export const TERMINAL_THEMES = {
     theme: {
       background: '#0b0f10',
       foreground: '#e7eced',
-      cursor: '#04daf4',
+      cursor: '#e7eced',
       cursorAccent: '#0b0f10',
       selectionBackground: '#1c4d55',
       black: '#313535',
@@ -37,8 +37,8 @@ export const TERMINAL_THEMES = {
     theme: {
       background: '#ffffff',
       foreground: '#151919',
-      cursor: '#00cce6',
-      cursorAccent: '#0b0f10',
+      cursor: '#151919',
+      cursorAccent: '#ffffff',
       selectionBackground: '#c2eef7',
       black: '#151919',
       red: '#c51d28',

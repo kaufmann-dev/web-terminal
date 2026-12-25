@@ -320,7 +320,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
       width: 16px;
       height: 16px;
       flex: 0 0 auto;
-      background: var(--primary-line);
+      background: var(--foreground);
       mask: var(--mark-check);
     }
   }
@@ -728,8 +728,8 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .files-row { display: flex; min-width: 0; min-height: var(--control); flex: 1; align-items: center; gap: 12px; padding: 0 8px 0 12px; background: transparent; color: inherit; border: 0; border-radius: var(--radius); text-align: start; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .files-row:focus-visible { outline-offset: -2px; }
 .files-row .icon { color: var(--muted-foreground); }
-.files-row[data-opens] .icon { color: var(--primary-line); }
-.files-row[data-opens="folder"] .icon { fill: var(--primary); }
+.files-row[data-opens] .icon { color: var(--primary); }
+.files-row[data-opens="folder"] .icon { fill: currentColor; }
 .files-text { display: flex; min-width: 0; flex: 1; align-items: center; gap: 16px; }
 .files-name { min-width: 0; flex: 1; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .files-details { display: flex; flex: 0 0 auto; gap: 12px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -751,10 +751,10 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .upload-size { min-width: 56px; flex: 0 0 auto; text-align: end; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .upload-file-message { margin: 4px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
 .upload-file[data-state="error"] .upload-file-message { color: var(--destructive); }
-.upload-file progress { display: block; width: 100%; height: 4px; margin-top: 4px; appearance: none; background: var(--accent); border: 0; border-radius: 999px; color: var(--primary-line); overflow: hidden; }
+.upload-file progress { display: block; width: 100%; height: 4px; margin-top: 4px; appearance: none; background: var(--accent); border: 0; border-radius: 999px; color: var(--primary); overflow: hidden; }
 .upload-file progress::-webkit-progress-bar { background: var(--accent); }
-.upload-file progress::-webkit-progress-value { background: var(--primary-line); }
-.upload-file progress::-moz-progress-bar { background: var(--primary-line); }
+.upload-file progress::-webkit-progress-value { background: var(--primary); }
+.upload-file progress::-moz-progress-bar { background: var(--primary); }
 
 /* Scheduled jobs dialog. Rows reach a little past the text above them, so that names line up with it. */
 .app-dialog .jobs-list,
@@ -889,7 +889,7 @@ body.preview-page {
 .markdown-frontmatter-scroll { overflow-x: auto; }
 .markdown-frontmatter-scroll table { width: auto; }
 /* The diagram's own names for the colors of its arrows and secondary text */
-.markdown-diagram { --accent: var(--primary-line); --muted: var(--muted-foreground); overflow-x: auto; }
+.markdown-diagram { --accent: var(--foreground); --muted: var(--muted-foreground); overflow-x: auto; }
 /* Wide diagrams shrink to 70% of their size at most, which keeps labels near 9px, and scroll beyond. */
 .markdown-diagram svg {
   display: block;
@@ -940,14 +940,14 @@ body.preview-wide {
 .jsonl-head { display: flex; height: 35px; align-items: stretch; }
 .jsonl-grid .jsonl-sort { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 600; text-align: start; }
 .jsonl-sort > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jsonl-arrow { display: grid; color: var(--primary-line); }
+.jsonl-arrow { display: grid; color: var(--foreground); }
 th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: hidden; }
 .jsonl-grid .jsonl-column-menu { display: grid; flex: 0 0 26px; place-items: center; color: var(--muted-foreground); }
 .jsonl-grid th[data-kind="number"] .jsonl-head { flex-direction: row-reverse; }
 .jsonl-grid th[data-kind="number"] .jsonl-sort { flex-direction: row-reverse; padding: 0 12px 0 4px; }
 .jsonl-resize { position: absolute; top: 0; right: -5px; z-index: 1; width: 9px; height: 100%; cursor: col-resize; touch-action: none; }
 .jsonl-resize::after { content: ''; position: absolute; inset: 0 3px; }
-.jsonl-resize:active::after { background: var(--primary-line); }
+.jsonl-resize:active::after { background: var(--ring); }
 .jsonl-grid .jsonl-add-column { display: grid; width: 39px; height: 35px; place-items: center; color: var(--muted-foreground); }
 
 .jsonl-filters :is(input, select) { width: 100%; min-width: 0; height: 33px; padding: 0 8px 0 32px; background: transparent; border: 0; border-radius: 0; font-size: 14px; }
@@ -955,7 +955,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-filters select { color: var(--muted-foreground); }
 .jsonl-filters .icon { position: absolute; top: 10px; left: 12px; width: 13px; height: 13px; color: var(--muted-foreground); pointer-events: none; }
 .jsonl-filters .is-active { background: var(--selected); color: var(--selected-foreground); font-weight: 500; }
-.jsonl-filters .is-active + .icon { color: var(--primary-line); }
+.jsonl-filters .is-active + .icon { color: var(--foreground); }
 
 .jsonl-grid .jsonl-row-menu { display: flex; width: 100%; height: calc(var(--jsonl-row) - 1px); align-items: center; justify-content: space-between; padding: 0 10px 0 4px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .jsonl-row-menu .icon { order: -1; }
@@ -1034,7 +1034,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
   th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .icon { visibility: hidden; }
   th:hover:not([aria-sort]) .jsonl-arrow { visibility: visible; }
-  .jsonl-resize:hover::after { background: var(--primary-line); }
+  .jsonl-resize:hover::after { background: var(--ring); }
 }
 
 /* Next to a table the header's actions keep only their icons until there is room for all. */
@@ -1290,16 +1290,17 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
     --sidebar-border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
 
     /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
-       depending on the accent. On the page itself, --primary-ink is the accent as text, and
-       --primary-line, which can be brighter, as icon or line. The soft one fills buttons beside the main
-       one, and selected things. It is as strong for every accent, and visible on --card as well. */
+       depending on the accent. --primary-ink is the accent as text on the page itself. The
+       soft one fills buttons beside the main one, and selected things. It is as strong for every accent,
+       and visible on --card as well. In light mode the focus ring has the color of the text,
+       because some accents are too pale for a line. */
     --primary: var(--brand-light);
     --primary-foreground: var(--brand-light-text);
     --primary-strong: var(--brand-light-hover); /* when hovered */
     --primary-ink: oklch(from var(--primary) min(l, 0.5) calc(c * min(1, 0.5 / l)) h);
-    --primary-line: oklch(from var(--primary) min(l, 0.6) calc(c * min(1, 0.6 / l)) h);
     --primary-soft: oklch(from var(--primary) 0.9 min(c, 0.065) h);
     --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 75%, var(--foreground));
+    --ring: var(--foreground);
 
     /* States. Each has one hue, which its tag below shares. */
     --destructive: oklch(0.53 0.2 25);

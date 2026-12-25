@@ -218,9 +218,9 @@ bash scripts/start.sh
   together. Printouts are always light, leave out the preview header, and keep headings and paragraphs
   that are bold throughout with what follows.
 - The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`, because xterm.js needs plain hex
-  values. Their backgrounds and cursors match `theme.css`, and the ANSI colors use its state hues. Keep
-  the minimum contrast ratio in the light theme, because programs choose colors for a dark background,
-  and keep the dark entry free of it.
+  values. Their backgrounds match `theme.css`, the cursor has the color of the text, and the ANSI
+  colors use the theme's state hues. Keep the minimum contrast ratio in the light theme, because
+  programs choose colors for a dark background, and keep the dark entry free of it.
 - Size controls with `--control`, `--control-small`, and `--field-text`, which grow on phones and touch
   screens. Dialogs share the `.app-dialog` parts: a header with the title and a round Close button, a
   body that alone scrolls, and a footer with the primary button last. The keys of the phone toolbar are
