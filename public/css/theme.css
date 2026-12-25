@@ -153,14 +153,14 @@
 
   --background: var(--brand-bg);
   --foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --card: oklch(from var(--primary) 0.222 calc(c * 0.04) h);
-  --popover: oklch(from var(--primary) 0.273 calc(c * 0.05) h);
-  --muted: oklch(from var(--primary) 0.94 calc(c * 0.15) h / 10%);
+  --card: oklch(from var(--primary) 0.222 calc(c * 0.06) h);
+  --popover: oklch(from var(--primary) 0.273 calc(c * 0.075) h);
+  --muted: oklch(from var(--primary) 0.94 calc(c * 0.25) h / 10%);
   --muted-foreground: oklch(from var(--primary) 0.721 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.94 calc(c * 0.15) h / 15%);
+  --accent: oklch(from var(--primary) 0.94 calc(c * 0.25) h / 15%);
   --overlay: rgb(0 0 0 / 64%);
 
-  --border: oklch(from var(--primary) 0.359 calc(c * 0.065) h);
+  --border: oklch(from var(--primary) 0.359 calc(c * 0.0975) h);
 
   --primary: var(--brand-dark);
   --primary-foreground: var(--brand-dark-text);
