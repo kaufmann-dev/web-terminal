@@ -56,7 +56,7 @@ left off: your shells keep running when you close the tab.
 | Uploads                        | 100 MiB per file by default; interrupted uploads resume                                                                                 |
 | Dictation                      | Up to 5 minutes per recording; needs HTTPS and an ElevenLabs key; recordings are sent to ElevenLabs                                     |
 | Dotfiles                       | [`kaufmann-dev/dotfiles`](https://github.com/kaufmann-dev/dotfiles) is applied on every start and replaces conflicting files it manages |
-| Containers                     | Rootless Podman: no resource limits, no privileged containers, no host ports below 1024                                                 |
+| Containers                     | Rootless Podman: no resource limits, no privileged containers                                                                           |
 
 ## Included Tools
 
