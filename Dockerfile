@@ -11,7 +11,6 @@ RUN dnf --assumeyes update \
       bash-completion \
       bat \
       bind-utils \
-      bzip2 \
       ca-certificates \
       cage \
       catatonit \
@@ -101,14 +100,12 @@ RUN bash /tmp/install-xdotool.sh \
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev \
     && node -e 'require("node-pty")' \
-    && node -e 'require("sherpa-onnx-node")' \
     && ./node_modules/.bin/agent-browser --version \
     && npm cache clean --force
 
 COPY . .
 
 RUN bash scripts/install-railpack.sh \
-    && bash scripts/install-voice-model.sh \
     && bash scripts/install-rootless-podman.sh
 
 ENV NODE_ENV=production

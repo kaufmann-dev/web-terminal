@@ -1,21 +1,17 @@
 'use strict';
 
-const { fork: forkProcess } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-
 const MAX_VOICE_BYTES = 10 * 1024 * 1024;
 const MAX_VOICE_DURATION_MS = 5 * 60 * 1000;
-const VOICE_SAMPLE_RATE = 16000;
-// Browser resampling can add a few milliseconds; recordings stop at the five-minute deadline.
-const DURATION_TOLERANCE_MS = 2000;
-const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'];
-// Recognizer memory grows and accuracy falls with input length, so audio is decoded in segments
-// of at most 20 s, each cut at the quietest 100 ms frame within its last five seconds.
-const SEGMENT_SAMPLES = 20 * VOICE_SAMPLE_RATE;
-const CUT_SEARCH_SAMPLES = 5 * VOICE_SAMPLE_RATE;
-const CUT_FRAME_SAMPLES = VOICE_SAMPLE_RATE / 10;
-const WORKER_PATH = path.join(__dirname, 'transcription-worker.js');
+const TRANSCRIPTION_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
+const TRANSCRIPTION_SETTINGS = {
+  model_id: 'scribe_v3',
+  // Leaves out filler words and false starts.
+  no_verbatim: 'true',
+  tag_audio_events: 'false',
+  diarize: 'false',
+  timestamps_granularity: 'none',
+};
+const FILE_EXTENSIONS = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg' };
 
 class VoiceError extends Error {
   constructor(status, message) {
@@ -29,223 +25,64 @@ function cleanTranscript(text) {
     .replace(/[\x00-\x1f\x7f-\x9f]/g, '').trim();
 }
 
-const invalidAudio = () => new VoiceError(400, 'Audio could not be transcribed. Record again.');
-const transcriptionFailed = () => new VoiceError(502, 'Voice transcription failed. Record again.');
-
-// Accepts only 16 kHz mono 16-bit PCM WAV and returns its samples scaled to [-1, 1).
-function parseWav(buffer) {
-  if (buffer.length < 12 || buffer.toString('latin1', 0, 4) !== 'RIFF'
-    || buffer.toString('latin1', 8, 12) !== 'WAVE') {
-    throw invalidAudio();
-  }
-  let hasFormat = false;
-  for (let offset = 12; offset + 8 <= buffer.length;) {
-    const id = buffer.toString('latin1', offset, offset + 4);
-    const size = buffer.readUInt32LE(offset + 4);
-    const start = offset + 8;
-    if (start + size > buffer.length) throw invalidAudio();
-    if (id === 'fmt ') {
-      if (size < 16 || buffer.readUInt16LE(start) !== 1 || buffer.readUInt16LE(start + 2) !== 1
-        || buffer.readUInt32LE(start + 4) !== VOICE_SAMPLE_RATE || buffer.readUInt16LE(start + 14) !== 16) {
-        throw invalidAudio();
-      }
-      hasFormat = true;
-    } else if (id === 'data') {
-      if (!hasFormat || size % 2) throw invalidAudio();
-      const samples = new Float32Array(size / 2);
-      if (samples.length * 1000 / VOICE_SAMPLE_RATE > MAX_VOICE_DURATION_MS + DURATION_TOLERANCE_MS) {
-        throw new VoiceError(413, 'Recording exceeds the 5-minute limit.');
-      }
-      for (let index = 0; index < samples.length; index++) {
-        samples[index] = buffer.readInt16LE(start + index * 2) / 32768;
-      }
-      return samples;
-    }
-    // RIFF chunks are padded to an even length.
-    offset = start + size + (size % 2);
-  }
-  throw invalidAudio();
+// Returns the MIME type of a recording as browsers report it, or undefined for anything else.
+function recordingType(contentType = '') {
+  const type = contentType.toLowerCase();
+  return /^audio\/(?:webm|mp4|ogg)(?:\s*;\s*codecs=(?:"[a-z0-9., -]+"|[a-z0-9.,-]+))?$/.test(type)
+    ? type : undefined;
 }
 
-function splitSamples(samples) {
-  const segments = [];
-  let start = 0;
-  while (samples.length - start > SEGMENT_SAMPLES) {
-    const end = start + SEGMENT_SAMPLES;
-    let cut = end;
-    let quietest = Infinity;
-    for (let frame = end - CUT_SEARCH_SAMPLES; frame + CUT_FRAME_SAMPLES <= end; frame += CUT_FRAME_SAMPLES / 2) {
-      let energy = 0;
-      for (let index = frame; index < frame + CUT_FRAME_SAMPLES; index++) energy += samples[index] ** 2;
-      if (energy < quietest) {
-        quietest = energy;
-        cut = frame + CUT_FRAME_SAMPLES / 2;
-      }
-    }
-    segments.push(samples.slice(start, cut));
-    start = cut;
-  }
-  segments.push(samples.slice(start));
-  return segments;
+// ElevenLabs names the reason in `detail`. Only a short identifier is kept, so that the log never
+// receives content of the request.
+async function failureReason(response) {
+  const { detail } = await response.json().catch(() => ({})) ?? {};
+  const reason = detail?.status ?? detail?.code;
+  return typeof reason === 'string' && /^\w{1,60}$/.test(reason) ? reason : 'unknown reason';
 }
 
-function hasModel(directory) {
-  return MODEL_FILES.every((name) => {
-    try {
-      fs.accessSync(path.join(directory, name), fs.constants.R_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+function failure(status, reason) {
+  if (status === 402 || reason === 'quota_exceeded') {
+    return new VoiceError(502, 'The ElevenLabs credits are used up.');
+  }
+  if (status === 401 || status === 403) return new VoiceError(502, 'ElevenLabs rejected the API key.');
+  if (status === 429) return new VoiceError(429, 'ElevenLabs is busy. Try again later.');
+  if ([400, 415, 422].includes(status)) {
+    return new VoiceError(400, 'Audio could not be transcribed. Record again.');
+  }
+  return new VoiceError(502, 'ElevenLabs is unavailable. Try again later.');
 }
 
-// Runs speech recognition in a child process that loads the model on first use and exits after
-// idleMs without requests, so the model only occupies memory while dictation is in use.
-function createTranscriptionService({ modelDirectory, idleMs = 10 * 60 * 1000, timeoutMs = 60000,
-  fork = forkProcess, log = console.error }) {
-  const available = hasModel(modelDirectory);
-  let worker = null;
-  let queue = Promise.resolve();
-  let idleTimer = null;
-  let nextId = 0;
-  let closed = false;
+function createTranscriptionService({ apiKey, fetchImpl = fetch, timeoutMs = 60000, log = console.error }) {
+  const key = apiKey?.trim();
 
-  function stopWorker(state) {
-    if (worker === state) worker = null;
-    clearTimeout(idleTimer);
-    state.child.kill('SIGTERM');
-  }
-
-  function scheduleIdleStop() {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      if (worker && !worker.pending) stopWorker(worker);
-    }, idleMs);
-    idleTimer.unref();
-  }
-
-  function startWorker() {
-    // The worker needs no environment, so application secrets never reach it.
-    const child = fork(WORKER_PATH, [modelDirectory], {
-      env: {}, serialization: 'advanced', stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
-    });
-    const state = { child, pending: null, ready: false };
-    const lost = (detail) => {
-      if (worker !== state) return;
-      worker = null;
-      log(`Voice transcription worker ${detail}.`);
-      const { pending } = state;
-      state.pending = null;
-      pending?.reject(transcriptionFailed());
-    };
-    child.on('message', (message) => {
-      if (worker !== state) return;
-      if (message?.type === 'ready') {
-        state.ready = true;
-        if (state.pending) send(state);
-        return;
-      }
-      const { pending } = state;
-      if (!pending || message?.id !== pending.id) return;
-      state.pending = null;
-      scheduleIdleStop();
-      if (typeof message.text === 'string') {
-        pending.resolve(message.text);
-      } else {
-        log(`Voice transcription failed: ${String(message.error).slice(0, 500)}`);
-        pending.reject(transcriptionFailed());
-      }
-    });
-    child.on('exit', (code, signal) => lost(signal ? `exited with ${signal}` : `exited with code ${code}`));
-    child.on('error', (error) => {
-      lost(`failed: ${error.message}`);
-      child.kill('SIGKILL');
-    });
-    worker = state;
-    return state;
-  }
-
-  function send(state) {
+  async function transcribe({ audio, type, signal }) {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const body = new FormData();
+    body.set('file', new Blob([audio], { type }), `recording.${FILE_EXTENSIONS[type.split(';')[0].trim()]}`);
+    for (const [name, value] of Object.entries(TRANSCRIPTION_SETTINGS)) body.set(name, value);
     try {
-      state.child.send({ id: state.pending.id, segments: state.pending.segments });
-    } catch (error) {
-      state.child.emit('error', error);
-    }
-  }
-
-  function runOnWorker(segments) {
-    if (closed) return Promise.reject(transcriptionFailed());
-    clearTimeout(idleTimer);
-    const state = worker || startWorker();
-    const id = ++nextId;
-    return new Promise((resolve, reject) => {
-      // The deadline covers model loading and decoding.
-      const timer = setTimeout(() => {
-        if (state.pending?.id !== id) return;
-        state.pending = null;
-        log('Voice transcription timed out; stopping the worker.');
-        stopWorker(state);
-        reject(new VoiceError(504, 'Transcription timed out. Record again.'));
-      }, timeoutMs);
-      const settle = (callback) => (value) => {
-        clearTimeout(timer);
-        callback(value);
-      };
-      state.pending = { id, segments, resolve: settle(resolve), reject: settle(reject) };
-      if (state.ready) send(state);
-    });
-  }
-
-  function transcribe({ audio, signal }) {
-    if (!available) return Promise.reject(new VoiceError(503, 'Voice model is not installed.'));
-    let segments;
-    try {
-      segments = splitSamples(parseWav(audio));
-    } catch (error) {
-      return Promise.reject(error);
-    }
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const settle = (callback, value) => {
-        if (settled) return;
-        settled = true;
-        signal.removeEventListener('abort', onAbort);
-        callback(value);
-      };
-      // A canceled request returns immediately; the worker finishes the short decode and the
-      // queue waits for it, so the next request never overlaps it.
-      const onAbort = () => settle(reject, signal.reason);
-      signal.addEventListener('abort', onAbort, { once: true });
-      if (signal.aborted) onAbort();
-      queue = queue.then(async () => {
-        if (settled) return;
-        try {
-          settle(resolve, await runOnWorker(segments));
-        } catch (error) {
-          settle(reject, error);
-        }
+      const response = await fetchImpl(TRANSCRIPTION_URL, {
+        method: 'POST', headers: { 'xi-api-key': key }, body, signal: AbortSignal.any([signal, timeout]),
       });
-    });
+      if (!response.ok) {
+        const reason = await failureReason(response);
+        log(`Voice transcription failed: ElevenLabs answered ${response.status} (${reason}).`);
+        throw failure(response.status, reason);
+      }
+      const { text } = await response.json();
+      if (typeof text !== 'string') throw new TypeError('the answer has no text');
+      return cleanTranscript(text);
+    } catch (error) {
+      signal.throwIfAborted();
+      if (error instanceof VoiceError) throw error;
+      if (timeout.aborted) throw new VoiceError(504, 'Transcription timed out. Record again.');
+      log(`Voice transcription failed: ${error.cause?.code ?? error.name}.`);
+      throw failure();
+    }
   }
 
-  function close() {
-    closed = true;
-    clearTimeout(idleTimer);
-    const state = worker;
-    if (!state) return Promise.resolve();
-    const { pending } = state;
-    state.pending = null;
-    pending?.reject(transcriptionFailed());
-    const { child } = state;
-    const exited = child.exitCode !== null || child.signalCode !== null
-      ? Promise.resolve() : new Promise((resolve) => child.once('exit', resolve));
-    stopWorker(state);
-    return exited;
-  }
-
-  return { available, transcribe, close };
+  return { available: Boolean(key), transcribe };
 }
 
-module.exports = { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, MODEL_FILES, VoiceError,
-  cleanTranscript, createTranscriptionService, parseWav, splitSamples };
+module.exports = { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError, createTranscriptionService,
+  recordingType };

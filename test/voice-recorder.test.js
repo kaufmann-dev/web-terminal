@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { cleanTranscript } = require('../voice-transcription');
 
 const deferred = () => Promise.withResolvers();
 async function fixture(options = {}) {
@@ -34,25 +33,12 @@ async function fixture(options = {}) {
     }
   }
   let view;
-  const decoded = [];
-  class AudioContext {
-    constructor(channels, length, sampleRate) {
-      assert.deepEqual([channels, length, sampleRate], [1, 1, 16000]);
-    }
-    async decodeAudioData(buffer) {
-      decoded.push(buffer);
-      if (options.decode) return options.decode(buffer);
-      const left = Float32Array.of(0.5, -1);
-      const right = Float32Array.of(0.5, 0);
-      return { numberOfChannels: 2, length: 2, sampleRate: 16000, getChannelData: (index) => [left, right][index] };
-    }
-  }
+  const submitted = [];
   const voice = new VoiceRecorder({ getTarget: () => target,
     submit: options.submit || (async (audio) => {
       calls++;
-      assert.equal(audio.type, 'audio/wav');
-      assert.equal(audio.size, 48);
-      return { text: cleanTranscript(' do\nthis\tplease\x03 ') };
+      submitted.push(audio);
+      return { text: 'do this please' };
     }),
     render: (state) => { view = state; },
     mediaDevices: { getUserMedia: options.permission || (async (constraints) => {
@@ -61,18 +47,18 @@ async function fixture(options = {}) {
     timers: { setInterval: (fn) => { intervals.set(++timerId, fn); return timerId; },
       clearInterval: (id) => intervals.delete(id),
       setTimeout: (fn, delay) => { deadlines.set(++timerId, { fn, delay }); return timerId; },
-      clearTimeout: (id) => deadlines.delete(id) }, AudioContext,
+      clearTimeout: (id) => deadlines.delete(id) },
   });
   voice.config = { available: true, maxBytes: 10 * 1024 * 1024, maxDurationMs: 300000 };
   voice.update();
-  return { voice, inserted, stream, intervals, deadlines, controller, decoded,
+  return { voice, inserted, stream, intervals, deadlines, controller, submitted,
     get recorder() { return recorder; }, get stopped() { return stopped; },
     get calls() { return calls; }, get view() { return view; },
     changeTarget: (next) => { target = next; }, tick: (ms) => { clock += ms; intervals.forEach((fn) => fn()); } };
 }
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-test('recording is converted to WAV, submitted exactly once, cleaned and never followed by Enter', async () => {
+test('a recording is submitted as made exactly once and never followed by Enter', async () => {
   for (const mime of ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus']) {
     const f = await fixture({ mime });
     await Promise.all([f.voice.start(), f.voice.start()]);
@@ -88,7 +74,7 @@ test('recording is converted to WAV, submitted exactly once, cleaned and never f
     duplicateStop();
     await settle();
     assert.equal(f.calls, 1);
-    assert.equal(f.decoded.length, 1);
+    assert.deepEqual([f.submitted[0].type, await f.submitted[0].text()], [mime, 'speechspeech']);
     assert.deepEqual(f.inserted, ['do this please']);
     assert.equal(f.voice.operation, null);
     assert.equal(f.intervals.size + f.deadlines.size, 0);
@@ -181,9 +167,9 @@ test('empty speech inserts nothing and transcription failures can be retried man
   assert.equal(f.voice.operation, null);
 });
 
-test('unsupported, insecure, model-less, or disconnected recording is disabled', async () => {
+test('unsupported, insecure, unconfigured, or disconnected recording is disabled', async () => {
   const f = await fixture();
-  for (const [key, value] of [['secure', false], ['mediaDevices', {}], ['Recorder', {}], ['AudioContext', undefined], ['config', { available: false }]]) {
+  for (const [key, value] of [['secure', false], ['mediaDevices', {}], ['Recorder', {}], ['config', { available: false }]]) {
     const original = f.voice[key]; f.voice[key] = value;
     f.voice.update(); await f.voice.start();
     assert.equal(f.view.disabled, true);
@@ -192,37 +178,6 @@ test('unsupported, insecure, model-less, or disconnected recording is disabled',
   }
   f.changeTarget(null); f.voice.update();
   assert.equal(f.view.disabled, true);
-});
-
-test('WAV encoding writes a 16-bit PCM header and averages channels to mono', async () => {
-  const { encodeWav } = await import('../public/js/voice-recorder.mjs');
-  const left = Float32Array.of(1, -1, 0.5, 2);
-  const right = Float32Array.of(1, -1, -0.5, 2);
-  const blob = encodeWav({ numberOfChannels: 2, length: 4, sampleRate: 16000, getChannelData: (index) => [left, right][index] });
-  assert.equal(blob.type, 'audio/wav');
-  const view = new DataView(await blob.arrayBuffer());
-  const text = (offset) => String.fromCharCode(...new Uint8Array(view.buffer, offset, 4));
-  assert.deepEqual([text(0), text(8), text(12), text(36)], ['RIFF', 'WAVE', 'fmt ', 'data']);
-  assert.deepEqual([view.getUint32(4, true), view.getUint32(16, true), view.getUint16(20, true),
-    view.getUint16(22, true), view.getUint32(24, true), view.getUint32(28, true), view.getUint16(32, true),
-    view.getUint16(34, true), view.getUint32(40, true)], [44, 16, 1, 1, 16000, 32000, 2, 16, 8]);
-  assert.deepEqual([0, 1, 2, 3].map((index) => view.getInt16(44 + index * 2, true)), [32767, -32768, 0, 32767]);
-});
-
-test('audio that cannot be decoded fails without submitting, and cancel during decoding discards it', async () => {
-  const f = await fixture({ decode: async () => { throw new Error('EncodingError'); } });
-  await f.voice.start(); f.voice.stop(); await settle();
-  assert.equal(f.voice.state, 'error');
-  assert.equal(f.view.message, 'Audio could not be processed. Record again.');
-  assert.equal(f.calls, 0);
-  const decoding = deferred();
-  const g = await fixture({ decode: () => decoding.promise });
-  await g.voice.start(); g.voice.stop(); await settle();
-  g.voice.cancel();
-  decoding.resolve({ numberOfChannels: 1, length: 1, sampleRate: 16000, getChannelData: () => Float32Array.of(0) });
-  await settle();
-  assert.equal(g.calls, 0);
-  assert.equal(g.voice.state, 'idle');
 });
 
 test('terminal programmatic paste bypasses armed modifiers and preserves them', () => {

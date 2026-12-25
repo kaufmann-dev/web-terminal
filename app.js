@@ -6,8 +6,8 @@ if (fs.existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
-const { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError,
-  cleanTranscript, createTranscriptionService } = require('./voice-transcription');
+const { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError, createTranscriptionService,
+  recordingType } = require('./voice-transcription');
 const http = require('http');
 const path = require('path');
 const { pipeline } = require('stream');
@@ -49,7 +49,6 @@ const OIDC_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_IDLE_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSION_ABSOLUTE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const WEBSOCKET_ACTIVITY_DEBOUNCE_MS = 15000;
-const VOICE_MODEL_DIRECTORY = '/opt/web-terminal/voice-model';
 
 function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
@@ -170,6 +169,7 @@ function createTerminalEnvironment({
     }
   }
   delete terminalEnvironment.SESSION_SECRET;
+  delete terminalEnvironment.ELEVENLABS_API_KEY;
   delete terminalEnvironment.LC_ALL;
   // Server and deployment settings would otherwise change the behavior of projects run in the terminal.
   for (const name of SERVER_ONLY_ENVIRONMENT) {
@@ -435,7 +435,7 @@ function createWebTerminal(options = {}) {
   const uploadTasks = new Set();
   const archiveRequests = new Set();
   const transcription = options.transcription || createTranscriptionService({
-    modelDirectory: options.voiceModelDirectory ?? VOICE_MODEL_DIRECTORY,
+    apiKey: options.elevenlabsApiKey ?? process.env.ELEVENLABS_API_KEY,
   });
 
   function trackLoginSocket(loginSessionId, socket) {
@@ -696,10 +696,11 @@ function createWebTerminal(options = {}) {
   app.post('/api/voice/transcriptions', requireApiAuth, doubleCsrfProtection,
     (req, res, next) => {
       if (!transcription.available) {
-        return res.status(503).json({ error: 'Voice model is not installed.' });
+        return res.status(503).json({ error: 'Dictation is not set up.' });
       }
-      if (req.get('content-type') !== 'audio/wav' || req.get('content-encoding')) {
-        return res.status(415).json({ error: 'Send 16 kHz mono WAV audio.' });
+      req.voiceType = recordingType(req.get('content-type'));
+      if (!req.voiceType || req.get('content-encoding')) {
+        return res.status(415).json({ error: 'Send WebM, MP4, or Ogg audio.' });
       }
       if (voiceRequests.has(req.sessionID)) {
         return res.status(429).json({ error: 'A transcription is already in progress.' });
@@ -726,13 +727,13 @@ function createWebTerminal(options = {}) {
         if (!recordHttpActivity(req)) {
           return res.status(401).json({ error: 'Authentication required.' });
         }
-        // Persist the submission timestamp now, before background transcription work.
+        // Persist the submission timestamp now, before the transcription.
         await saveRequestSession(req);
         req.voiceAbort.signal.throwIfAborted();
         const audio = req.body;
         req.body = undefined;
-        const text = await transcription.transcribe({ audio, signal: req.voiceAbort.signal });
-        if (!req.voiceAbort.signal.aborted) res.json({ text: cleanTranscript(text) });
+        const text = await transcription.transcribe({ audio, type: req.voiceType, signal: req.voiceAbort.signal });
+        if (!req.voiceAbort.signal.aborted) res.json({ text });
       } catch (err) {
         if (!req.voiceAbort.signal.aborted) {
           res.status(err instanceof VoiceError ? err.status : 502).json({
@@ -1572,8 +1573,8 @@ function createWebTerminal(options = {}) {
       for (const { abort } of uploadRequests.values()) abort.abort();
       await Promise.all(uploadTasks);
       for (const abort of archiveRequests) abort.abort();
-      await Promise.all([sessionManager.shutdown(), jobManager.shutdown(), transcription.close()]);
       for (const abort of voiceRequests.values()) abort.abort();
+      await Promise.all([sessionManager.shutdown(), jobManager.shutdown()]);
       if (server && server.listening) {
         // Browsers and proxies hold connections open without a request, which would delay the exit
         // until the container is killed.

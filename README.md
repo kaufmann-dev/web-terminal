@@ -18,7 +18,7 @@ left off: your shells keep running when you close the tab.
 | Files             | Browse, preview, download, and upload; folders download as ZIP                  |
 | Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images |
 | JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                  |
-| Dictation         | Speak into the terminal in 25 European languages; audio never leaves the server |
+| Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs         |
 | Photos and images | Take a photo or paste an image; its file path is inserted for you               |
 | Scheduled jobs    | Run commands on a schedule and read their output                                |
 | Phone support     | Touch keys for Ctrl, Alt, Shift, Esc, Tab, and arrows                           |
@@ -54,7 +54,7 @@ left off: your shells keep running when you close the tab.
 | Two windows, one session       | The newer window takes over; **Use it here** takes the session back                                                                     |
 | Login                          | Ends after 24 hours without activity, and after 7 days at the latest                                                                    |
 | Uploads                        | 100 MiB per file by default; interrupted uploads resume                                                                                 |
-| Dictation                      | Up to 5 minutes per recording; needs HTTPS                                                                                              |
+| Dictation                      | Up to 5 minutes per recording; needs HTTPS and an ElevenLabs key; recordings are sent to ElevenLabs                                     |
 | Dotfiles                       | [`kaufmann-dev/dotfiles`](https://github.com/kaufmann-dev/dotfiles) is applied on every start and replaces conflicting files it manages |
 | Containers                     | Rootless Podman: no resource limits, no privileged containers, no host ports below 1024                                                 |
 
@@ -90,7 +90,6 @@ sudo modprobe fuse && sudo modprobe tun
 | Persistent volume        | Destination `/code`, Source Path empty                                                                                                                |
 | Health check             | `/health`                                                                                                                                             |
 | Host CPU                 | x86-64-v3 or Arm64                                                                                                                                    |
-| Memory                   | About 1 GB extra while dictating                                                                                                                      |
 | Proxy                    | Allow WebSockets and 8 MiB request bodies                                                                                                             |
 | OIDC Public Client       | Off                                                                                                                                                   |
 | OIDC Callback URL        | `/auth/callback`                                                                                                                                      |
@@ -110,6 +109,7 @@ Never add `--privileged`, `SYS_ADMIN`, or the host's Docker or Podman socket.
 | `TERMINAL_WORKDIR`   | No       | Where new sessions start (default `/code`)                                           |
 | `TERMINAL_HOME`      | No       | Home directory (default `TERMINAL_WORKDIR`)                                          |
 | `UPLOAD_LIMIT_MIB`   | No       | Largest upload per file in MiB (default `100`)                                       |
+| `ELEVENLABS_API_KEY` | No       | Turns on dictation; the key needs access to Speech to Text                           |
 | `NODE_ENV`           | No       | Default `production`                                                                 |
 
 If you change the terminal paths, mount persistent storage over them.
@@ -129,6 +129,7 @@ If you change the terminal paths, mount persistent storage over them.
 | x86-64-v3 error                           | Use a newer x86_64 host or an Arm64 host                                          |
 | Build log mentions Railpack               | Set the Build Pack to Dockerfile                                                  |
 | Dotfiles fail on the first start          | The container must be able to reach GitHub                                        |
+| Dictation is not set up                   | Set `ELEVENLABS_API_KEY`, then redeploy                                           |
 | Podman uses too much space                | `podman system df`, then `podman system prune`                                    |
 
 ## Development

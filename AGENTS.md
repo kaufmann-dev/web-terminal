@@ -24,9 +24,6 @@ npm ci
 - Keep `allowScripts` limited to version-pinned approvals for `agent-browser` and `node-pty`.
   Their installation scripts provide required native executables. Update each approval with
   its dependency version.
-- Keep `sherpa-onnx-node` as an exact production dependency. It has no installation script;
-  its native runtime comes from the platform optional dependencies, so it needs no `allowScripts`
-  approval.
 
 - The repository has no lint, type-check, or build script. After JavaScript changes, run the
   applicable syntax checks and targeted Node tests:
@@ -111,13 +108,11 @@ bash scripts/start.sh
   two seconds. Missed runs are not replayed after downtime, and runs active at shutdown are
   recorded as interrupted. Job APIs require authentication, mutations require CSRF, and only
   mutations and manual runs record interactive activity.
-- Keep voice dictation transcription local in `voice-transcription.js`. The browser converts each
-  recording to 16 kHz mono 16-bit PCM WAV; the server accepts only `audio/wav`, validates it
-  strictly, splits audio into segments of at most 20 seconds at quiet points, and sends them to
-  `transcription-worker.js`. The worker is forked lazily with an empty environment, loads the bundled
-  Parakeet Ultra model from `/opt/web-terminal/voice-model` through `sherpa-onnx-node`, decodes
-  one request at a time, and is stopped after ten idle minutes, on timeout, and on shutdown. Log
-  worker failures without audio or transcript content. No audio leaves the server.
+- Transcribe dictation with ElevenLabs Scribe v3 in `voice-transcription.js`. The browser submits the
+  recording as made (WebM, MP4, or Ogg), and only the server talks to ElevenLabs, with
+  `ELEVENLABS_API_KEY`; without the key dictation is off and the app still starts. Log failures with
+  the status and ElevenLabs' error identifier only, never with audio, transcripts, or the answer.
+  Never pass on its 401: the browser takes a 401 as an expired login.
   Recordings stop at five minutes and are refused over 10 MiB; each login session runs one
   transcription at a time with a 60-second timeout and no retries. Insert the cleaned text once into
   the terminal where recording began, without pressing Enter. Hiding the page, logging out,
@@ -177,7 +172,7 @@ bash scripts/start.sh
   do not record interactive activity.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.
-- Keep all `OIDC_*` variables and `SESSION_SECRET` out of terminal and chezmoi environments.
+- Keep all `OIDC_*` variables, `SESSION_SECRET`, and `ELEVENLABS_API_KEY` out of terminal and chezmoi environments.
   Express must retain them.
 - Also keep server and deployment settings (`NODE_ENV`, `PORT`, `HOST`, `PUBLIC_ORIGIN`, `TRUST_PROXY`, `UPLOAD_LIMIT_MIB`,
   `SOURCE_COMMIT`, `COOLIFY_*` metadata) out of those environments so they cannot change projects run in a
@@ -267,12 +262,6 @@ bash scripts/start.sh
   Their installers must support the documented architectures, reject unknown artifacts, and
   advance when newer compatible stable releases exist. Railpack is bundled for use in other
   projects; `railpack build` needs a BuildKit daemon, which the image does not provide. Coolify builds this application with its Dockerfile.
-- Install the architecture-independent Moondream Parakeet Ultra int8 sherpa-onnx model, a
-  post-training of NVIDIA Parakeet TDT 0.6B v3 with the same architecture and tokenizer, during the image
-  build with `scripts/install-voice-model.sh`, which pins its release asset URL and SHA-256 and
-  installs only the encoder, decoder, joiner, and tokens into `/opt/web-terminal/voice-model`. Keep
-  `bzip2` in the DNF list to extract it. Advance the model when a newer compatible sherpa-onnx
-  export is a measured improvement for short German and English dictation on a four-core CPU.
 - Chromium and the native `/etc/fonts` configuration support `agent-browser`; do not use
   agent-browser's runtime browser installer. Keep `FONTCONFIG_FILE=/etc/fonts/fonts.conf`,
   `FONTCONFIG_PATH=/etc/fonts`, and `AGENT_BROWSER_CONTENT_BOUNDARIES=1` in the terminal
