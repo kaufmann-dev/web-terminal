@@ -101,6 +101,8 @@ configure_rootless_podman_environment() {
   export _CONTAINERS_USERNS_CONFIGURED=
   export CONTAINERS_CONF="$PODMAN_CONTAINERS_CONF"
   export CONTAINERS_STORAGE_CONF="$PODMAN_STORAGE_CONF"
+  # Testcontainers would otherwise use the bridge gateway, which is unreachable from the terminal.
+  export TESTCONTAINERS_HOST_OVERRIDE=localhost
 }
 
 run_as_terminal() {
