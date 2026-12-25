@@ -114,15 +114,13 @@
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
      depending on the accent. --primary-ink is the accent as text on the page itself. The
      soft one fills buttons beside the main one, and selected things. It is transparent, so that it
-     fits every surface, and less so for pale accents, so that all look equally strong. The focus ring
-     is the accent itself, never a darker version of it, which would look like another color. */
+     fits every surface, and less so for pale accents, so that all look equally strong. */
   --primary: var(--brand-light);
   --primary-foreground: var(--brand-light-text);
   --primary-strong: var(--brand-light-hover); /* when hovered */
   --primary-ink: oklch(from var(--primary) min(l, 0.5) calc(c * min(1, 0.5 / l)) h);
   --primary-soft: oklch(from var(--primary) l c h / min(0.3, 0.1 / (1 - l)));
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 75%, var(--foreground));
-  --ring: var(--primary);
 
   /* States. Each has one hue, which its tag below shares. */
   --destructive: oklch(0.53 0.2 25);
@@ -170,7 +168,6 @@
   --primary-ink: oklch(from var(--primary) max(l, 0.7) calc(c * min(1, 0.3 / (1 - l))) h);
   --primary-soft: oklch(from var(--primary) l c h / calc(0.16 / l));
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 45%, var(--foreground));
-  --ring: var(--primary-ink);
 
   --destructive: oklch(0.69 0.185 25);
   --destructive-foreground: var(--brand-bg);
@@ -214,6 +211,7 @@
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 
+  --ring: var(--primary); /* outlines are always the accent itself, never a lighter or darker version of it */
   --primary-soft-strong: color-mix(in oklab, var(--foreground) 8%, var(--primary-soft));
   --selected: var(--primary-soft);
   --selected-foreground: var(--foreground);
