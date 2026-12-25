@@ -105,18 +105,19 @@
   --card-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --popover: #ffffff;
   --popover-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --secondary: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%);
+  --secondary: var(--muted);
   --secondary-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --muted: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%);
+  /* These two look exactly like the gray they start from when they lie on white. */
+  --muted: rgb(from oklch(from var(--primary) 0.937 calc(c * 0.04) h) calc(255 - (255 - r) / 0.11) calc(255 - (255 - g) / 0.11) calc(255 - (255 - b) / 0.11) / 0.11);
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 17%); /* one step stronger than --muted, such as when hovered */
+  --accent: rgb(from oklch(from var(--primary) 0.903 calc(c * 0.04) h) calc(255 - (255 - r) / 0.17) calc(255 - (255 - g) / 0.17) calc(255 - (255 - b) / 0.17) / 0.17); /* one step stronger than --muted, such as when hovered */
   --accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --sidebar: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --sidebar-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --sidebar-accent: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 17%);
+  --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --overlay: rgb(23 24 27 / 40%);
-  --input: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%); /* the fill of fields */
+  --input: var(--muted); /* the fill of fields */
 
   /* Lines */
   --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
