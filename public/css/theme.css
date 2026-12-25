@@ -103,10 +103,9 @@
   --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --popover: #ffffff;
-  /* These two look exactly like the gray they start from when they lie on white. */
-  --muted: rgb(from oklch(from var(--primary) 0.937 calc(c * 0.04) h) calc(255 - (255 - r) / 0.11) calc(255 - (255 - g) / 0.11) calc(255 - (255 - b) / 0.11) / 0.11);
+  --muted: oklch(from var(--primary) 0.55 calc(c * 0.3) h / 14.5%);
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-  --accent: rgb(from oklch(from var(--primary) 0.903 calc(c * 0.04) h) calc(255 - (255 - r) / 0.17) calc(255 - (255 - g) / 0.17) calc(255 - (255 - b) / 0.17) / 0.17); /* one step stronger than --muted, such as when hovered */
+  --accent: oklch(from var(--primary) 0.55 calc(c * 0.2) h / 22.5%); /* one step stronger than --muted, such as when hovered */
   --overlay: rgb(23 24 27 / 40%);
 
   /* Lines */
