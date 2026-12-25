@@ -375,14 +375,15 @@ option { background: var(--popover); color: var(--popover-foreground); }
 }
 
 /* Parts that scroll between others get a line at an edge only while something is hidden behind it: the
-   first two layers move with the content and cover the lines at its ends. */
+   first two layers move with the content and cover the lines at its ends. They reach past the lines on
+   both sides, because layers with a common edge let the line shine through on zoomed screens. */
 .app-dialog-body,
 .session-list {
   background:
-    linear-gradient(var(--card) 0 0) top / 100% 1px no-repeat local,
-    linear-gradient(var(--card) 0 0) bottom / 100% 1px no-repeat local,
-    linear-gradient(var(--border) 0 0) top / 100% 1px no-repeat scroll,
-    linear-gradient(var(--border) 0 0) bottom / 100% 1px no-repeat scroll;
+    linear-gradient(var(--card) 0 0) top / 100% 4px no-repeat local,
+    linear-gradient(var(--card) 0 0) bottom / 100% 4px no-repeat local,
+    linear-gradient(var(--border) 0 0) left 0 top 1px / 100% 1px no-repeat scroll,
+    linear-gradient(var(--border) 0 0) left 0 bottom 1px / 100% 1px no-repeat scroll;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
