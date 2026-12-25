@@ -218,7 +218,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   let jobs = [];
   let detailJob = null;
   let expandedRunId = null;
-  let expandLatestRun = false;
   let showPaused = false;
   const logs = new Map();
   let editingJob = null;
@@ -298,8 +297,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
         detailJob = job;
         jobs = jobs.map((entry) => (entry.id === job.id ? job : entry));
         if (expandedRunId && !job.runs.some((run) => run.id === expandedRunId)) expandedRunId = null;
-        if (expandLatestRun && job.runs[0]) expandedRunId = job.runs[0].id;
-        expandLatestRun = false;
         renderDetail();
         await loadExpandedLog();
       } else if (view === 'list') {
@@ -517,7 +514,6 @@ export function bindScheduledJobs({ document, apiRequest, getCsrfToken, closeSid
   function openDetail(job) {
     detailJob = { ...job, runs: job.runs || [] };
     expandedRunId = null;
-    expandLatestRun = true;
     logs.clear();
     showView('detail');
     renderDetail();
