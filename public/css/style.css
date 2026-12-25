@@ -374,18 +374,32 @@ option { background: var(--popover); color: var(--popover-foreground); }
   text-wrap: balance;
 }
 
-/* Parts that scroll between others get a line at an edge only while something is hidden behind it: the
-   first two layers move with the content and cover the lines at its ends. They reach past the lines on
-   both sides, because layers with a common edge let the line shine through on zoomed screens. */
+/* Parts that scroll between others get a line at an edge only while something is hidden behind it. It is a
+   border, so that neither the content nor the scrollbar crosses it. */
 .app-dialog-body,
 .session-list {
-  background:
-    linear-gradient(var(--card) 0 0) top / 100% 4px no-repeat local,
-    linear-gradient(var(--card) 0 0) bottom / 100% 4px no-repeat local,
-    linear-gradient(var(--border) 0 0) left 0 top 1px / 100% 1px no-repeat scroll,
-    linear-gradient(var(--border) 0 0) left 0 bottom 1px / 100% 1px no-repeat scroll;
+  border-block: 1px solid transparent;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+@supports (animation-timeline: scroll()) {
+  .app-dialog-body,
+  .session-list {
+    animation: line-above linear both, line-below linear both;
+    animation-timeline: scroll(self);
+    animation-range: 1px 2px, calc(100% - 2px) calc(100% - 1px);
+  }
+}
+
+@keyframes line-above {
+  from { border-top-color: transparent; }
+  to { border-top-color: var(--border); }
+}
+
+@keyframes line-below {
+  from { border-bottom-color: var(--border); }
+  to { border-bottom-color: transparent; }
 }
 
 /* Sign-in and error pages */
