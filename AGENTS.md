@@ -129,6 +129,8 @@ bash scripts/start.sh
   path is inserted once without executing anything. The browser re-encodes photos as JPEG at most
   2048 pixels wide or high, which drops metadata such as GPS location. A photo's path may be
   inserted up to 30 seconds after the terminal reconnects.
+- Programs that track the mouse select and copy by themselves; Shift+drag, and any drag elsewhere,
+  selects in xterm, which copies at once. Keep a selection visible until a click, typing, or scrolling.
 - Apply OSC 52 clipboard writes and ignore OSC 52 reads. `Ctrl+V` is reserved for browser paste of
   text or images; `Ctrl+Shift+V` is text only.
 - Keep workspace file access in `workspace-file-store.js`, opening at `TERMINAL_WORKDIR`, resolving
@@ -216,7 +218,8 @@ bash scripts/start.sh
   that are bold throughout with what follows.
 - The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`, because xterm.js needs plain hex
   values. Their backgrounds match `theme.css`, the cursor has the color of the text, and the ANSI
-  colors use the theme's state hues. Keep the minimum contrast ratio in the light theme, because
+  colors use the theme's state hues. The selection has the color of Claude Code's own (`selectionBg`),
+  so that selecting looks the same everywhere. Keep the minimum contrast ratio in the light theme, because
   programs choose colors for a dark background, and keep the dark entry free of it.
 - Size controls with `--control`, `--control-small`, and `--field-text`, which grow on phones and touch
   screens. Dialogs share the `.app-dialog` parts: a header with the title and a round Close button, a

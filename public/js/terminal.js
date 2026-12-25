@@ -15,7 +15,7 @@
       transformMobileTerminalInput,
     },
     { readClipboardContent },
-    { decodeOsc52ClipboardWrite },
+    { decodeOsc52ClipboardWrite, keepSelectionWhileHovering },
     { VoiceRecorder, bindVoiceControls },
     { bindFileExplorer },
     { bindScheduledJobs },
@@ -310,6 +310,7 @@
       }));
       this.terminal.open(terminalHost);
       this.terminalElement = this.terminal.element;
+      keepSelectionWhileHovering(this.terminal);
       this.mobileFocus = new MobileTerminalFocusManager(
         this.terminal,
         () => document.activeElement,

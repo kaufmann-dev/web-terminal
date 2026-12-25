@@ -26,3 +26,26 @@ test('OSC 52 queries and malformed payloads are ignored', async () => {
     assert.equal(decodeOsc52ClipboardWrite(payload), null, payload);
   }
 });
+
+test('hovering is kept from the program only while it would clear a selection', async () => {
+  const { keepSelectionWhileHovering } = await terminalClipboardModule;
+  const element = new EventTarget();
+  let selected = true;
+  const terminal = { element, modes: { mouseTrackingMode: 'any' }, hasSelection: () => selected };
+  keepSelectionWhileHovering(terminal);
+  const isStopped = (buttons) => {
+    const event = Object.assign(new Event('mousemove'), { buttons });
+    let stopped = false;
+    event.stopPropagation = () => { stopped = true; };
+    element.dispatchEvent(event);
+    return stopped;
+  };
+
+  assert.equal(isStopped(0), true);
+  assert.equal(isStopped(1), false);
+  selected = false;
+  assert.equal(isStopped(0), false);
+  selected = true;
+  terminal.modes.mouseTrackingMode = 'none';
+  assert.equal(isStopped(0), false);
+});

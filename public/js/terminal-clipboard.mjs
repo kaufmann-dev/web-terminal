@@ -19,3 +19,13 @@ export function decodeOsc52ClipboardWrite(payload) {
     return null;
   }
 }
+
+// Programs can ask for every mouse movement. xterm reports each one as input, and input clears the
+// selection, so a selection made with Shift would vanish at the first movement after it.
+export function keepSelectionWhileHovering(terminal) {
+  terminal.element.addEventListener('mousemove', (event) => {
+    if (!event.buttons && terminal.modes.mouseTrackingMode === 'any' && terminal.hasSelection()) {
+      event.stopPropagation();
+    }
+  }, { capture: true });
+}
