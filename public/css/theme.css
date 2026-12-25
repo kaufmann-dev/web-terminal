@@ -105,18 +105,18 @@
   --card-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --popover: #ffffff;
   --popover-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --secondary: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
+  --secondary: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%);
   --secondary-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --muted: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
+  --muted: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%);
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%); /* one step stronger than --muted, such as when hovered */
+  --accent: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 17%); /* one step stronger than --muted, such as when hovered */
   --accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --sidebar: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --sidebar-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --sidebar-accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%);
+  --sidebar-accent: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 17%);
   --sidebar-accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --overlay: rgb(23 24 27 / 40%);
-  --input: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%); /* the fill of fields */
+  --input: oklch(from var(--primary) 0.4 calc(c * 0.35) h / 11%); /* the fill of fields */
 
   /* Lines */
   --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
@@ -149,7 +149,7 @@
 
   /* The end of a card that holds a logo. The logo adds only the hue. */
   --logo-lightness: 0.915;
-  --logo-lightness-hover: 0.885;
+  --logo-lightness-hover: 0.86;
   --logo-chroma: 0.029;
 
   /* Data series, the same for every accent */
@@ -205,7 +205,7 @@
   --tag-text-tone: 0.83 0.08;
 
   --logo-lightness: 0.31;
-  --logo-lightness-hover: 0.36;
+  --logo-lightness-hover: 0.39;
   --logo-chroma: 0.037;
 
   --chart-1: #2191ff;
