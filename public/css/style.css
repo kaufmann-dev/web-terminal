@@ -378,7 +378,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
    border, so that neither the content nor the scrollbar crosses it. */
 .app-dialog-body,
 .session-list {
-  border-block: 1px solid transparent;
+  border-block: 2px solid transparent;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
