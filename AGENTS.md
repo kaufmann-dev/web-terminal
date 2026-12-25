@@ -218,8 +218,8 @@ bash scripts/start.sh
   that are bold throughout with what follows.
 - The terminal's colors are `TERMINAL_THEMES` in `public/js/theme.mjs`, because xterm.js needs plain hex
   values. Their backgrounds match `theme.css`, the cursor has the color of the text, and the ANSI
-  colors use the theme's state hues. The selection has the color of Claude Code's own (`selectionBg`),
-  so that selecting looks the same everywhere. Keep the minimum contrast ratio in the light theme, because
+  colors use the theme's state hues. The selection is a tint of the accent; do not
+  match it to the selection colors of programs. Keep the minimum contrast ratio in the light theme, because
   programs choose colors for a dark background, and keep the dark entry free of it.
 - Size controls with `--control`, `--control-small`, and `--field-text`, which grow on phones and touch
   screens. Dialogs share the `.app-dialog` parts: a header with the title and a round Close button, a
