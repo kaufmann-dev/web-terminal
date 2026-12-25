@@ -1266,9 +1266,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
     --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
     --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
     --popover: #ffffff;
-    --muted: oklch(from var(--primary) 0.55 calc(c * 0.3) h / 14.5%);
+    --muted: oklch(from var(--primary) 0.55 calc(c * 0.55) h / 7.5%); /* looks like --card on the page, and one step stronger on a card */
     --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-    --accent: oklch(from var(--primary) 0.55 calc(c * 0.2) h / 22.5%); /* one step stronger than --muted, such as when hovered */
+    --accent: oklch(from var(--primary) 0.55 calc(c * 0.3) h / 14.5%); /* one step stronger than --muted, such as when hovered */
     --overlay: rgb(23 24 27 / 40%);
 
     /* Lines */
@@ -1299,7 +1299,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
     /* The end of a card that holds a logo. The logo adds only the hue. */
     --logo-lightness: 0.915;
-    --logo-lightness-hover: 0.86;
+    --logo-lightness-hover: 0.885;
     --logo-chroma: 0.029;
 
     /* Data series, the same for every accent */

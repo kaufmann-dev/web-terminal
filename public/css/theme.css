@@ -103,9 +103,9 @@
   --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --popover: #ffffff;
-  --muted: oklch(from var(--primary) 0.55 calc(c * 0.3) h / 14.5%);
+  --muted: oklch(from var(--primary) 0.55 calc(c * 0.55) h / 7.5%); /* looks like --card on the page, and one step stronger on a card */
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.55 calc(c * 0.2) h / 22.5%); /* one step stronger than --muted, such as when hovered */
+  --accent: oklch(from var(--primary) 0.55 calc(c * 0.3) h / 14.5%); /* one step stronger than --muted, such as when hovered */
   --overlay: rgb(23 24 27 / 40%);
 
   /* Lines */
@@ -136,7 +136,7 @@
 
   /* The end of a card that holds a logo. The logo adds only the hue. */
   --logo-lightness: 0.915;
-  --logo-lightness-hover: 0.86;
+  --logo-lightness-hover: 0.885;
   --logo-chroma: 0.029;
 
   /* Data series, the same for every accent */
@@ -155,9 +155,9 @@
   --foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.222 calc(c * 0.04) h);
   --popover: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
-  --muted: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
+  --muted: oklch(from var(--primary) 0.94 calc(c * 0.15) h / 6%);
   --muted-foreground: oklch(from var(--primary) 0.721 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 15%);
+  --accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
   --overlay: rgb(0 0 0 / 64%);
 
   --border: oklch(from var(--primary) 0.359 calc(c * 0.04) h);
@@ -180,7 +180,7 @@
   --tag-text-tone: 0.83 0.08;
 
   --logo-lightness: 0.31;
-  --logo-lightness-hover: 0.39;
+  --logo-lightness-hover: 0.36;
   --logo-chroma: 0.037;
 
   --chart-1: #2191ff;
