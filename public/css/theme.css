@@ -96,25 +96,27 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces, each with its text color. The grays take their tint from the accent. */
+  /* Surfaces, each with its text color. The grays take their tint from the accent. Page, card, popover,
+     and sidebar are solid. What lies on them, such as --muted or a tag, is transparent, so that it is
+     as visible on each of them. */
   --background: #ffffff;
   --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --card-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --popover: #ffffff;
   --popover-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --secondary: oklch(from var(--primary) 0.937 calc(c * 0.04) h);
+  --secondary: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
   --secondary-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --muted: oklch(from var(--primary) 0.937 calc(c * 0.04) h);
+  --muted: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.903 calc(c * 0.04) h); /* one step stronger than --muted, such as when hovered */
+  --accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%); /* one step stronger than --muted, such as when hovered */
   --accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --sidebar: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
   --sidebar-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --sidebar-accent: oklch(from var(--primary) 0.903 calc(c * 0.04) h);
+  --sidebar-accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%);
   --sidebar-accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --overlay: rgb(23 24 27 / 40%);
-  --input: oklch(from var(--primary) 0.937 calc(c * 0.04) h); /* the fill of fields */
+  --input: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%); /* the fill of fields */
 
   /* Lines */
   --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
@@ -140,8 +142,9 @@
   --warning: oklch(0.5 0.1 78);
   --info: oklch(0.5 0.17 260);
 
-  /* Lightness and chroma of tags and of their text. Any hue goes with them. */
-  --tag-tone: 0.93 0.033;
+  /* Lightness, chroma, and opacity of tags, and the first two of their text. Any hue goes with them. */
+  --tag-tone: 0.75 0.15;
+  --tag-opacity: 30%;
   --tag-text-tone: 0.42 0.085;
 
   /* The end of a card that holds a logo. The logo adds only the hue. */
@@ -167,18 +170,18 @@
   --card-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --popover: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
   --popover-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --secondary: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
+  --secondary: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
   --secondary-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --muted: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
+  --muted: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
   --muted-foreground: oklch(from var(--primary) 0.721 calc(c * 0.04) h);
-  --accent: oklch(from var(--primary) 0.324 calc(c * 0.04) h);
+  --accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 15%);
   --accent-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --sidebar: oklch(from var(--primary) 0.222 calc(c * 0.04) h);
   --sidebar-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --sidebar-accent: oklch(from var(--primary) 0.324 calc(c * 0.04) h);
+  --sidebar-accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 15%);
   --sidebar-accent-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --overlay: rgb(0 0 0 / 64%);
-  --input: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
+  --input: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
 
   --border: oklch(from var(--primary) 0.359 calc(c * 0.04) h);
   --sidebar-border: oklch(from var(--primary) 0.359 calc(c * 0.04) h);
@@ -187,7 +190,7 @@
   --primary-foreground: var(--brand-dark-text);
   --primary-strong: var(--brand-dark-hover); /* when hovered */
   --primary-ink: oklch(from var(--primary) max(l, 0.7) calc(c * min(1, 0.3 / (1 - l))) h);
-  --primary-soft: color-mix(in oklab, var(--primary) 26%, var(--background));
+  --primary-soft: oklch(from var(--primary) l c h / calc(0.16 / l));
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 45%, var(--foreground));
   --ring: var(--primary-ink);
 
@@ -197,7 +200,8 @@
   --warning: oklch(0.8 0.14 78);
   --info: oklch(0.71 0.14 260);
 
-  --tag-tone: 0.3 0.055;
+  --tag-tone: 0.55 0.17;
+  --tag-opacity: 32%;
   --tag-text-tone: 0.83 0.08;
 
   --logo-lightness: 0.31;
@@ -224,13 +228,13 @@
   --selected-foreground: var(--foreground);
   --border-soft: color-mix(in srgb, var(--border) 60%, var(--background)); /* inside dense tables */
 
-  --success-tag: oklch(var(--tag-tone) 160);
+  --success-tag: oklch(var(--tag-tone) 160 / var(--tag-opacity));
   --success-tag-foreground: oklch(var(--tag-text-tone) 160);
-  --warning-tag: oklch(var(--tag-tone) 78);
+  --warning-tag: oklch(var(--tag-tone) 78 / var(--tag-opacity));
   --warning-tag-foreground: oklch(var(--tag-text-tone) 78);
-  --destructive-tag: oklch(var(--tag-tone) 25);
+  --destructive-tag: oklch(var(--tag-tone) 25 / var(--tag-opacity));
   --destructive-tag-foreground: oklch(var(--tag-text-tone) 25);
-  --info-tag: oklch(var(--tag-tone) 260);
+  --info-tag: oklch(var(--tag-tone) 260 / var(--tag-opacity));
   --info-tag-foreground: oklch(var(--tag-text-tone) 260);
 
   --overlay-blur: 6px;

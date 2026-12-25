@@ -237,7 +237,7 @@ a.icon-button[aria-disabled="true"] { pointer-events: none; }
 :autofill {
   -webkit-text-fill-color: var(--foreground);
   caret-color: var(--foreground);
-  box-shadow: inset 0 0 0 100vmax var(--input);
+  box-shadow: inset 0 0 0 100vmax var(--input), inset 0 0 0 100vmax var(--card);
 }
 
 input[type="checkbox"] {
@@ -350,7 +350,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
   white-space: nowrap;
 }
 
-.tag[data-hue] { background: oklch(var(--tag-tone) var(--hue)); color: oklch(var(--tag-text-tone) var(--hue)); }
+.tag[data-hue] { background: oklch(var(--tag-tone) var(--hue) / var(--tag-opacity)); color: oklch(var(--tag-text-tone) var(--hue)); }
 .tag[data-hue="0"] { --hue: 255; }
 .tag[data-hue="1"] { --hue: 215; }
 .tag[data-hue="2"] { --hue: 290; }
@@ -543,7 +543,6 @@ option { background: var(--popover); color: var(--popover-foreground); }
 @media (hover: hover) {
   .sidebar-button:hover:not(:disabled),
   .session-row:not(:has(.session-name-input)):hover { background: var(--muted); }
-  .session-row .icon-button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--accent); }
   .session-row .session-delete:hover:not(:disabled) { background: var(--destructive-tag); color: var(--destructive-tag-foreground); }
   .legal a:hover { color: var(--foreground); }
 }
@@ -591,7 +590,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .connection-status { top: 12px; }
 .clipboard-status { bottom: 12px; }
 .connection-status.is-error,
-.clipboard-status.is-error { background: var(--destructive-tag); color: var(--destructive-tag-foreground); border-color: transparent; }
+.clipboard-status.is-error { background-image: linear-gradient(var(--destructive-tag), var(--destructive-tag)); color: var(--destructive-tag-foreground); border-color: transparent; }
 .connection-status button { margin: -2px -4px -2px 0; pointer-events: auto; }
 
 .terminal-placeholder {
@@ -810,13 +809,8 @@ option { background: var(--popover); color: var(--popover-foreground); }
   .jobs-disclosure:hover,
   .upload-breadcrumb:hover { background: var(--muted); }
   .upload-breadcrumb:hover { color: var(--foreground); }
-  .files-entry .icon-button:hover,
-  .dialog-close:hover:not(:disabled),
-  .jobs-item:hover .status-badge[data-tone="idle"],
-  .jobs-item[data-enabled="false"]:hover .status-badge:not([data-tone="running"]),
-  .jobs-disclosure:hover .status-badge[data-tone="idle"],
-  .jobs-item:hover .button { background: var(--accent); }
-  .jobs-item .button:hover:not(:disabled) { background: var(--border); }
+  .dialog-close:hover:not(:disabled) { background: var(--accent); }
+  .jobs-item[data-enabled="false"]:hover .status-badge:not([data-tone="running"]) { color: var(--foreground); }
   .upload-dropzone:hover:not(:disabled, [data-dragging]) { color: var(--foreground); border-color: var(--muted-foreground); }
 }
 
@@ -972,7 +966,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 16px; height: 16px; cursor: inherit; }
 
-/* Laid over the cell's own color, because --selected is transparent and fixed columns cover others. */
+/* Fills of cells are laid over the cell's own color, because they are transparent and fixed columns
+   cover others. */
 .jsonl-grid .is-current,
 .jsonl-grid td[aria-selected="true"] { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
 .jsonl-grid .is-current .jsonl-row-menu { color: inherit; font-weight: 600; }
@@ -1028,9 +1023,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(.is-current):hover,
   .jsonl-grid .jsonl-filters td:not(:first-child, .jsonl-filler):hover,
-  .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background: var(--muted); }
+  .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-row, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
-  .jsonl-grid tbody tr:hover .tag:not([data-hue]) { background: var(--accent); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
   th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .icon { visibility: hidden; }
   th:hover:not([aria-sort]) .jsonl-arrow { visibility: visible; }
@@ -1265,25 +1259,27 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   :root {
     color-scheme: light;
 
-    /* Surfaces, each with its text color. The grays take their tint from the accent. */
+    /* Surfaces, each with its text color. The grays take their tint from the accent. Page, card, popover,
+       and sidebar are solid. What lies on them, such as --muted or a tag, is transparent, so that it is
+       as visible on each of them. */
     --background: #ffffff;
     --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
     --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
     --card-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
     --popover: #ffffff;
     --popover-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-    --secondary: oklch(from var(--primary) 0.937 calc(c * 0.04) h);
+    --secondary: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
     --secondary-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-    --muted: oklch(from var(--primary) 0.937 calc(c * 0.04) h);
+    --muted: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%);
     --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
-    --accent: oklch(from var(--primary) 0.903 calc(c * 0.04) h); /* one step stronger than --muted, such as when hovered */
+    --accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%); /* one step stronger than --muted, such as when hovered */
     --accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
     --sidebar: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
     --sidebar-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-    --sidebar-accent: oklch(from var(--primary) 0.903 calc(c * 0.04) h);
+    --sidebar-accent: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 12%);
     --sidebar-accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
     --overlay: rgb(23 24 27 / 40%);
-    --input: oklch(from var(--primary) 0.937 calc(c * 0.04) h); /* the fill of fields */
+    --input: oklch(from var(--primary) 0.25 calc(c * 0.2) h / 7.5%); /* the fill of fields */
 
     /* Lines */
     --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
@@ -1309,8 +1305,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
     --warning: oklch(0.5 0.1 78);
     --info: oklch(0.5 0.17 260);
 
-    /* Lightness and chroma of tags and of their text. Any hue goes with them. */
-    --tag-tone: 0.93 0.033;
+    /* Lightness, chroma, and opacity of tags, and the first two of their text. Any hue goes with them. */
+    --tag-tone: 0.75 0.15;
+    --tag-opacity: 30%;
     --tag-text-tone: 0.42 0.085;
 
     /* The end of a card that holds a logo. The logo adds only the hue. */
