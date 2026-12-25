@@ -169,6 +169,35 @@ test('orders PTY output, restores snapshots, and streams live bytes', async () =
   await manager.deleteSession(id);
 });
 
+test('snapshots keep the mouse report format and a hidden cursor', async () => {
+  const { manager, ptys } = createFakeManager();
+  const { id } = manager.createSession();
+  const session = manager.sessions.get(id);
+  const restore = async () => {
+    const socket = new FakeSocket();
+    await manager.attachClient(id, socket, 'login-1', 80, 24);
+    const restored = new Terminal({ allowProposedApi: true, cols: 80, rows: 24 });
+    await writeTerminal(restored, binaryMessages(socket)[0].toString('utf8'));
+    const { coreMouseService, coreService } = restored._core;
+    const modes = [restored.modes.mouseTrackingMode, coreMouseService.activeEncoding, coreService.isCursorHidden];
+    restored.dispose();
+    return modes;
+  };
+
+  ptys[0].emitData('\x1b[?1003h\x1b[?1006h\x1b[?25l');
+  await session.queue;
+  assert.deepEqual(await restore(), ['any', 'SGR', true]);
+
+  ptys[0].emitData('\x1b[?1016h');
+  await session.queue;
+  assert.deepEqual(await restore(), ['any', 'SGR_PIXELS', true]);
+
+  ptys[0].emitData('\x1b[?1003l\x1b[?1016l\x1b[?25h');
+  await session.queue;
+  assert.deepEqual(await restore(), ['none', 'DEFAULT', false]);
+  await manager.deleteSession(id);
+});
+
 test('a slow browser and a flood pause the program instead of growing or disconnecting', async () => {
   const { manager, ptys } = createFakeManager();
   const { id } = manager.createSession();

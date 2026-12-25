@@ -138,6 +138,14 @@ function folderLabel(directory) {
   return directory === '~' || directory === '/' ? directory : path.posix.basename(directory);
 }
 
+// The serializer leaves out the mouse report format and a hidden cursor, and xterm has no public way
+// to read them. Without the format, programs ignore the mouse after a reconnect.
+function serializeMissingModes(terminal) {
+  const { coreMouseService, coreService } = terminal._core;
+  const mouseFormat = { SGR: '\x1b[?1006h', SGR_PIXELS: '\x1b[?1016h' }[coreMouseService.activeEncoding] ?? '';
+  return mouseFormat + (coreService.isCursorHidden ? '\x1b[?25l' : '');
+}
+
 function writeTerminal(terminal, data) {
   return new Promise((resolve) => terminal.write(data, resolve));
 }
@@ -366,7 +374,7 @@ class TerminalSessionManager {
       const snapshot = session.serializeAddon.serialize({
         scrollback: MAX_SCROLLBACK,
         excludeAltBuffer: false,
-      });
+      }) + serializeMissingModes(session.terminal);
 
       if (!this._sendJson(session, client, { type: 'snapshot' })) {
         return;

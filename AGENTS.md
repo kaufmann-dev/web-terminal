@@ -83,6 +83,8 @@ bash scripts/start.sh
   toolbar's first row that opens the session list.
 - Feed PTY output through headless xterm before sending it. Reconnect snapshots must serialize
   retained normal scrollback and the active/alternate screen before live output resumes.
+  `@xterm/addon-serialize` omits some terminal modes, such as the mouse report format; add those in
+  `serializeMissingModes`.
   The browser confirms displayed output with `displayed` messages. While more than 256 KiB is
   unparsed or unconfirmed, the PTY is not read, which blocks the program instead of buffering.
 - Browser disconnects, refresh, session switching, and logout must detach clients without stopping
