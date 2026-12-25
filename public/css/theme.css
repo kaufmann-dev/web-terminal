@@ -109,7 +109,7 @@
   --overlay: rgb(23 24 27 / 40%);
 
   /* Lines */
-  --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
+  --border: oklch(from var(--primary) 0.891 calc(c * 0.13) h);
 
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
      depending on the accent. --primary-ink is the accent as text on the page itself. The
