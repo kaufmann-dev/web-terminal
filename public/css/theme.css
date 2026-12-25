@@ -96,32 +96,21 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces, each with its text color. The grays take their tint from the accent. Page, card, popover,
+  /* Surfaces and text. The grays take their tint from the accent. Page, card, popover,
      and sidebar are solid. What lies on them, such as --muted or a tag, is transparent, so that it is
      as visible on each of them. */
   --background: #ffffff;
   --foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
-  --card-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --popover: #ffffff;
-  --popover-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --secondary: var(--muted);
-  --secondary-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   /* These two look exactly like the gray they start from when they lie on white. */
   --muted: rgb(from oklch(from var(--primary) 0.937 calc(c * 0.04) h) calc(255 - (255 - r) / 0.11) calc(255 - (255 - g) / 0.11) calc(255 - (255 - b) / 0.11) / 0.11);
   --muted-foreground: oklch(from var(--primary) 0.485 calc(c * 0.04) h);
   --accent: rgb(from oklch(from var(--primary) 0.903 calc(c * 0.04) h) calc(255 - (255 - r) / 0.17) calc(255 - (255 - g) / 0.17) calc(255 - (255 - b) / 0.17) / 0.17); /* one step stronger than --muted, such as when hovered */
-  --accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --sidebar: oklch(from var(--primary) 0.967 calc(c * 0.04) h);
-  --sidebar-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: oklch(from var(--primary) 0.209 calc(c * 0.04) h);
   --overlay: rgb(23 24 27 / 40%);
-  --input: var(--muted); /* the fill of fields */
 
   /* Lines */
   --border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
-  --sidebar-border: oklch(from var(--primary) 0.891 calc(c * 0.04) h);
 
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
      depending on the accent. --primary-ink is the accent as text on the page itself. The
@@ -168,24 +157,13 @@
   --background: var(--brand-bg);
   --foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --card: oklch(from var(--primary) 0.222 calc(c * 0.04) h);
-  --card-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --popover: oklch(from var(--primary) 0.273 calc(c * 0.04) h);
-  --popover-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --secondary: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
-  --secondary-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --muted: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
   --muted-foreground: oklch(from var(--primary) 0.721 calc(c * 0.04) h);
   --accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 15%);
-  --accent-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --sidebar: oklch(from var(--primary) 0.222 calc(c * 0.04) h);
-  --sidebar-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
-  --sidebar-accent: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 15%);
-  --sidebar-accent-foreground: oklch(from var(--primary) 0.94 calc(c * 0.04) h);
   --overlay: rgb(0 0 0 / 64%);
-  --input: oklch(from var(--primary) 0.94 calc(c * 0.1) h / 10%);
 
   --border: oklch(from var(--primary) 0.359 calc(c * 0.04) h);
-  --sidebar-border: oklch(from var(--primary) 0.359 calc(c * 0.04) h);
 
   --primary: var(--brand-dark);
   --primary-foreground: var(--brand-dark-text);
@@ -221,9 +199,22 @@
 .light,
 .dark,
 [data-theme] {
+  /* Other names for the colors above, which shadcn components use */
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --input: var(--muted); /* the fill of fields */
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
+
   --primary-soft-strong: color-mix(in oklab, var(--foreground) 8%, var(--primary-soft));
   --selected: var(--primary-soft);
   --selected-foreground: var(--foreground);
