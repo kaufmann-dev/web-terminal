@@ -972,8 +972,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 16px; height: 16px; cursor: inherit; }
 
+/* Laid over the cell's own color, because --selected is transparent and fixed columns cover others. */
 .jsonl-grid .is-current,
-.jsonl-grid td[aria-selected="true"] { background: var(--selected); color: var(--selected-foreground); }
+.jsonl-grid td[aria-selected="true"] { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
 .jsonl-grid .is-current .jsonl-row-menu { color: inherit; font-weight: 600; }
 .jsonl-grid td[aria-selected="true"] { outline: 2px solid var(--ring); outline-offset: -2px; }
 .jsonl-grid td.is-editing { z-index: 4; outline: 0; }
@@ -1290,14 +1291,14 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
     /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
        depending on the accent. --primary-ink is the accent as text on the page itself. The
-       soft one fills buttons beside the main one, and selected things. It is as strong for every accent,
-       and visible on --card as well. The focus ring is the accent itself, never a
-       darker version of it, which would look like another color. */
+       soft one fills buttons beside the main one, and selected things. It is transparent, so that it
+       fits every surface, and less so for pale accents, so that all look equally strong. The focus ring
+       is the accent itself, never a darker version of it, which would look like another color. */
     --primary: var(--brand-light);
     --primary-foreground: var(--brand-light-text);
     --primary-strong: var(--brand-light-hover); /* when hovered */
     --primary-ink: oklch(from var(--primary) min(l, 0.5) calc(c * min(1, 0.5 / l)) h);
-    --primary-soft: oklch(from var(--primary) 0.9 min(c, 0.065) h);
+    --primary-soft: oklch(from var(--primary) l c h / min(0.3, 0.1 / (1 - l)));
     --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 75%, var(--foreground));
     --ring: var(--primary);
 

@@ -122,14 +122,14 @@
 
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
      depending on the accent. --primary-ink is the accent as text on the page itself. The
-     soft one fills buttons beside the main one, and selected things. It is as strong for every accent,
-     and visible on --card as well. The focus ring is the accent itself, never a
-     darker version of it, which would look like another color. */
+     soft one fills buttons beside the main one, and selected things. It is transparent, so that it
+     fits every surface, and less so for pale accents, so that all look equally strong. The focus ring
+     is the accent itself, never a darker version of it, which would look like another color. */
   --primary: var(--brand-light);
   --primary-foreground: var(--brand-light-text);
   --primary-strong: var(--brand-light-hover); /* when hovered */
   --primary-ink: oklch(from var(--primary) min(l, 0.5) calc(c * min(1, 0.5 / l)) h);
-  --primary-soft: oklch(from var(--primary) 0.9 min(c, 0.065) h);
+  --primary-soft: oklch(from var(--primary) l c h / min(0.3, 0.1 / (1 - l)));
   --primary-soft-foreground: color-mix(in oklab, var(--primary-ink) 75%, var(--foreground));
   --ring: var(--primary);
 
