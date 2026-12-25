@@ -220,7 +220,16 @@ class TerminalSessionManager {
     return this.readForeground(session.ptyProcess.pid)?.directory ?? null;
   }
 
-  createSession() {
+  // The new shell starts where the given session is. That folder may be deleted or unreadable by now,
+  // and a shell that cannot enter its folder exits at once.
+  createSession(currentSessionId) {
+    let cwd = this.getSessionDirectory(currentSessionId) ?? this.terminalWorkdir;
+    try {
+      fs.accessSync(cwd, fs.constants.X_OK);
+    } catch {
+      cwd = this.terminalWorkdir;
+    }
+
     let id;
     do {
       id = crypto.randomBytes(4).toString('hex');
@@ -244,7 +253,7 @@ class TerminalSessionManager {
           name: 'xterm-256color',
           cols: INITIAL_COLS,
           rows: INITIAL_ROWS,
-          cwd: this.terminalWorkdir,
+          cwd,
           env: this.terminalEnvironment,
           encoding: 'utf8',
         },

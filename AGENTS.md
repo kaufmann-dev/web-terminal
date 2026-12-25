@@ -302,7 +302,8 @@ bash scripts/start.sh
   UID/GID 1000.
 - Keep `TERMINAL_WORKDIR` defaulted to `/code` and `TERMINAL_HOME` defaulted to the effective work
   directory. Both must be absolute, directory creation must remain idempotent, and new PTY
-  sessions must start in `TERMINAL_WORKDIR` with the managed terminal Bash configuration.
+  sessions must start with the managed terminal Bash configuration in the active session's working
+  directory, or in `TERMINAL_WORKDIR` when no session is open or that directory cannot be entered.
 - The terminal PATH must put `$TERMINAL_HOME/.local/bin` first and `/app/node_modules/.bin` second,
   include `/usr/local/bin`, and preserve the image PATH so pinned CLIs, user scripts, locally installed
   image commands, and native distribution packages are callable.

@@ -994,8 +994,12 @@ function createWebTerminal(options = {}) {
   });
 
   app.post('/api/terminal-sessions', requireApiAuth, doubleCsrfProtection, (req, res) => {
+    const { currentSession } = req.body ?? {};
+    if (currentSession !== undefined && !isValidTerminalSessionId(currentSession)) {
+      return res.status(400).json({ error: 'Invalid terminal session ID.' });
+    }
     try {
-      const terminalSession = sessionManager.createSession();
+      const terminalSession = sessionManager.createSession(currentSession);
       recordHttpActivity(req);
       return res.status(201).json({ session: terminalSession });
     } catch (err) {

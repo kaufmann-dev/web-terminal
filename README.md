@@ -28,7 +28,7 @@ left off: your shells keep running when you close the tab.
 
 | Task                   | How                                                                |
 | ---------------------- | ------------------------------------------------------------------ |
-| Start a shell          | **New session** in the sidebar                                     |
+| Start a shell          | **New session** in the sidebar; it opens in the current folder     |
 | Rename or move a shell | Pencil button on the open session; clear the name to undo          |
 | Copy                   | Select text; it is copied automatically                            |
 | Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                            |
@@ -106,7 +106,7 @@ Never add `--privileged`, `SYS_ADMIN`, or the host's Docker or Podman socket.
 | `OIDC_CLIENT_SECRET` | Yes      | Client secret                                                                        |
 | `SESSION_SECRET`     | Yes      | Random string of at least 32 characters                                              |
 | `PUBLIC_ORIGIN`      | Yes      | Address in the browser without a path, such as `https://terminal.example.com`        |
-| `TERMINAL_WORKDIR`   | No       | Where new sessions start (default `/code`)                                           |
+| `TERMINAL_WORKDIR`   | No       | Where sessions start when none is open (default `/code`)                             |
 | `TERMINAL_HOME`      | No       | Home directory (default `TERMINAL_WORKDIR`)                                          |
 | `UPLOAD_LIMIT_MIB`   | No       | Largest upload per file in MiB (default `100`)                                       |
 | `ELEVENLABS_API_KEY` | No       | Turns on dictation; the key needs access to Speech to Text                           |

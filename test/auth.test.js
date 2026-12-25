@@ -296,9 +296,11 @@ test('interactive HTTP activity extends idle expiry but passive requests do not'
 test('accepted terminal-session mutations count as interactive activity', async (t) => {
   let currentTime = 1_800_000_000_000;
   const ids = new Set();
+  const currentSessions = [];
   const sessionManager = {
     listSessions: () => [...ids].map((id) => ({ id, label: '~', program: 'bash', directory: '~' })),
-    createSession: () => {
+    createSession: (currentSession) => {
+      currentSessions.push(currentSession);
       ids.add('0a1b2c3d');
       return { id: '0a1b2c3d' };
     },
@@ -325,6 +327,15 @@ test('accepted terminal-session mutations count as interactive activity', async 
   assert.equal(createResponse.status, 201);
   assert.deepEqual(await createResponse.json(), { session: { id: '0a1b2c3d' } });
   assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime);
+
+  const createFrom = (currentSession) => fetch(`${baseUrl}/api/terminal-sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrfToken, Cookie: cookieHeader(cookies) },
+    body: JSON.stringify({ currentSession }),
+  });
+  assert.equal((await createFrom('0a1b2c3d')).status, 201);
+  assert.equal((await createFrom('../etc')).status, 400);
+  assert.deepEqual(currentSessions, [undefined, '0a1b2c3d']);
 
   currentTime += 1000;
   const pollResponse = await fetch(`${baseUrl}/api/terminal-sessions`, {

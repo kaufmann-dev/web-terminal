@@ -133,6 +133,30 @@ test('creates sessions under distinct generated IDs', async () => {
   await manager.shutdown();
 });
 
+test('starts a session in the folder of the current one, else in the work directory', async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'terminal-cwd-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const directories = [];
+  let current = directory;
+  const { manager } = createFakeManager({
+    spawnPty: (file, args, options) => {
+      directories.push(options.cwd);
+      return new FakePty(41000 + directories.length);
+    },
+    readForeground: () => (current ? { group: 1, program: 'bash', directory: current } : null),
+  });
+  const { id } = manager.createSession();
+  manager.createSession(id);
+  manager.createSession('ffffffff');
+  current = `${directory}/gone (deleted)`;
+  manager.createSession(id);
+  current = null;
+  manager.createSession(id);
+  const workdir = process.cwd();
+  assert.deepEqual(directories, [workdir, directory, workdir, workdir, workdir]);
+  await manager.shutdown();
+});
+
 test('orders PTY output, restores snapshots, and streams live bytes', async () => {
   const { manager, ptys } = createFakeManager();
   const { id } = manager.createSession();

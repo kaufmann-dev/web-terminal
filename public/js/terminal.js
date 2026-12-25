@@ -1289,7 +1289,8 @@
   function postSession() {
     return apiRequest('/api/terminal-sessions', {
       method: 'POST',
-      headers: { 'CSRF-Token': csrfToken },
+      headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrfToken },
+      body: JSON.stringify({ currentSession: activeSessionId ?? undefined }),
     });
   }
 
