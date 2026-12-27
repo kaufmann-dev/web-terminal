@@ -653,7 +653,9 @@ test('real node-pty deletion terminates a foreground child process', {
   assert.ok(processIds.length > 1, 'expected a foreground sleep process in the PTY session');
   await manager.deleteSession(id);
 
-  for (const pid of processIds) {
-    assert.equal(isRunning(pid), false);
+  // Deletion ends with the shell; the kernel may need a moment longer for the other signaled processes.
+  for (let attempt = 0; attempt < 20 && processIds.some(isRunning); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  assert.deepEqual(processIds.filter(isRunning), []);
 });
