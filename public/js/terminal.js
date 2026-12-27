@@ -312,22 +312,17 @@
         fontWeightBold: '600',
         lineHeight: 1,
         scrollback: 10000,
+        // Links that programs mark up with OSC 8. Their text can hide the address, so hovering shows it.
+        linkHandler: {
+          activate: (event, url) => this.openLink(event, url),
+          hover: (_event, url) => { this.terminal.element.title = url; },
+          leave: () => { this.terminal.element.removeAttribute('title'); },
+        },
         ...TERMINAL_THEMES[currentTheme()],
       });
       this.fitAddon = new FitAddon();
       this.terminal.loadAddon(this.fitAddon);
-      this.terminal.loadAddon(new WebLinksAddon((event, url) => {
-        // Dragging across part of a URL selects and copies it instead of opening it.
-        if (this.terminal.hasSelection()) {
-          return;
-        }
-        const path = isPlainClick(event) ? filePathFromUrl(url, window.location.origin) : null;
-        if (path) {
-          openLinkedFile(path);
-        } else {
-          window.open(url, '_blank', 'noopener');
-        }
-      }));
+      this.terminal.loadAddon(new WebLinksAddon((event, url) => this.openLink(event, url)));
       this.terminal.open(terminalHost);
       this.terminalElement = this.terminal.element;
       keepSelectionWhileHovering(this.terminal);
@@ -398,6 +393,19 @@
       this.fitAndNotify();
       if (!this.suspended) {
         this.connect();
+      }
+    }
+
+    openLink(event, url) {
+      // Dragging across part of a URL selects and copies it instead of opening it.
+      if (this.terminal.hasSelection()) {
+        return;
+      }
+      const path = isPlainClick(event) ? filePathFromUrl(url, window.location.origin) : null;
+      if (path) {
+        openLinkedFile(path);
+      } else {
+        window.open(url, '_blank', 'noopener');
       }
     }
 

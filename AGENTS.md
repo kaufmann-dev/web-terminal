@@ -124,9 +124,11 @@ bash scripts/start.sh
   at its top level. The random root belongs to one server process, so a second instance never touches it. Remove a
   session's folder when the session ends and the root at shutdown. Scheduled jobs get no such folder.
 - `public/js/file-viewer.mjs` is the only place that shows files in the app: from Previews, from Files, and from
-  file links in the terminal. Clicks with a modifier key stay ordinary links. Frames keep keys and touches to
-  themselves, so stepping must always work with the footer buttons too. Above 720px a list of all files stands
-  beside the open one; its thumbnails are the image files themselves, loaded lazily and only up to 5 MiB.
+  file links in the terminal. Those are plain addresses or marked up with OSC 8; without its own `linkHandler`,
+  xterm.js opens the second kind itself after a warning. Clicks with a modifier key stay ordinary links. Frames
+  keep keys and touches to themselves, so stepping must always work with the footer buttons too. Above
+  720px a list of all files stands beside the open one; its thumbnails are the image files themselves, loaded
+  lazily and only up to 5 MiB.
   A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
