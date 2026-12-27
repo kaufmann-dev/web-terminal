@@ -262,7 +262,7 @@ input[type="search"] { appearance: textfield; }
 input[type="search"]::-webkit-search-cancel-button {
   width: 16px;
   height: 16px;
-  margin: 0 0 0 4px;
+  margin: auto 0 auto 4px; /* Safari centers it only through the automatic margins. */
   appearance: none;
   background: var(--muted-foreground);
   mask: var(--mark-clear);
