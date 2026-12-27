@@ -161,17 +161,19 @@ bash scripts/start.sh
   Framed pages have the class `preview-framed` and lie on the dialog's surface instead of in a box of their own,
   as text files do.
   Show task-list checkboxes and link bare `http(s)` addresses, as GitHub does.
-  Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
-  top-level keys head rows, nested mappings become tables with keys as column headings, and lists
-  become single-row tables, capped at 1,000 values. Each top-level nested table scrolls on its own so
-  long values in other rows wrap to the page. Invalid or oversized frontmatter is shown as an
-  escaped YAML code block.
+  Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency and capped at 1,000 values, by the
+  shape of its values and never by their names: a mapping has a row for each key at every level, a list of plain
+  values becomes tags, and mappings of plain values with a key in common become a table with a row for each.
+  Colors get a swatch. Each nested top-level value scrolls on its own so long values in other rows wrap to the
+  page. Invalid or oversized frontmatter is shown as an escaped YAML code block.
   Render `$…$` and `$$…$$` math with the exact `katex` and `@mdit/plugin-katex-slim`
   dependencies, with untrusted commands off and no server log of document content. Render
   `mermaid` fences with the exact `beautiful-mermaid` dependency as inline SVG colored by theme
   tokens, without its external font import; a diagram it cannot render falls back to the code block
   with an escaped note. Diagrams shrink to at most 70% of their rendered width on screen and scroll
-  beyond that; printouts fit them to the page. Both plugin packages are ES modules loaded with `import()`. The diagrams'
+  beyond that; printouts fit them to the page. They lie on the page without a box: `style.css` overrides
+  some of the library's internal `--_*` colors and its corners, so check those names when updating it.
+  Both plugin packages are ES modules loaded with `import()`. The diagrams'
   `<style>` blocks are the only reason the reader's policy allows inline style elements; it still
   runs no script.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only

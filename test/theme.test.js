@@ -38,8 +38,7 @@ test('every color comes from the shared theme', () => {
 
   const shared = tokens(theme);
   const own = new Set([...rest.matchAll(/(--[a-z0-9-]+):/g)].map(([, name]) => name));
-  // The diagram library reads these two names with a meaning of its own.
-  assert.deepEqual([...own].filter((name) => name in shared), ['--accent', '--muted']);
+  assert.deepEqual([...own].filter((name) => name in shared), []);
   const setByScripts = ['--jsonl-gutter', '--mobile-visual-viewport-offset-top', '--diagram-width'];
   for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) {
     assert.ok(name in shared || own.has(name) || setByScripts.includes(name), name);

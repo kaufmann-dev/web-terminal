@@ -888,6 +888,13 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
     '```',
     '',
     '```mermaid',
+    'graph LR',
+    '  L[Light] --> O[Own] --> P[Plain]',
+    '  style L fill:#f9d5d5',
+    '  style O fill:#eee,color:#c00',
+    '```',
+    '',
+    '```mermaid',
     'pie',
     '  "A" : 1',
     '```',
@@ -912,6 +919,10 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
   // Arrows without spaces must not become part of a node's name.
   for (const label of ['Start', 'Ok?', 'yes', 'a--b; c']) assert.ok(html.includes(`>${label}<`), label);
   assert.doesNotMatch(html, />Start--</);
+  // Text on a shape with a color of its own contrasts with that color, unless the document sets it too.
+  for (const [label, color] of [['Light', 'color\\(from #f9d5d5 xyz-d65 [^"]+'], ['Own', '#c00'], ['Plain', 'var\\(--_text\\)']]) {
+    assert.match(html, new RegExp(`fill="${color}"[^>]*>${label}<`));
+  }
   assert.doesNotMatch(html, /<img|fonts\.googleapis\.com|<script/);
   assert.match(html, /<p class="markdown-diagram-error">Diagram could not be rendered: [^<]+<\/p>\n<pre><code class="language-mermaid">pie/);
 
@@ -941,6 +952,13 @@ test('Markdown preview shows YAML frontmatter as a table', async (t) => {
     'description: Uses <b> & more',
     'tags: [a, b]',
     'meta: {owner: me, since: 2026-01-01}',
+    'colors: {ink: "#0a1B2c", bad: "#fff;x", glass: "rgba(0, 0, 0, 0.5)"}',
+    'fonts: {big: {size: 2, weight: 7}, small: {size: 1}}',
+    'deep: {a: {b: [1]}}',
+    'pairs: [[1, 2], x]',
+    'authors: [{name: A, url: u}, {name: B}]',
+    'jobs: {build: {os: linux}, deploy: {host: h}}',
+    'issue: "#123"',
     'empty:',
     '---',
     '',
@@ -950,10 +968,25 @@ test('Markdown preview shows YAML frontmatter as a table', async (t) => {
     + '<table><tbody><tr><th scope="row">name</th><td>demo</td></tr>'
     + '<tr><th scope="row">description</th><td>Uses &lt;b&gt; &amp; more</td></tr>'
     + '<tr><th scope="row">tags</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="tags" tabindex="0">'
-    + '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div></td></tr>'
+    + '<span class="tag">a</span> <span class="tag">b</span></div></td></tr>'
     + '<tr><th scope="row">meta</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="meta" tabindex="0">'
-    + '<table><thead><tr><th>owner</th><th>since</th></tr></thead>'
-    + '<tbody><tr><td>me</td><td>2026-01-01</td></tr></tbody></table></div></td></tr>'
+    + '<table><tbody><tr><th scope="row">owner</th><td>me</td></tr><tr><th scope="row">since</th><td>2026-01-01</td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">colors</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="colors" tabindex="0">'
+    + '<table><tbody><tr><th scope="row">ink</th><td><span class="markdown-swatch" style="background: #0a1B2c"></span>#0a1B2c</td></tr><tr><th scope="row">bad</th><td>#fff;x</td></tr>'
+    + '<tr><th scope="row">glass</th><td><span class="markdown-swatch" style="background: rgba\\(0, 0, 0, 0.5\\)"></span>rgba\\(0, 0, 0, 0.5\\)</td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">fonts</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="fonts" tabindex="0">'
+    + '<table class="markdown-records"><thead><tr><td></td><th>size</th><th>weight</th></tr></thead><tbody>'
+    + '<tr><th scope="row">big</th><td>2</td><td>7</td></tr><tr><th scope="row">small</th><td>1</td><td></td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">deep</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="deep" tabindex="0">'
+    + '<table><tbody><tr><th scope="row">a</th><td><table><tbody><tr><th scope="row">b</th><td><span class="tag">1</span></td></tr></tbody></table></td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">pairs</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="pairs" tabindex="0">'
+    + '<table class="markdown-records"><tbody><tr><td><span class="tag">1</span> <span class="tag">2</span></td></tr><tr><td>x</td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">authors</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="authors" tabindex="0">'
+    + '<table class="markdown-records"><thead><tr><th>name</th><th>url</th></tr></thead><tbody>'
+    + '<tr><td>A</td><td>u</td></tr><tr><td>B</td><td></td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">jobs</th><td><div class="markdown-frontmatter-scroll" role="region" aria-label="jobs" tabindex="0">'
+    + '<table><tbody><tr><th scope="row">build</th><td><table><tbody><tr><th scope="row">os</th><td>linux</td></tr></tbody></table></td></tr><tr><th scope="row">deploy</th><td><table><tbody><tr><th scope="row">host</th><td>h</td></tr></tbody></table></td></tr></tbody></table></div></td></tr>'
+    + '<tr><th scope="row">issue</th><td>#123</td></tr>'
     + '<tr><th scope="row">empty</th><td></td></tr></tbody></table></div>\n<h1 id="md-title">Title</h1>'));
   assert.doesNotMatch(html, /<hr>|<h2/);
 

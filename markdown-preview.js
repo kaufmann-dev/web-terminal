@@ -15,6 +15,8 @@ const markdown = new MarkdownIt({ html: false, linkify: true });
 markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 const MAX_FRONTMATTER_VALUES = 1000;
+// Goes into a style attribute, so nothing but a color may match. Three digits could be an issue number.
+const COLOR = /^(?:#(?:[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 const DIAGRAM_FONT_IMPORT = /^\s*@import url\('https:\/\/fonts\.googleapis\.com\/[^']*'\);\n/gm;
 
 // Both packages are ES modules that cannot be required. Math renders with KaTeX; KaTeX's strict-mode
@@ -144,6 +146,19 @@ markdown.renderer.rules.table_open = (tokens, index, options, _env, renderer) =>
 markdown.renderer.rules.table_close = (tokens, index, options, _env, renderer) =>
   renderer.renderToken(tokens, index, options) + '</div>\n';
 
+// A shape that the document fills with its own color keeps the theme's text color, which can be unreadable
+// on it. Unless the document sets that too, the text gets black or white, whichever contrasts more with the
+// fill. `y` is the fill's luminance, and at 0.18 both contrast equally.
+function contrastDiagramText(svg) {
+  return svg.replace(/<g class="node"[\s\S]*?<\/g>/g, (node) => {
+    const fill = node.match(/ fill="([^"]*)"/)?.[1];
+    if (!fill || /^(?:var\(|none$|transparent$)/i.test(fill)) return node;
+    const channel = 'clamp(0, (0.18 - y) * 1e9, 1)';
+    const color = `fill="color(from ${fill} xyz-d65 calc(0.95 * ${channel}) ${channel} calc(1.09 * ${channel}))"`;
+    return node.replaceAll('fill="var(--_text)"', () => color);
+  });
+}
+
 // beautiful-mermaid reads `A-->B` as a node named `A--` and rejects `graph TD;`. Outside labels, put
 // spaces around flowchart arrows and end statements with line breaks.
 const FLOWCHART_PARTS = /"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|\|[^|]*\||;|<?(?:--+|-\.+-|==+)>?/g;
@@ -157,9 +172,8 @@ function normalizeDiagram(source) {
   });
 }
 
-// Diagram colors come from the page's theme tokens. The SVG defines --bg, --fg, and --line itself. It
-// reads --accent and --muted as the colors of arrows and text, which the stylesheet sets for it, and
-// inherits --border. The stylesheet sizes each diagram from the width the renderer gives it.
+// Diagram colors come from the page's theme tokens. Inside the SVG, --accent, --muted, --surface, and --border
+// are the library's names for the options below. The stylesheet sizes each diagram from the width the renderer gives it.
 const renderFence = markdown.renderer.rules.fence;
 markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   const token = tokens[index];
@@ -168,44 +182,58 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   }
   try {
     const svg = env.renderMermaid(normalizeDiagram(token.content), {
-      bg: 'var(--block)', fg: 'var(--foreground)', line: 'var(--muted-foreground)', transparent: true, font: 'Inter',
+      bg: 'var(--page)', fg: 'var(--foreground)', line: 'var(--muted-foreground)', accent: 'var(--muted-foreground)',
+      muted: 'var(--muted-foreground)', surface: 'var(--diagram-fill)', border: 'transparent',
+      transparent: true, font: 'Inter',
     });
     const width = Math.ceil(svg.match(/^<svg [^>]*?\bwidth="([\d.]+)"/)[1]);
     return `<div class="markdown-diagram" style="--diagram-width: ${width}px" role="region" `
-      + 'aria-label="Scrollable diagram" tabindex="0">' + svg.replace(DIAGRAM_FONT_IMPORT, '') + '</div>\n';
+      + 'aria-label="Scrollable diagram" tabindex="0">' + contrastDiagramText(svg.replace(DIAGRAM_FONT_IMPORT, '')) + '</div>\n';
   } catch (error) {
     return '<p class="markdown-diagram-error">Diagram could not be rendered: '
       + escapeHtml(error.message) + '</p>\n' + renderFence(tokens, index, options, env, renderer);
   }
 };
 
-// YAML frontmatter is shown as a table like GitHub's: top-level keys head the rows, keys of nested
-// mappings head their columns, and lists become single-row tables. Each top-level nested table scrolls
-// on its own, so long text in other rows still wraps to the page. The value budget stops aliases from
-// expanding without bound.
+// YAML frontmatter is shown by the shape of its values, whatever their names. A mapping has a row for each key,
+// at every level. A list of plain values becomes tags. Mappings of plain values that belong together, because
+// they are in one list or mapping and have a key in common, become a table with a row for each. Lines separate
+// the entries of lists and tables, but not the keys of a mapping. Each nested
+// top-level value scrolls on its own, so long text in other rows still wraps to the page. The value budget stops
+// aliases from expanding without bound.
+const isPlain = (value) => value === null || typeof value !== 'object';
+const isRecord = (value) => !isPlain(value) && !Array.isArray(value) && Object.values(value).every(isPlain);
+const haveCommonKey = ([first, ...rest]) => Object.keys(first).some((key) => rest.every((item) => Object.hasOwn(item, key)));
+
 function frontmatterTable(data) {
   let budget = MAX_FRONTMATTER_VALUES;
+  const heading = (key) => '<th scope="row">' + escapeHtml(key) + '</th>';
   const cell = (value) => {
     if (--budget < 0) throw new RangeError('Frontmatter is too large.');
     if (value === null || value === undefined) return '';
-    if (Array.isArray(value)) {
-      return '<table><tbody><tr>' + value.map((item) => '<td>' + cell(item) + '</td>').join('') + '</tr></tbody></table>';
+    if (isPlain(value)) {
+      const text = escapeHtml(String(value));
+      return COLOR.test(value) ? `<span class="markdown-swatch" style="background: ${text}"></span>${text}` : text;
     }
-    if (typeof value === 'object') {
-      const entries = Object.entries(value);
-      return '<table><thead><tr>' + entries.map(([key]) => '<th>' + escapeHtml(key) + '</th>').join('')
-        + '</tr></thead><tbody><tr>' + entries.map(([, item]) => '<td>' + cell(item) + '</td>').join('')
-        + '</tr></tbody></table>';
-    }
-    return escapeHtml(String(value));
+    const isList = Array.isArray(value);
+    const items = Object.values(value);
+    if (isList && items.every(isPlain)) return items.map((item) => '<span class="tag">' + cell(item) + '</span>').join(' ');
+    if (items.length > 1 && items.every(isRecord) && haveCommonKey(items)) return records(value, isList);
+    return (isList ? '<table class="markdown-records">' : '<table>') + '<tbody>' + Object.entries(value).map(([key, item]) => (
+      '<tr>' + (isList ? '' : heading(key)) + '<td>' + cell(item) + '</td></tr>')).join('') + '</tbody></table>';
   };
-  return '<table><tbody>' + Object.entries(data).map(([key, value]) => {
-    const content = value !== null && typeof value === 'object'
-      ? '<div class="markdown-frontmatter-scroll" role="region" aria-label="' + escapeHtml(key)
-        + '" tabindex="0">' + cell(value) + '</div>'
-      : cell(value);
-    return '<tr><th scope="row">' + escapeHtml(key) + '</th><td>' + content + '</td></tr>';
-  }).join('') + '</tbody></table>';
+  const records = (value, isList) => {
+    const keys = [...new Set(Object.values(value).flatMap(Object.keys))];
+    return '<table class="markdown-records"><thead><tr>' + (isList ? '' : '<td></td>')
+      + keys.map((key) => '<th>' + escapeHtml(key) + '</th>').join('') + '</tr></thead><tbody>'
+      + Object.entries(value).map(([name, item]) => '<tr>' + (isList ? '' : heading(name))
+        + keys.map((key) => '<td>' + cell(Object.hasOwn(item, key) ? item[key] : null) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table>';
+  };
+  return '<table><tbody>' + Object.entries(data).map(([key, value]) => (
+    '<tr>' + heading(key) + '<td>' + (isPlain(value) ? cell(value)
+      : '<div class="markdown-frontmatter-scroll" role="region" aria-label="' + escapeHtml(key)
+        + '" tabindex="0">' + cell(value) + '</div>') + '</td></tr>')).join('') + '</tbody></table>';
 }
 
 function renderFrontmatter(source) {

@@ -247,7 +247,7 @@ input[type="checkbox"] {
   flex: 0 0 auto;
   margin: 0;
   appearance: none;
-  background: var(--background);
+  background: transparent;
   border: 1px solid var(--muted-foreground);
   border-radius: 4px;
   print-color-adjust: exact;
@@ -894,15 +894,15 @@ html:has(> .preview-page) { scroll-padding-top: 72px; }
 body.preview-page {
   --preview-gutter: clamp(16px, 5vw, 40px);
   --prose: 760px;
-  /* The fill of blocks set apart from the text */
-  --block: var(--card);
+  /* The surface below the text */
+  --page: var(--background);
   height: auto;
   min-height: 100%;
 }
 
 /* In the file viewer a page lies on the dialog's surface and scrolls like the dialog's other parts. */
 html:has(> .preview-framed) { overflow: hidden; }
-body.preview-framed { --preview-gutter: 24px; --block: var(--background); height: 100dvh; min-height: 0; background: var(--card); scroll-padding-top: 16px; }
+body.preview-framed { --preview-gutter: 24px; --page: var(--card); height: 100dvh; min-height: 0; background: var(--card); scroll-padding-top: 16px; }
 .preview-framed .markdown-prose { padding-block: 8px 32px; }
 
 .preview-header { position: sticky; top: 0; z-index: 1; flex: 0 0 auto; background: var(--background); }
@@ -943,33 +943,73 @@ body.preview-framed { --preview-gutter: 24px; --block: var(--background); height
 .markdown-prose hr { margin-block: 2em; border: 0; border-top: 1px solid var(--border); }
 
 /* Blocks set apart from the text are filled. */
-.markdown-prose :is(blockquote, pre),
-.markdown-diagram { background: var(--block); border-radius: var(--radius); print-color-adjust: exact; }
+.markdown-prose :is(blockquote, pre) { background: var(--muted); border-radius: var(--radius); print-color-adjust: exact; }
 .markdown-prose blockquote { margin-inline: 0; padding: 12px 16px; }
 .markdown-prose blockquote > :last-child { margin-block-end: 0; }
-.markdown-prose blockquote :is(blockquote, pre, :not(pre) > code) { background: var(--muted); }
 .markdown-prose code { font: 0.875em/1.55 var(--font-code); }
-.markdown-prose :not(pre) > code { padding: 0.12em 0.3em; background: var(--block); border-radius: var(--radius-tag); print-color-adjust: exact; }
-.markdown-prose pre { padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.markdown-prose :not(pre) > code { padding: 0.12em 0.3em; background: var(--muted); border-radius: var(--radius-tag); print-color-adjust: exact; }
+.markdown-prose pre { padding: 12px 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .markdown-prose img { max-width: 100%; height: auto; vertical-align: middle; }
 .markdown-table { overflow-x: auto; }
 .markdown-table table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
-.markdown-table :is(th, td) { min-width: 7rem; padding: 6px 12px; border: 1px solid var(--border-soft); overflow-wrap: normal; text-align: start; }
+.markdown-table :is(th, td) { min-width: 7rem; padding: 6px 12px; overflow-wrap: normal; text-align: start; }
+.markdown-table :is(th, td):first-child { padding-left: 0; }
+.markdown-table :is(th, td):last-child { padding-right: 0; }
+.markdown-table tr + tr > * { border-top: 1px solid var(--border-soft); }
+.markdown-table thead > tr > * { border-bottom: 1px solid var(--border); }
 .markdown-table th { font-size: 12px; font-weight: 600; }
 .markdown-frontmatter :is(th, td) { min-width: 0; vertical-align: top; }
-.markdown-frontmatter :is(th[scope="row"], td :is(th, td)) { white-space: nowrap; }
+.markdown-frontmatter th { white-space: nowrap; }
 .markdown-frontmatter > table > tbody > tr > td { width: 100%; max-width: 0; }
 .markdown-frontmatter-scroll { overflow-x: auto; }
 .markdown-frontmatter-scroll table { width: auto; }
-/* The diagram's own names for the colors of its arrows and secondary text */
-.markdown-diagram { --accent: var(--foreground); --muted: var(--muted-foreground); overflow-x: auto; }
+.markdown-frontmatter-scroll table:not(.markdown-records) > tbody > tr > * { padding-block: 0 4px; border: 0; }
+.markdown-frontmatter-scroll table > :first-child > tr:first-child > * { padding-top: 0; }
+.markdown-frontmatter-scroll table > :last-child > tr:last-child > * { padding-bottom: 0; }
+.markdown-frontmatter .tag { max-width: 100%; white-space: normal; }
+.markdown-swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 1px solid var(--border); border-radius: 4px; print-color-adjust: exact; }
+/* Diagrams lie on the page without a box: filled shapes, and lines only where they connect or divide. The
+   server passes the main colors; names that start with `--_` are the library's own, for parts without an
+   option. Shapes that a document colors itself keep their colors. */
+/* `--muted` on the page, but solid, so that no line shows through a shape */
+.markdown-prose { --diagram-line: var(--border); --diagram-fill: color-mix(in srgb, oklch(from var(--muted) l c h / 1) 12%, var(--page)); }
+.markdown-diagram { overflow-x: auto; }
+.markdown-diagram svg {
+  --_text-faint: var(--muted-foreground);
+  --_inner-stroke: transparent;
+  --_group-hdr: transparent;
+  --_key-badge: var(--page);
+  --xychart-color-0: var(--chart-1);
+  --xychart-color-1: var(--chart-2);
+  --xychart-color-2: var(--chart-3);
+  --xychart-color-3: var(--chart-4);
+  --xychart-color-4: var(--chart-5);
+}
+.markdown-diagram :is(.node[data-shape="rectangle"], .node[data-shape="subroutine"]) rect { rx: var(--radius-tag); ry: var(--radius-tag); }
+.markdown-diagram :is(.node[data-shape="rounded"], .actor, .class-node, .entity) > rect:first-of-type { rx: var(--radius); ry: var(--radius); }
+.markdown-diagram :is(.subgraph, .block) > rect { rx: var(--radius-card); ry: var(--radius-card); }
+.markdown-diagram :is(.subgraph, .block) > rect:first-of-type { stroke: var(--diagram-line); }
+.markdown-diagram .block > rect + rect { fill: var(--page); }
+.markdown-diagram .note > polygon:first-of-type { fill: var(--diagram-fill); }
+.markdown-diagram :is(.node, .class-node, .entity) line { stroke: var(--page); stroke-width: 1.5px; }
+.markdown-diagram .node[data-shape="cylinder"] line { stroke: none; }
+.markdown-diagram .node[data-shape="cylinder"] ellipse:last-of-type { stroke: var(--page); stroke-width: 1.5px; }
+.markdown-diagram :is(.class-node, .entity) text[font-weight="700"] { font-weight: 600; }
+.markdown-diagram svg .xychart-grid { fill: var(--diagram-line); }
+.markdown-diagram svg .xychart-bar { stroke: none; }
+.markdown-diagram svg .xychart-bar.xychart-color-0 { fill: var(--chart-1); }
+.markdown-diagram svg .xychart-bar.xychart-color-1 { fill: var(--chart-2); }
+.markdown-diagram svg .xychart-bar.xychart-color-2 { fill: var(--chart-3); }
+.markdown-diagram svg .xychart-bar.xychart-color-3 { fill: var(--chart-4); }
+.markdown-diagram svg .xychart-bar.xychart-color-4 { fill: var(--chart-5); }
+.markdown-diagram svg .xychart-line-shadow { display: none; }
 /* Wide diagrams shrink to 70% of their size at most, which keeps labels near 9px, and scroll beyond. */
 .markdown-diagram svg {
   display: block;
   width: min(var(--diagram-width), max(100%, var(--diagram-width) * 0.7));
   height: auto;
-  margin-inline: auto;
+  margin: -12px auto; /* Every diagram has a margin of its own. */
 }
 .markdown-diagram-error { margin-block: 0 0.5em; color: var(--muted-foreground); font-size: 14px; }
 .markdown-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
@@ -1049,7 +1089,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-value .tag:last-child { margin-right: 0; }
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 16px; height: 16px; cursor: inherit; }
-.jsonl-check input:not(:checked) { background: transparent; }
 
 /* Fills of cells are laid over the cell's own color, because they are transparent and fixed columns
    cover others. */
