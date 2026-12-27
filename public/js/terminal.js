@@ -20,7 +20,7 @@
     { bindFileExplorer },
     { createFileViewer, fileName, previewItems },
     { filePathFromUrl },
-    { isPlainClick },
+    { bindSearchShortcut, dialogSearch, isPlainClick },
     { bindScheduledJobs },
     { preparePhoto },
     { createSessionList, titleText },
@@ -119,6 +119,7 @@
   window.addEventListener('pagehide', () => voice.cancel());
   window.addEventListener('beforeunload', () => voice.cancel());
 
+  bindSearchShortcut(document, () => dialogSearch(document));
   const viewer = createFileViewer({
     document,
     onAuthExpired: () => { window.location.href = '/'; },

@@ -24,7 +24,7 @@ const JSONL_CSP = [
 const HEADER_CONTENT = `<div class="jsonl-find">
         <label class="search-field">
           ${iconMarkup('search')}
-          <input id="jsonl-search" type="search" placeholder="Search all columns" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <input id="jsonl-search" type="search" placeholder="Search all columns" title="Search all columns (Ctrl+K)" aria-label="Search all columns" autocomplete="off" autocapitalize="none" spellcheck="false">
         </label>
         <button id="jsonl-clear" class="button" type="button" hidden>Clear filters</button>
       </div>

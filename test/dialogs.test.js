@@ -39,3 +39,30 @@ test('dialogs close only for a press and release outside them', async () => {
   allowed = false;
   assert.equal(press(outside, outside), 0);
 });
+
+test('Ctrl+K focuses the search of the topmost dialog and is left alone without one', async () => {
+  const { bindSearchShortcut, dialogSearch } = await import('../public/js/dialogs.mjs');
+  const calls = [];
+  const field = (name) => ({ focus: () => calls.push(name), select() {} });
+  const withSearch = (search) => ({ querySelector: (selector) => (selector.startsWith('input') ? search : null) });
+  const framing = (contentDocument) => ({ querySelector: (selector) => (selector === 'iframe' ? { contentDocument } : null) });
+  const files = withSearch(field('files'));
+  let open = [];
+  let press;
+  const document = { addEventListener: (_type, listener) => { press = listener; }, querySelectorAll: () => open };
+  bindSearchShortcut(document, () => dialogSearch(document));
+  const taken = (dialogs, event) => {
+    open = dialogs;
+    let prevented = false;
+    press({ key: 'k', ctrlKey: true, preventDefault: () => { prevented = true; }, ...event });
+    return prevented;
+  };
+
+  assert.equal(taken([]), false, 'the shell keeps the key');
+  assert.equal(taken([files]), true);
+  assert.equal(taken([files], { ctrlKey: false, metaKey: true, key: 'K' }), true);
+  assert.equal(taken([files], { shiftKey: true }), false);
+  assert.equal(taken([files, framing({ getElementById: () => field('table') })]), true);
+  assert.equal(taken([files, framing(null)]), false, 'a sandboxed page');
+  assert.deepEqual(calls, ['files', 'files', 'table']);
+});

@@ -38,6 +38,7 @@ left off: your shells keep running when you close the tab.
 | Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab               |
 | See an agent's results | **Previews**, or click the link in the terminal                      |
 | Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                   |
+| Search                 | `Ctrl+K` in **Files** and in tables                                  |
 | Upload                 | Drop files on the terminal or on **Files**                           |
 | Show hidden files      | Eye button in **Files**                                              |
 | Edit a table           | Open the `.jsonl` file, then **Edit**; every change is saved at once |

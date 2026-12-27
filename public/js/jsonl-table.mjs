@@ -7,7 +7,7 @@ import { enteredDate, shownText } from './jsonl-dates.mjs';
 import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
-import { closeOnOutsideClick } from './dialogs.mjs';
+import { bindSearchShortcut, closeOnOutsideClick } from './dialogs.mjs';
 import { icon } from './icons.mjs';
 import { bindTheme } from './theme.mjs';
 
@@ -984,12 +984,7 @@ function renderToggles() {
 }
 
 search.addEventListener('input', updateView);
-document.addEventListener('keydown', (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k' || dialog.open) return;
-  event.preventDefault();
-  search.focus();
-  search.select();
-});
+bindSearchShortcut(document, () => (dialog.open ? null : search));
 get('clear').addEventListener('click', () => {
   clearFilters();
   search.focus({ preventScroll: true });
