@@ -140,10 +140,10 @@ export function createFileViewer({ document, onAuthExpired }) {
   }
 
   function placeText(bytes, size) {
-    const text = element('pre', 'code-block', new TextDecoder().decode(bytes, { stream: true }));
+    const text = element('pre', 'code-block viewer-text', new TextDecoder().decode(bytes, { stream: true }));
     text.tabIndex = 0;
     const cut = size > bytes.byteLength;
-    place('text', ...(cut ? [element('p', 'viewer-note', `Only the first 512 KiB of ${formatBytes(size)} are shown.`)] : []), text);
+    place('page', ...(cut ? [element('p', 'viewer-note', `Only the first 512 KiB of ${formatBytes(size)} are shown.`)] : []), text);
   }
 
   function renderHeader() {

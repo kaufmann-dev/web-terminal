@@ -156,7 +156,8 @@ bash scripts/start.sh
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   Links open in a new tab, except those to headings and other Markdown files, because the viewer frames the reader.
   A framed reader (`Sec-Fetch-Dest: iframe`) leaves out its header, and a framed table keeps only its tools there.
-  Framed pages have the class `preview-framed` and lie on the dialog's surface instead of in a box of their own.
+  Framed pages have the class `preview-framed` and lie on the dialog's surface instead of in a box of their own,
+  as text files do.
   Show task-list checkboxes and link bare `http(s)` addresses, as GitHub does.
   Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
   top-level keys head rows, nested mappings become tables with keys as column headings, and lists
