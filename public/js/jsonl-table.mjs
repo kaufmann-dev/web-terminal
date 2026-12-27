@@ -252,17 +252,33 @@ function rowMenuButton(id, line) {
   return button;
 }
 
+// The closed field shows the chosen option, so that one goes without its number of rows, which may not fit.
+function labelFilterOptions(control) {
+  for (const option of control.options) {
+    const { name, count } = option.dataset;
+    option.text = count === undefined || option.selected ? name : `${name} (${count})`;
+  }
+}
+
 function fillFilterOptions(control, column) {
   const query = filters.get(column) ?? '';
   const cells = columnCells(column);
   const counts = valueCounts(cells);
   const blanks = cells.filter(isBlank).length;
-  const options = [new Option('All', '')];
-  for (const [value, count] of counts) options.push(new Option(`${value} (${count.toLocaleString()})`, `=${value}`));
-  if (blanks || query === '=') options.push(new Option(`Empty (${blanks.toLocaleString()})`, '='));
-  if (query && !options.some((option) => option.value === query)) options.push(new Option(query.replace(/^=/, ''), query));
+  const options = [];
+  const add = (name, value, count) => {
+    const option = new Option(name, value);
+    option.dataset.name = name;
+    if (count !== undefined) option.dataset.count = count.toLocaleString();
+    options.push(option);
+  };
+  add('All', '');
+  for (const [value, count] of counts) add(value, `=${value}`, count);
+  if (blanks || query === '=') add('Empty', '=', blanks);
+  if (query && !options.some((option) => option.value === query)) add(query.replace(/^=/, ''), query);
   control.replaceChildren(...options);
   control.value = query;
+  labelFilterOptions(control);
 }
 
 function filterControl(column) {
@@ -284,6 +300,7 @@ function filterControl(column) {
   const mark = () => control.classList.toggle('is-active', Boolean(control.value.trim()));
   control.addEventListener('input', () => {
     filters.set(column, control.value);
+    if (picks) labelFilterOptions(control);
     mark();
     updateView();
   });
@@ -315,6 +332,7 @@ function renderHead() {
     header.append(content, resizeHandle(column, header));
     names.append(header);
     const filter = element('td');
+    filter.dataset.kind = header.dataset.kind;
     filter.append(filterControl(column), icon('funnel'));
     queries.append(filter);
   }
