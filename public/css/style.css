@@ -1076,9 +1076,7 @@ body.preview-wide {
 .jsonl-grid tbody td:nth-child(2) { font-weight: 500; }
 
 .jsonl-grid thead { position: sticky; top: 0; z-index: 5; }
-.jsonl-grid thead:not(:has(.jsonl-filters[hidden])) tr:first-child > * { border-bottom-width: 0; }
-.jsonl-grid thead tr:last-child > *,
-.jsonl-grid thead:has(.jsonl-filters[hidden]) tr > * { border-bottom-color: var(--border); }
+.jsonl-grid thead tr > * { border-bottom-color: var(--border); }
 .jsonl-head { display: flex; height: 35px; align-items: stretch; }
 .jsonl-grid .jsonl-sort { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 600; text-align: start; }
 .jsonl-sort > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1196,9 +1194,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background-repeat: repeat; box-shadow: 0 -1px var(--muted); }
-  /* Likewise the line on a hovered heading's left. Its line above the filters shows only here, where both have the same color. */
+  /* Likewise the line on a hovered heading's left. */
   .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover { background-repeat: repeat; box-shadow: -1px 0 var(--muted); }
-  .jsonl-grid thead:not(:has(.jsonl-filters[hidden])) tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover { box-shadow: -1px 0 var(--muted), inset 0 -1px var(--muted); }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
