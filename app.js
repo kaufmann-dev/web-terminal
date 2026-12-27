@@ -307,6 +307,17 @@ function rejectUpgrade(socket, statusCode, message) {
 }
 
 // RFC 5987 encoding for Content-Disposition filename* values.
+// The browser may have left while the source was opened. `pipeline` then throws and leaves the source open, and
+// Node ends the whole process when it later collects an open file.
+function sendStream(source, res, done = () => {}) {
+  if (res.destroyed) {
+    source.destroy();
+    done();
+    return;
+  }
+  pipeline(source, res, done);
+}
+
 function encodeFilename(name) {
   return encodeURIComponent(name)
     .replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
@@ -900,7 +911,7 @@ function createWebTerminal(options = {}) {
       await file.handle.close();
       return res.end();
     }
-    return pipeline(file.handle.createReadStream({ start, end }), res, () => {});
+    return sendStream(file.handle.createReadStream({ start, end }), res);
   });
 
   // Saves an edited table over the version it was loaded from.
@@ -948,7 +959,7 @@ function createWebTerminal(options = {}) {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeFilename(`${archive.name}.zip`)}`,
       'X-Content-Type-Options': 'nosniff',
     });
-    return pipeline(archive.stream, res, () => {
+    return sendStream(archive.stream, res, () => {
       abort.abort();
       archiveRequests.delete(abort);
     });

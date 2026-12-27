@@ -202,6 +202,8 @@ bash scripts/start.sh
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
   The files other than PDFs, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
   File and folder reads require authentication and do not record interactive activity.
+- Close every `FileHandle` on every path. Node ends the whole process, and with it all sessions, when it collects an
+  open one. Send files and archives with `sendStream`, because `pipeline` leaves its source open if the browser has left.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.
 - Keep all `OIDC_*` variables, `SESSION_SECRET`, and `ELEVENLABS_API_KEY` out of terminal and chezmoi environments.

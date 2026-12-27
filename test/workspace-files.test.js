@@ -1259,3 +1259,39 @@ test('graceful shutdown ends folder archives that are still streaming', async (t
   await service.stop();
   await assert.rejects(async () => { while (!(await reader.read()).done); });
 });
+
+test('a browser that leaves while a file or folder is opened leaves nothing open', async (t) => {
+  const { service, base, headers, directory } = await serviceFixture(t);
+  await fs.writeFile(path.join(directory, 'project', 'photo.png'), 'x'.repeat(200 * 1024));
+  const { openFile, archive } = WorkspaceFileStore.prototype;
+  t.after(() => Object.assign(WorkspaceFileStore.prototype, { openFile, archive }));
+  const connections = () => new Promise((resolve) => service.server.getConnections((_error, count) => resolve(count)));
+  let leave;
+  let opened;
+  // Hands over the opened source only after the connection has closed.
+  const afterLeaving = (open) => async function openLate(...options) {
+    const result = await open.apply(this, options);
+    leave();
+    while (await connections()) await new Promise((resolve) => setTimeout(resolve, 5));
+    opened(result);
+    return result;
+  };
+  WorkspaceFileStore.prototype.openFile = afterLeaving(openFile);
+  WorkspaceFileStore.prototype.archive = afterLeaving(archive);
+  const request = (url) => new Promise((resolve) => {
+    opened = resolve;
+    const pending = http.get(`${base}${url}`, { headers, agent: false });
+    pending.on('error', () => {});
+    leave = () => pending.destroy();
+  });
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  const { handle } = await request(`/api/files/content${directory}/project/photo.png`);
+  await settled();
+  assert.equal(handle.fd, -1);
+  const { stream } = await request(`/api/files/archive?path=${encodeURIComponent(path.join(directory, 'project'))}`);
+  await settled();
+  assert.equal(stream.destroyed, true);
+  const open = await Promise.all((await fs.readdir('/proc/self/fd')).map((fd) => fs.readlink(`/proc/self/fd/${fd}`).catch(() => '')));
+  assert.deepEqual(open.filter((target) => target.startsWith(directory)), []);
+});
