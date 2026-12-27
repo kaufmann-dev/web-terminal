@@ -1193,12 +1193,12 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 @media (hover: hover) {
   .toggle:hover { background: var(--muted); color: var(--foreground); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
-  .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover,
+  .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background-repeat: repeat; box-shadow: 0 -1px var(--muted); }
   /* Likewise the line on a hovered heading's left. Its line above the filters shows only here, where both have the same color. */
-  .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover { background-repeat: repeat; box-shadow: -1px 0 var(--muted); }
-  .jsonl-grid thead:not(:has(.jsonl-filters[hidden])) tr:first-child > th:not(:first-child, .is-current):hover { box-shadow: -1px 0 var(--muted), inset 0 -1px var(--muted); }
+  .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover { background-repeat: repeat; box-shadow: -1px 0 var(--muted); }
+  .jsonl-grid thead:not(:has(.jsonl-filters[hidden])) tr:first-child > th:not(:first-child, .is-current, .jsonl-filler):hover { box-shadow: -1px 0 var(--muted), inset 0 -1px var(--muted); }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
