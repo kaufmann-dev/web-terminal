@@ -993,7 +993,7 @@ if (readOnly) {
   get('history').hidden = true;
   // The viewer has a bar of its own at the bottom, so what the footer says moves up to the search.
   const footer = get('count').parentElement;
-  search.parentElement.append(get('count'));
+  search.parentElement.after(get('count'));
   get('clear').after(get('hidden'), get('status'));
   footer.remove();
 }

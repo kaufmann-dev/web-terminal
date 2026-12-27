@@ -1103,10 +1103,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .preview-framed .jsonl-scroll { --jsonl-cell: var(--card); }
 .preview-framed .jsonl-grid .jsonl-filters td { background: linear-gradient(var(--muted), var(--muted)), var(--card); }
 .preview-framed .jsonl-grid .is-current:first-child { background-image: none; }
-.preview-framed .search-field { display: flex; align-items: center; }
 #jsonl-count,
 #jsonl-status { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.search-field > #jsonl-count { padding-right: 16px; }
+.jsonl-find > #jsonl-count { margin-inline: 8px; }
 .preview-framed #jsonl-hidden-details { top: 56px; right: auto; bottom: auto; left: var(--preview-gutter); }
 [popover].menu { inset: auto; max-width: min(360px, calc(100% - 32px)); margin: 0; }
 #jsonl-hidden-details { right: 16px; bottom: 48px; padding: 10px 14px; }
@@ -1195,6 +1194,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .preview-wide .preview-file { flex: 1 1 calc(100% - 2 * var(--control) - 12px); }
   .jsonl-find { order: 1; min-width: 120px; flex: 1 1 120px; flex-wrap: wrap; margin-inline: 0; }
   .jsonl-find .search-field { max-width: none; flex: 1 1 100%; }
+  /* There is no room beside the search field, so the count shares a line with "Clear filters". */
+  .jsonl-find > #jsonl-count { margin-left: 0; }
+  .jsonl-find:has(> #jsonl-clear[hidden]) > #jsonl-count { display: none; }
   .jsonl-tools { order: 1; gap: 0; }
   .preview-framed.preview-wide .preview-header-inner { align-items: flex-start; }
   .jsonl-head,
