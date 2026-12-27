@@ -128,11 +128,14 @@ function iconButton(name, label, action, className) {
 
 // Columns
 
-function describe(column) {
+function measureColumn(column, layout) {
   const measured = Math.max(50, Math.min(PAGE_ROWS, Math.floor(MAX_MEASURED_CELLS / columns().length)));
-  const cells = columnCells(column);
-  const layout = describeColumn(cells);
-  layouts.set(column, { ...layout, natural: naturalWidth(column, cells.slice(0, measured), layout, HEADER_SPACE) });
+  return naturalWidth(column, columnCells(column).slice(0, measured), layout, HEADER_SPACE);
+}
+
+function describe(column) {
+  const layout = describeColumn(columnCells(column));
+  layouts.set(column, { ...layout, natural: measureColumn(column, layout) });
 }
 
 // Describes new columns and forgets removed ones.
@@ -173,8 +176,7 @@ function setWidth(column, width) {
 }
 
 function fitColumn(column) {
-  describe(column);
-  setWidth(column, fittedWidth(layouts.get(column).natural));
+  setWidth(column, fittedWidth(measureColumn(column, layouts.get(column))));
   saveWidths();
 }
 
@@ -610,11 +612,14 @@ function apply(next, note = '') {
   save();
 }
 
-// Filters, sort, and selection name columns, which undo or another program can take away.
+// Filters, sort, and selection name columns, which go with the last row that has them, with undo, or when
+// another program changes the file. Returns whether the rows need to be selected again.
 function forgetMissingColumns() {
+  const before = [filters.size, sort];
   for (const column of filters.keys()) if (!doc.columns.includes(column)) filters.delete(column);
   if (sort && !doc.columns.includes(sort.column)) sort = null;
   if (selected && !doc.columns.includes(selected.column)) selected = null;
+  return filters.size !== before[0] || sort !== before[1];
 }
 
 function restore(from, to) {
@@ -666,7 +671,8 @@ function removeRow(id) {
   apply(deleteRow(doc, id), 'Row deleted');
   view.splice(position, 1);
   const next = view[Math.min(position, view.length - 1)];
-  selected = next === undefined || !doc.columns.includes(column) ? null : { id: next, column };
+  selected = next === undefined ? null : { id: next, column };
+  if (forgetMissingColumns()) computeView();
   renderAll();
   selectedElement()?.focus({ preventScroll: true });
 }
@@ -726,7 +732,9 @@ function saveColumn() {
     const renamed = (key) => (key === column ? name : key);
     filters = new Map([...filters].map(([key, query]) => [renamed(key), query]));
     layouts = new Map([...layouts].map(([key, layout]) => [renamed(key), layout]));
-    widths = new Map([...widths].map(([key, width]) => [renamed(key), width]));
+    // The old name keeps its width for undo.
+    if (widths.has(column)) widths.set(name, widths.get(column));
+    else widths.delete(name);
     saveWidths();
     if (sort?.column === column) sort = { ...sort, column: name };
     if (selected?.column === column) selected = { ...selected, column: name };
