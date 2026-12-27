@@ -31,7 +31,7 @@ function renderErrorPage(status, theme, {
 <body>
   <main class="plain-page">
     <div class="plain-page-column">
-      <img class="plain-page-logo" src="/static/logo.svg" alt="">
+      <span class="plain-page-logo" aria-hidden="true"></span>
       <h1>${title}</h1>
       <p>${message}</p>
       <a class="button button-primary" href="${action.href}">${action.label}</a>

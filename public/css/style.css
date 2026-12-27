@@ -411,8 +411,16 @@ option { background: var(--popover); color: var(--popover-foreground); }
 }
 
 .plain-page-column { width: 100%; max-width: 320px; }
-/* The mark starts a little inside its image. */
-.plain-page-logo { display: block; width: 40px; height: 40px; margin: 0 0 20px -5px; }
+/* A mask, so that the logo follows the theme chosen in the app and not only the system's. The mark
+   starts a little inside its image. */
+.plain-page-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 20px -5px;
+  background: var(--primary);
+  mask: url("/static/logo.svg") center / contain no-repeat;
+}
 .plain-page h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 32px; }
 .plain-page p { margin: 8px 0 0; color: var(--muted-foreground); }
 .plain-page .button { display: flex; margin-top: 24px; }
