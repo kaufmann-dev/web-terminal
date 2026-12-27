@@ -1076,7 +1076,11 @@ body.preview-wide {
 .jsonl-grid tbody td:nth-child(2) { font-weight: 500; }
 
 .jsonl-grid thead { position: sticky; top: 0; z-index: 5; }
-.jsonl-grid thead tr > * { border-bottom-color: var(--border); }
+/* A stronger line lies over the ones it crosses. As a border of another color it would be cut off diagonally
+   at each crossing, which leaves a notch. */
+.jsonl-grid thead tr > * { padding-bottom: 1px; border-bottom-width: 0; }
+.jsonl-grid thead tr > *::after { content: ''; position: absolute; inset: auto -1px 0 0; border-bottom: 1px solid var(--border); pointer-events: none; }
+.jsonl-grid thead tr > .jsonl-filler::after { right: 0; }
 .jsonl-head { display: flex; height: 35px; align-items: stretch; }
 .jsonl-grid .jsonl-sort { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 600; text-align: start; }
 .jsonl-sort > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1141,12 +1145,16 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-choice > .icon { position: absolute; top: 50%; right: 10px; color: var(--muted-foreground); transform: translateY(-50%); }
 .jsonl-editor p { margin: 0; padding: 2px 11px 6px; color: var(--destructive); font: 12px/18px var(--font-ui); white-space: nowrap; }
 
-.is-wide tr > :first-child,
-.is-wide tr > :nth-child(2):not(.jsonl-filler) { position: sticky; left: 0; z-index: 2; }
-.is-wide tr > :nth-child(2):not(.jsonl-filler) { left: var(--jsonl-gutter); border-right-color: var(--border); }
+.is-wide tr > :first-child { position: sticky; left: 0; z-index: 2; }
+@media (min-width: 720.02px) {
+  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: sticky; left: var(--jsonl-gutter); z-index: 2; border-right-color: var(--border); }
+  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler) { padding-right: 1px; border-right-width: 0; }
+  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler)::after { content: ''; position: absolute; inset: 0 0 -1px auto; border-right: 1px solid var(--border); pointer-events: none; }
+  .is-wide tbody tr:last-child > :nth-child(2):not(.jsonl-filler)::after { bottom: 0; }
+}
 .jsonl-grid.is-wide tbody td.is-editing { z-index: 4; }
 
-.jsonl-grid tbody tr:last-child > * { border-bottom-color: transparent; }
+.jsonl-grid tbody tr:last-child > * { border-bottom-width: 0; }
 .jsonl-add-row { display: flex; min-height: var(--control-small); align-items: center; gap: 8px; margin: 0 auto 0 -8px; padding: 0 12px 0 8px; background: transparent; color: var(--muted-foreground); border: 0; border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
 .jsonl-add-row:disabled { cursor: default; opacity: 0.5; }
 .jsonl-empty { display: flex; align-items: center; gap: 16px; padding: 24px 16px; color: var(--muted-foreground); }
@@ -1290,7 +1298,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-date { font-size: 16px; }
   .jsonl-editor .jsonl-date > input { padding-right: 44px; }
   .jsonl-grid .jsonl-date > button { width: 44px; }
-  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right-color: var(--muted); }
   .jsonl-menu button { min-height: 44px; }
   .jsonl-footer { flex-wrap: wrap; row-gap: 0; }
   .jsonl-stats { min-height: 28px; flex: 1 1 100%; order: 1; justify-content: flex-end; }
