@@ -1180,7 +1180,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 @media (hover: hover) {
   .toggle:hover { background: var(--muted); color: var(--foreground); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
-  .jsonl-grid thead tr:first-child > th:not(.is-current):hover,
+  .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover,
   .preview-framed .jsonl-grid thead tr:first-child:has(> th:nth-child(2):not(.is-current):hover) > :first-child,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-add-row:hover:not(:disabled),
