@@ -89,7 +89,8 @@ const saveWidths = () => writePreference(widthsKey, Object.fromEntries(widths));
 // viewer could lose a change.
 const readOnly = window !== window.top;
 const isLocked = () => conflict || readOnly;
-const phone = matchMedia('(max-width: 720px)').matches;
+// Not a media query: in a frame that is not laid out yet it can match at any width. Reading the width lays it out.
+const phone = window.innerWidth <= 720;
 // Padding, sort arrow, and menu button around a column name.
 const HEADER_SPACE = phone ? 82 : 68;
 // The viewer is for a quick look, so there the filters are open only after a click.
