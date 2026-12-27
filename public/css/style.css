@@ -379,6 +379,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .app-dialog-body,
 .viewer-list,
 .preview-framed:not(.preview-wide),
+.preview-framed .jsonl-scroll,
 .session-list {
   border-block: 2px solid transparent;
   overflow-y: auto;
@@ -389,6 +390,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
   .app-dialog-body,
   .viewer-list,
   .preview-framed:not(.preview-wide),
+  .preview-framed .jsonl-scroll,
   .session-list {
     animation: line-above linear both, line-below linear both;
     animation-timeline: scroll(self);
@@ -995,10 +997,10 @@ body.preview-wide {
 .jsonl-alert p { margin: 0; }
 
 /* The table reaches from edge to edge, so its cells and what lies in them are square. */
-.jsonl-scroll { min-height: 200px; flex: 1; border-top: 1px solid var(--border-soft); overflow: auto; overscroll-behavior: contain; }
+.jsonl-scroll { --jsonl-cell: var(--background); min-height: 200px; flex: 1; border-top: 1px solid var(--border-soft); overflow: auto; overscroll-behavior: contain; }
 .jsonl-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .jsonl-grid button { padding: 0; background: transparent; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
-.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--background); border: 0 solid var(--border-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
+.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--jsonl-cell); border: 0 solid var(--border-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
 .jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); }
 .jsonl-grid .jsonl-filler { border-right: 0; }
 
@@ -1085,12 +1087,13 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-hidden:focus-visible { outline-offset: -2px; }
 .jsonl-stats { display: flex; min-width: 0; gap: 16px; margin-left: auto; overflow: hidden; }
 .jsonl-stats > * + * { color: var(--foreground); }
-/* In the file viewer only the rows have a surface of their own. */
+/* In the file viewer the table lies on the dialog's surface too. Its cells stay solid, because fixed ones
+   cover others. */
 .preview-framed .preview-header { background: transparent; }
 .preview-framed.preview-wide .preview-header-inner { min-height: 0; padding: 0 0 12px; }
 .preview-framed .jsonl-find { margin-inline: 0; }
 .preview-framed .jsonl-alert { margin-bottom: 12px; border-radius: var(--radius); }
-.preview-framed .jsonl-scroll { background: var(--background); border-top: 0; border-radius: var(--radius-card); }
+.preview-framed .jsonl-scroll { --jsonl-cell: var(--card); border-top: 0; }
 .preview-framed .jsonl-footer { border-top: 0; }
 [popover].menu { inset: auto; max-width: min(360px, calc(100% - 32px)); margin: 0; }
 #jsonl-hidden-details { bottom: 44px; left: 16px; padding: 10px 14px; }
