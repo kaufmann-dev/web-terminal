@@ -1,6 +1,7 @@
 import { closeOnOutsideClick } from './dialogs.mjs';
 import { formatBytes, isHidden } from './file-explorer.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
+import { createPdfView } from './pdf-view.mjs';
 import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 const MAX_TEXT_BYTES = 512 * 1024;
@@ -26,7 +27,7 @@ function failureMessage(status) {
 }
 
 // Shows files of any type in one dialog and steps through a list of them.
-export function createFileViewer({ document, onAuthExpired }) {
+export function createFileViewer({ document, onAuthExpired, pdfView = createPdfView }) {
   const window = document.defaultView;
   const get = (id) => document.getElementById(id);
   const dialog = get('viewer-dialog');
@@ -47,6 +48,7 @@ export function createFileViewer({ document, onAuthExpired }) {
   let path = '';
   let showSource = false;
   let request = null;
+  let pdf = null;
 
   const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -55,7 +57,15 @@ export function createFileViewer({ document, onAuthExpired }) {
     return node;
   };
 
+  function clearStage() {
+    pdf?.destroy();
+    pdf = null;
+    // Stops playback and scripts.
+    stage.replaceChildren();
+  }
+
   function place(kind, ...content) {
+    clearStage();
     stage.dataset.kind = kind;
     stage.scrollTop = 0;
     stage.scrollLeft = 0;
@@ -134,9 +144,23 @@ export function createFileViewer({ document, onAuthExpired }) {
         renderHeader();
       });
     }
-    frame.src = kind === 'pdf' ? fileContentUrl(path) : fileOpenUrl(path);
-    // The app's own pages continue the dialog; other documents bring their own background.
-    place(kind === 'markdown' || kind === 'jsonl' ? 'page' : 'frame', frame);
+    frame.src = fileOpenUrl(path);
+    // The app's own pages continue the dialog; HTML files bring their own background.
+    place(kind === 'html' ? 'frame' : 'page', frame);
+  }
+
+  function placePdf() {
+    const view = pdfView({ document, url: fileContentUrl(path), name: fileName(path) });
+    place('page', view.element);
+    pdf = view;
+    view.loaded.catch((error) => {
+      if (pdf !== view) return;
+      if (error.name === 'PasswordException') {
+        placeCard('This PDF is protected with a password.', { label: 'Open in new tab', url: fileContentUrl(path), newTab: true });
+      } else {
+        placeDownload('This PDF could not be shown.');
+      }
+    });
   }
 
   function placeText(bytes, size) {
@@ -197,10 +221,8 @@ export function createFileViewer({ document, onAuthExpired }) {
       else if (kind === 'image') placeImage();
       else if (kind === 'video' || kind === 'audio') placeMedia(kind);
       else if (kind && filePreviewType(path)) placeFrame(kind);
-      else if (kind === 'pdf' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) placeFrame(kind);
-      else if (kind === 'pdf') {
-        placeCard(`PDF · ${formatBytes(size)}`, { label: 'Open', url: fileContentUrl(path), newTab: true });
-      } else {
+      else if (kind === 'pdf') placePdf();
+      else {
         current.abort();
         placeDownload(`This file cannot be shown here · ${formatBytes(size)}`);
       }
@@ -258,7 +280,7 @@ export function createFileViewer({ document, onAuthExpired }) {
     if (items[index + offset]) show(index + offset);
   }
 
-  const isZoomed = () => Boolean(stage.querySelector('.viewer-image[aria-pressed="true"]'));
+  const isZoomed = () => Boolean(stage.querySelector('.viewer-image[aria-pressed="true"]') || pdf?.isWide());
 
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
@@ -272,7 +294,7 @@ export function createFileViewer({ document, onAuthExpired }) {
     const inList = list.contains(event.target);
     const offset = { ArrowLeft: -1, ArrowRight: 1, ...(inList && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
     if (!offset || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
-      || event.target.closest('audio, video') || isZoomed()) return;
+      || event.target.closest('audio, video, input') || isZoomed()) return;
     event.preventDefault();
     step(offset);
     if (inList) list.children[index].focus();
@@ -296,15 +318,14 @@ export function createFileViewer({ document, onAuthExpired }) {
   dialog.addEventListener('close', () => {
     request?.abort();
     request = null;
-    // Stops playback and scripts.
-    stage.replaceChildren();
+    clearStage();
     list.replaceChildren();
   });
 
   return {
     open(options) {
       items = options.items;
-      stage.replaceChildren();
+      clearStage();
       renderList();
       if (!dialog.open) dialog.showModal();
       show(options.index);

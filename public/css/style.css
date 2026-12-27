@@ -179,6 +179,7 @@ a.icon-button[aria-disabled="true"] { pointer-events: none; }
   .button-soft:hover:not(:disabled) { background: var(--primary-soft-strong); }
   .button-danger:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 8%, var(--destructive-tag)); }
   .icon-button:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
+  .pdf-zoom:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
 }
 
 /* Fields */
@@ -379,6 +380,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .app-dialog-body,
 .viewer-list,
 .viewer-text,
+.pdf-scroll,
 .preview-framed:not(.preview-wide),
 .jsonl-scroll,
 .session-list {
@@ -391,6 +393,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
   .app-dialog-body,
   .viewer-list,
   .viewer-text,
+  .pdf-scroll,
   .preview-framed:not(.preview-wide),
   .jsonl-scroll,
   .session-list {
@@ -738,14 +741,14 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-thumbnail { display: grid; width: 56px; height: 40px; flex: 0 0 auto; place-items: center; background: var(--muted); color: var(--muted-foreground); border-radius: var(--radius-tag); overflow: hidden; }
 .viewer-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .viewer-row-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.viewer-stage { display: flex; min-width: 0; flex-direction: column; padding-left: var(--stage-start, var(--gutter)); overflow: auto; }
-.viewer-list:not([hidden]) + .viewer-stage { --stage-start: 8px; padding-bottom: 8px; }
+.viewer-stage { display: flex; min-width: 0; flex-direction: column; padding-left: var(--gutter); overflow: auto; }
+.viewer-list:not([hidden]) + .viewer-stage { padding-bottom: 8px; }
 .viewer-stage:has(> iframe) { overflow: hidden; }
 /* The app's own pages and text reach the edges, so that their scrollbars are the dialog's and the lines at their ends
    continue those of the list. */
 .viewer-list + .viewer-stage[data-kind="page"] { padding: 0; border: 0; }
 /* Without a footer the lower line would lie on the edge of the dialog. */
-.viewer-list[hidden] + .viewer-stage[data-kind="page"] :is(iframe, .viewer-text) { margin-bottom: -2px; }
+.viewer-list[hidden] + .viewer-stage[data-kind="page"] :is(iframe, .viewer-text, .pdf-view) { margin-bottom: -2px; }
 .viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
 .viewer-stage iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
@@ -759,6 +762,23 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-image[aria-pressed="true"] img { max-width: none; max-height: none; }
 .viewer-image:focus-visible { outline-offset: -2px; }
 .viewer-text { min-height: 0; flex: 1; padding: 8px var(--gutter) 24px; background: transparent; border-radius: 0; }
+/* PDF.js brings the styles of the pages; its container has to be positioned absolutely. */
+.pdf-view { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.pdf-tools { display: flex; align-items: center; gap: 4px; padding: 6px var(--gutter) 8px; }
+.pdf-tools .search-field { min-width: 0; max-width: 400px; flex: 1 1 auto; }
+.pdf-status { margin-inline: 8px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdf-zoom-tools { display: flex; align-items: center; margin-left: auto; }
+.pdf-zoom { min-width: 60px; padding: 0 8px; background: transparent; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.pdf-pages { position: relative; min-height: 0; flex: 1; }
+.pdf-scroll { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; }
+.pdf-scroll:focus-visible { outline-offset: -2px; }
+.pdf-scroll .pdfViewer { --page-margin: 0 auto 12px; --page-border: none; }
+.pdf-scroll .pdfViewer :is(.page, .canvasWrapper) { border-radius: var(--radius); }
+/* Without this the canvases lie in the page itself, and the rounded corners do not clip them. */
+.pdf-scroll .pdfViewer .canvasWrapper { position: relative; }
+/* Highlights lie over the page. Multiplied, they tint the paper and leave the text dark. */
+.pdf-scroll .textLayer { mix-blend-mode: multiply; }
+.pdf-scroll .textLayer .highlight { --highlight-bg-color: color-mix(in oklab, var(--primary) 25%, transparent); --highlight-selected-bg-color: color-mix(in oklab, var(--primary) 60%, transparent); }
 .viewer-note { margin: 0 0 12px; color: var(--muted-foreground); }
 .viewer-stage[data-kind="page"] .viewer-note { margin-inline: var(--gutter); }
 .viewer-card { display: flex; max-width: 360px; flex-direction: column; align-items: center; gap: 16px; margin: auto; text-align: center; }
@@ -1142,6 +1162,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .preview-framed .jsonl-scroll { --jsonl-cell: var(--card); }
 .preview-framed .jsonl-grid .jsonl-filters td { background: linear-gradient(var(--muted), var(--muted)), var(--card); }
 .preview-framed .jsonl-grid .is-current:first-child { background-image: none; }
+/* The column of the line numbers is empty here, so the first heading's fill includes it. */
+.preview-framed .jsonl-grid thead tr:first-child:has(> .is-current:nth-child(2)) > :first-child { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
 #jsonl-count,
 #jsonl-status { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jsonl-find > #jsonl-count { margin-inline: 8px; }
@@ -1159,6 +1181,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .toggle:hover { background: var(--muted); color: var(--foreground); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(.is-current):hover,
+  .preview-framed .jsonl-grid thead tr:first-child:has(> th:nth-child(2):not(.is-current):hover) > :first-child,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
@@ -1197,8 +1220,11 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .app-dialog-footer { flex-wrap: wrap; padding-bottom: 16px; }
   .app-dialog-status { flex-basis: 100%; }
   .viewer-list { display: none; }
-  .viewer-list:not([hidden]) + .viewer-stage { --stage-start: var(--gutter); }
   .viewer-list + .viewer-stage[data-kind="frame"] { padding-inline: 8px; }
+  /* The zoom level gives way to the search, and both zoom buttons to stepping through its matches. */
+  .pdf-scroll .pdfViewer :is(.page, .canvasWrapper) { border-radius: 0; }
+  .pdf-zoom,
+  .pdf-tools:has(input:not(:placeholder-shown)) .pdf-zoom-tools { display: none; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

@@ -54,6 +54,9 @@ function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
 }
 
+// The worker that reads PDFs loads its code, fonts, and character maps from this app, and nothing else.
+const PDF_WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'";
+
 // A workspace page runs its own scripts in an opaque origin, without this app's cookies, network access,
 // or a way to open or steer other pages. `allow-forms` only lets its submit handlers run.
 const HTML_CSP = [
@@ -594,6 +597,26 @@ function createWebTerminal(options = {}) {
     });
   }
 
+  // The legacy build also runs in browsers that are a few years old.
+  const pdfjsDirectory = path.dirname(require.resolve('pdfjs-dist/package.json'));
+  for (const [name, source] of [
+    ['pdf.mjs', 'legacy/build/pdf.min.mjs'],
+    ['pdf_viewer.mjs', 'legacy/web/pdf_viewer.mjs'],
+    ['pdf_viewer.css', 'legacy/web/pdf_viewer.css'],
+  ]) {
+    app.get(`/vendor/pdfjs/${name}`, requireAuth, (req, res) => res.sendFile(path.join(pdfjsDirectory, source)));
+  }
+  // PDFs are parsed here. A worker follows the policy of its own file, so only it may run the WebAssembly image decoders.
+  app.get('/vendor/pdfjs/pdf.worker.mjs', requireAuth, (req, res) => {
+    res.set('Content-Security-Policy', PDF_WORKER_CSP);
+    res.sendFile(path.join(pdfjsDirectory, 'legacy/build/pdf.worker.min.mjs'));
+  });
+  for (const [name, source] of [
+    ['cmaps', 'cmaps'], ['iccs', 'iccs'], ['images', 'legacy/web/images'], ['standard_fonts', 'standard_fonts'], ['wasm', 'wasm'],
+  ]) {
+    app.use(`/vendor/pdfjs/${name}`, requireAuth, express.static(path.join(pdfjsDirectory, source), { index: false, redirect: false }));
+  }
+
   app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });
@@ -853,11 +876,8 @@ function createWebTerminal(options = {}) {
     // Workspace files are untrusted: a sandboxed document has an opaque origin and cannot run
     // script. Chromium's PDF viewer does not load in a sandboxed document, and a PDF has no
     // access to this origin's DOM, so PDFs keep the application policy.
-    // The file viewer frames these files, so each policy allows this origin as the parent.
-    if (inline && file.type === 'application/pdf') {
-      res.set('Content-Security-Policy',
-        res.get('Content-Security-Policy').replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
-    } else if (inline) {
+    // The file viewer frames the others, so their policies allow this origin as the parent.
+    if (inline && file.type !== 'application/pdf') {
       res.set('Content-Security-Policy', preview ? HTML_CSP
         : "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'");
     }

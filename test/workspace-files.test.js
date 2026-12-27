@@ -860,11 +860,33 @@ test('the app frames only its files, and nothing frames the app', async (t) => {
     assert.equal(response.status, 200, url);
     return /frame-ancestors ([^;]+)/.exec(response.headers.get('content-security-policy'))?.[1];
   };
-  for (const [name, view] of [['a.png'], ['a.pdf'], ['a.txt'], ['a.md', 'markdown'], ['a.html', 'html'], ['a.jsonl', 'jsonl']]) {
+  for (const [name, view] of [['a.png'], ['a.txt'], ['a.md', 'markdown'], ['a.html', 'html'], ['a.jsonl', 'jsonl']]) {
     await fs.writeFile(path.join(directory, name), '{}');
     assert.equal(await ancestors(contentUrl(base, directory, name) + (view ? `?view=${view}` : '')), "'self'", name);
   }
   assert.equal(await ancestors(`${base}/terminal`), "'none'");
+  // The app shows PDFs itself.
+  await fs.writeFile(path.join(directory, 'a.pdf'), '%PDF-1.7');
+  assert.equal(await ancestors(contentUrl(base, directory, 'a.pdf')), "'none'");
+});
+
+test('PDF.js and its data are served to signed-in users only', async (t) => {
+  const { base, headers } = await serviceFixture(t);
+  for (const [name, type] of [
+    ['pdf.mjs', 'text/javascript'], ['pdf.worker.mjs', 'text/javascript'], ['pdf_viewer.mjs', 'text/javascript'],
+    ['pdf_viewer.css', 'text/css'], ['wasm/openjpeg.wasm', 'application/wasm'], ['cmaps/UniJIS-UTF16-H.bcmap', 'application/octet-stream'],
+    ['standard_fonts/LiberationSans-Regular.ttf', 'font/ttf'], ['images/annotation-note.svg', 'image/svg+xml'],
+    ['iccs/CGATS001Compat-v2-micro.icc', 'application/'],
+  ]) {
+    const url = `${base}/vendor/pdfjs/${name}`;
+    const response = await fetch(url, { headers });
+    assert.equal(response.status, 200, name);
+    assert.ok(response.headers.get('content-type').startsWith(type), `${name}: ${response.headers.get('content-type')}`);
+    // Only the worker may compile WebAssembly.
+    assert.equal(response.headers.get('content-security-policy').includes('wasm-unsafe-eval'), name === 'pdf.worker.mjs', name);
+    assert.equal((await fetch(url, { redirect: 'manual' })).status, 302, name);
+  }
+  assert.equal((await fetch(`${base}/vendor/pdfjs/wasm/%2e%2e/package.json`, { headers })).status, 404);
 });
 
 test('Markdown preview renders math and Mermaid diagrams without scripts', async (t) => {

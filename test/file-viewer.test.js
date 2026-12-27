@@ -51,11 +51,11 @@ class FakeElement {
   close() { this.open = false; this.emit('close'); }
 }
 
-async function createViewer(t, responses, { mouse = true } = {}) {
+async function createViewer(t, responses, options = {}) {
   const { createFileViewer } = await import('../public/js/file-viewer.mjs');
   const elements = {};
   const document = {
-    defaultView: { location: { origin: 'https://terminal.example' }, matchMedia: () => ({ matches: mouse }) },
+    defaultView: { location: { origin: 'https://terminal.example' } },
     getElementById: (id) => {
       assert.match(view, new RegExp(`id="${id}"`), id);
       return (elements[id] ??= new FakeElement(id));
@@ -74,7 +74,7 @@ async function createViewer(t, responses, { mouse = true } = {}) {
     return response;
   };
   let expired = 0;
-  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; } });
+  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; }, ...options });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   return { viewer, requests, settle, get: (id) => elements[`viewer-${id}`], expired: () => expired };
 }
@@ -147,7 +147,7 @@ test('the viewer steps with buttons, arrow keys, and swipes and stops at both en
 test('the viewer shows every type of file in its own way', async (t) => {
   const responses = {
     'a.html': file('text/plain; charset=utf-8'), 'a.md': file('text/plain; charset=utf-8'),
-    'a.pdf': file('application/pdf'), 'a.mp4': file('video/mp4'), 'a.jsonl': file('text/plain; charset=utf-8'),
+    'a.mp4': file('video/mp4'), 'a.jsonl': file('text/plain; charset=utf-8'),
     'a.txt': file('text/plain; charset=utf-8', 'héllo', 700 * 1024), 'a.bin': file('application/octet-stream'),
     empty: new Response(null, { status: 416 }), gone: new Response('{}', { status: 400 }),
   };
@@ -177,8 +177,6 @@ test('the viewer shows every type of file in its own way', async (t) => {
   assert.equal(get('title').textContent, 'other.md');
   assert.equal(get('download').href, '/api/files/content/p/other.md?download=1');
 
-  assert.equal((await show('a.pdf'))[0].tag, 'iframe');
-  assert.equal(get('source').hidden, true);
   const [video] = await show('a.mp4');
   assert.equal(video.tag, 'video');
   assert.equal(video.src, '/api/files/content/p/a.mp4#t=0.001');
@@ -222,13 +220,47 @@ test('the list shows all files, marks the open one, and opens any of them', asyn
   assert.equal(get('list').hidden, true);
 });
 
-test('PDFs get an open button on touch screens', async (t) => {
-  const { viewer, settle, get } = await createViewer(t, () => file('application/pdf', 'x', 2048), { mouse: false });
-  viewer.open({ items: list('a.pdf'), index: 0 });
+test('a PDF gets its own view, which ends with it, or a card if it cannot be shown', async (t) => {
+  const views = [];
+  const pdfView = ({ url, name }) => {
+    const view = { url, name, element: new FakeElement('div'), wide: false, destroyed: 0 };
+    Object.assign(view, { isWide: () => view.wide, destroy: () => { view.destroyed += 1; } });
+    view.loaded = new Promise((_resolve, reject) => { view.fail = (error) => reject(error); });
+    views.push(view);
+    return view;
+  };
+  const { viewer, settle, get } = await createViewer(t, () => file('application/pdf'), { pdfView });
+  viewer.open({ items: list('a.pdf', 'b.pdf', 'c.pdf'), index: 0 });
   await settle();
-  const [, message, action] = get('stage').children[0].children;
-  assert.equal(message.textContent, 'PDF · 2.0 KiB');
-  assert.deepEqual([action.textContent, action.href, action.target], ['Open', '/api/files/content/p/a.pdf', '_blank']);
+  assert.deepEqual([views[0].url, views[0].name], ['/api/files/content/p/a.pdf', 'a.pdf']);
+  assert.deepEqual(get('stage').children, [views[0].element]);
+  assert.equal(get('source').hidden, true);
+
+  views[0].wide = true;
+  get('dialog').emit('keydown', { key: 'ArrowRight' });
+  assert.equal(get('title').textContent, 'a.pdf', 'the arrow keys scroll a page that is wider than the view');
+  views[0].wide = false;
+  get('dialog').emit('keydown', { key: 'ArrowRight' });
+  await settle();
+  assert.equal(views[0].destroyed, 1);
+  views[0].fail(new Error('too late'));
+  await settle();
+  assert.deepEqual(get('stage').children, [views[1].element]);
+
+  const card = () => get('stage').children[0].children;
+  views[1].fail(Object.assign(new Error('locked'), { name: 'PasswordException' }));
+  await settle();
+  assert.match(card()[1].textContent, /password/);
+  assert.deepEqual([card()[2].href, card()[2].target], ['/api/files/content/p/b.pdf', '_blank']);
+  get('next').emit('click');
+  await settle();
+  views[2].fail(new Error('damaged'));
+  await settle();
+  assert.equal(card()[2].download, 'c.pdf');
+  get('previous').emit('click');
+  await settle();
+  get('close').emit('click');
+  assert.deepEqual(views.map((view) => view.destroyed), [1, 1, 1, 1]);
 });
 
 test('an answer for a file that is no longer shown is ignored', async (t) => {

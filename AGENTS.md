@@ -130,6 +130,10 @@ bash scripts/start.sh
   720px a list of all files stands beside the open one; its thumbnails are the image files themselves, loaded
   lazily and only up to 5 MiB.
   A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
+- Show PDFs in the viewer with the exact `pdfjs-dist` dependency and its `PDFViewer` component, in
+  `public/js/pdf-view.mjs`; a new tab keeps the browser's own view, which prints. Use the legacy build, because the
+  other one needs very recent browsers. Load it with the first PDF only. Workspace PDFs are untrusted: never enable
+  its scripting, forms, or editors, and allow WebAssembly only in the worker, through the policy of its file.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
   identified by name, size, and modification time, so uploads resume after a reload, logout, or
@@ -192,7 +196,7 @@ bash scripts/start.sh
   Serve workspace HTML as `text/html` only on `?view=html` and only with `HTML_CSP` from `app.js`, which gives it an
   opaque origin and no network. Never add `allow-same-origin`, popups, or top navigation to it, and never drop the
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
-  The files, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
+  The files other than PDFs, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
   File and folder reads require authentication and do not record interactive activity.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.
@@ -204,9 +208,9 @@ bash scripts/start.sh
 - Login sessions use a bounded, expiring in-process `memorystore`, and PTY sessions are also
   process-local. Do not configure multiple application replicas without replacing both designs.
 - Serve only the pinned xterm browser module, fit and web-links addons, stylesheet, the KaTeX stylesheet and its
-  woff2 fonts, the control icons, and self-hosted font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1`
-  so adjacent block-character rows remain continuous. Do not copy package artifacts into the
-  repository or add a bundler.
+  woff2 fonts, PDF.js with its data files, the control icons, and self-hosted font files through explicit same-origin
+  vendor routes. Use xterm's DOM renderer with a line height of `1` so adjacent block-character rows remain
+  continuous. Do not copy package artifacts into the repository or add a bundler.
 - At widths of 720px or less, the key toolbar stays usable while the software keyboard is open:
   `100dvh` layout that does not shrink with the keyboard, 44px rows, and controls that fire exactly
   once per touch. Only Ctrl and Alt open the keyboard; all other controls leave focus and the
