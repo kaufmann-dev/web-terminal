@@ -1466,6 +1466,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
     /* Lines */
     --border: oklch(from var(--primary) 0.891 calc(c * 0.13) h);
+    --border-soft: oklch(from var(--primary) 0.55 calc(c * 0.55) h / 16%);
 
     /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
        depending on the accent. --primary-ink is the accent as text on the page itself. The

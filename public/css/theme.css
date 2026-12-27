@@ -108,8 +108,10 @@
   --accent: oklch(from var(--primary) 0.55 calc(c * 0.55) h / 22.5%); /* one step stronger than --muted, such as when hovered */
   --overlay: rgb(23 24 27 / 40%);
 
-  /* Lines */
+  /* Lines. The soft one is for tables. It is transparent and a little stronger than --muted, so that it
+     stays visible on a hovered row. */
   --border: oklch(from var(--primary) 0.891 calc(c * 0.13) h);
+  --border-soft: oklch(from var(--primary) 0.55 calc(c * 0.55) h / 16%);
 
   /* The accent color. --primary is a fill that carries --primary-foreground, which is light or dark
      depending on the accent. --primary-ink is the accent as text on the page itself. The
@@ -161,6 +163,7 @@
   --overlay: rgb(0 0 0 / 64%);
 
   --border: oklch(from var(--primary) 0.359 calc(c * 0.0975) h);
+  --border-soft: oklch(from var(--primary) 0.94 calc(c * 0.25) h / 11.5%);
 
   --primary: var(--brand-dark);
   --primary-foreground: var(--brand-dark-text);
@@ -215,7 +218,7 @@
   --primary-soft-strong: color-mix(in oklab, var(--foreground) 8%, var(--primary-soft));
   --selected: var(--primary-soft);
   --selected-foreground: var(--foreground);
-  --border-soft: color-mix(in srgb, var(--border) 60%, var(--background)); /* inside dense tables */
+  --border-soft-strong: oklch(from var(--border-soft) l c h / calc(alpha * 1.77)); /* as strong as --border-soft on --muted */
 
   --success-tag: oklch(var(--tag-tone) 160 / var(--tag-opacity));
   --success-tag-foreground: oklch(var(--tag-text-tone) 160);
