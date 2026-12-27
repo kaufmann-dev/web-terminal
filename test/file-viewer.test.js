@@ -22,6 +22,8 @@ class FakeElement {
 
   getAttribute(name) { return this.attributes[name]; }
 
+  removeAttribute(name) { delete this.attributes[name]; }
+
   addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
 
   emit(type, event = {}) {
@@ -33,6 +35,12 @@ class FakeElement {
   replaceChildren(...children) { this.children = children; }
 
   closest() { return null; }
+
+  contains(node) { return this.children.includes(node); }
+
+  scrollIntoView() {}
+
+  focus() { this.focused = true; }
 
   querySelector() {
     return this.children.find((child) => child.className === 'viewer-image' && child.attributes['aria-pressed'] === 'true') ?? null;
@@ -79,9 +87,10 @@ test('previews are listed in the order they were added, without hidden files', a
   const { fileName, previewItems } = await import('../public/js/file-viewer.mjs');
   assert.equal(fileName('/tmp/a/b.png'), 'b.png');
   assert.deepEqual(previewItems({ directory: '/tmp/p', files: [
-    { name: 'c.png', modified: 1 }, { name: 'b.png', modified: 2 }, { name: '.x', modified: 0 }, { name: 'a.png', modified: 2 },
+    { name: 'c.png', modified: 1, size: 3 }, { name: 'b.png', modified: 2, size: 2 }, { name: '.x', modified: 0 }, { name: 'a.png', modified: 2, size: 1 },
   ] }), [
-    { name: 'c.png', path: '/tmp/p/c.png' }, { name: 'a.png', path: '/tmp/p/a.png' }, { name: 'b.png', path: '/tmp/p/b.png' },
+    { name: 'c.png', size: 3, path: '/tmp/p/c.png' }, { name: 'a.png', size: 1, path: '/tmp/p/a.png' },
+    { name: 'b.png', size: 2, path: '/tmp/p/b.png' },
   ]);
 });
 
@@ -172,10 +181,12 @@ test('the viewer shows every type of file in its own way', async (t) => {
   assert.equal(get('source').hidden, true);
   const [video] = await show('a.mp4');
   assert.equal(video.tag, 'video');
+  assert.equal(video.src, '/api/files/content/p/a.mp4#t=0.001');
   video.emit('error');
   assert.equal(get('stage').children[0].children[2].download, 'a.mp4');
   const [table] = await show('a.jsonl');
-  assert.deepEqual([table.children[2].href, table.children[2].target], ['/api/files/content/p/a.jsonl?view=jsonl', '_blank']);
+  assert.deepEqual([table.tag, table.src], ['iframe', '/api/files/content/p/a.jsonl?view=jsonl']);
+  assert.deepEqual([get('edit').hidden, get('edit').href, get('open').hidden], [false, '/api/files/content/p/a.jsonl?view=jsonl', true]);
   const [note, text] = await show('a.txt');
   assert.match(note.textContent, /first 512 KiB of 700/);
   assert.equal(text.textContent, 'héllo');
@@ -185,6 +196,30 @@ test('the viewer shows every type of file in its own way', async (t) => {
   assert.match((await show('gone'))[0].textContent, /moved or deleted/);
   await show('login.png');
   assert.equal(expired(), 1);
+});
+
+test('the list shows all files, marks the open one, and opens any of them', async (t) => {
+  const { viewer, settle, get } = await createViewer(t, () => file('image/png'));
+  const items = list('a.png', 'b.md', 'big.png');
+  items[2].size = 6 * 1024 * 1024;
+  viewer.open({ items, index: 0 });
+  await settle();
+  const rows = get('list').children;
+  const open = () => rows.map((row) => row.attributes['aria-current'] === 'true');
+  assert.deepEqual(rows.map((row) => row.children[1].textContent), ['a.png', 'b.md', 'big.png']);
+  assert.deepEqual(rows.map((row) => row.children[0].children[0].tag), ['img', 'svg', 'svg'], 'only small images are their own thumbnail');
+  assert.deepEqual(open(), [true, false, false]);
+  rows[2].emit('click');
+  assert.equal(get('title').textContent, 'big.png');
+  assert.deepEqual(open(), [false, false, true]);
+  get('dialog').emit('keydown', { key: 'ArrowUp' });
+  assert.deepEqual(open(), [false, false, true], 'up and down scroll outside the list');
+  get('dialog').emit('keydown', { key: 'ArrowUp', target: rows[2] });
+  assert.deepEqual(open(), [false, true, false]);
+  assert.equal(rows[1].focused, true);
+  await settle();
+  viewer.open({ items: list('a.png'), index: 0 });
+  assert.equal(get('list').hidden, true);
 });
 
 test('PDFs get an open button on touch screens', async (t) => {

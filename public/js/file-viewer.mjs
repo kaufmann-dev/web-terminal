@@ -1,12 +1,14 @@
 import { closeOnOutsideClick } from './dialogs.mjs';
 import { formatBytes, isHidden } from './file-explorer.mjs';
-import { icon } from './icons.mjs';
-import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl } from './workspace-file-urls.mjs';
+import { icon, PREVIEW_ICONS } from './icons.mjs';
+import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 const MAX_TEXT_BYTES = 512 * 1024;
 // A file that arrives faster than this replaces the previous one without a loading note.
 const LOADING_DELAY_MS = 150;
 const MIN_SWIPE_PX = 48;
+// Thumbnails are the files themselves, so larger images get an icon.
+const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 
 export const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -14,7 +16,7 @@ export const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
 export function previewItems({ directory, files }) {
   return files.filter((file) => !isHidden(file))
     .sort((a, b) => a.modified - b.modified || a.name.localeCompare(b.name))
-    .map(({ name }) => ({ name, path: `${directory}/${name}` }));
+    .map(({ name, size }) => ({ name, size, path: `${directory}/${name}` }));
 }
 
 function failureMessage(status) {
@@ -29,6 +31,7 @@ export function createFileViewer({ document, onAuthExpired }) {
   const get = (id) => document.getElementById(id);
   const dialog = get('viewer-dialog');
   const title = get('viewer-title');
+  const list = get('viewer-list');
   const stage = get('viewer-stage');
   const footer = get('viewer-footer');
   const position = get('viewer-position');
@@ -37,6 +40,7 @@ export function createFileViewer({ document, onAuthExpired }) {
   const sourceToggle = get('viewer-source');
   const download = get('viewer-download');
   const openLink = get('viewer-open');
+  const editLink = get('viewer-edit');
   let items = [];
   let index = 0;
   // Differs from the item's path after a link inside a Markdown file was followed.
@@ -107,7 +111,8 @@ export function createFileViewer({ document, onAuthExpired }) {
     media.addEventListener('error', () => {
       if (media.isConnected) placeDownload(`Your browser cannot play this ${kind === 'video' ? 'video' : 'audio file'}.`);
     });
-    media.src = fileContentUrl(path);
+    // iOS shows no picture before playback unless the address names a position.
+    media.src = fileContentUrl(path) + (kind === 'video' ? '#t=0.001' : '');
     place(kind, media);
   }
 
@@ -144,11 +149,15 @@ export function createFileViewer({ document, onAuthExpired }) {
     const kind = fileKind(path);
     title.textContent = fileName(path);
     title.title = path;
-    sourceToggle.hidden = kind !== 'markdown' && kind !== 'html';
+    sourceToggle.hidden = !filePreviewType(path);
     sourceToggle.setAttribute('aria-pressed', String(showSource));
     download.href = fileContentUrl(path, { download: true });
     download.download = fileName(path);
     openLink.href = showSource ? fileContentUrl(path) : fileOpenUrl(path);
+    // A table can be changed only in a tab, so its link says so.
+    editLink.href = fileOpenUrl(path);
+    editLink.hidden = kind !== 'jsonl' || showSource;
+    openLink.hidden = !editLink.hidden;
   }
 
   // Asks for the start of the file first: that tells whether it is still there, its size, and its type.
@@ -186,11 +195,8 @@ export function createFileViewer({ document, onAuthExpired }) {
       if (bytes) placeText(bytes, size);
       else if (kind === 'image') placeImage();
       else if (kind === 'video' || kind === 'audio') placeMedia(kind);
-      else if (kind === 'markdown' || kind === 'html') placeFrame(kind);
-      else if (kind === 'jsonl') {
-        placeCard('Tables open in a tab of their own, where you can edit them.',
-          { label: 'Open table', url: fileOpenUrl(path), newTab: true });
-      } else if (kind === 'pdf' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) placeFrame(kind);
+      else if (kind && filePreviewType(path)) placeFrame(kind);
+      else if (kind === 'pdf' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) placeFrame(kind);
       else if (kind === 'pdf') {
         placeCard(`PDF · ${formatBytes(size)}`, { label: 'Open', url: fileContentUrl(path), newTab: true });
       } else {
@@ -209,7 +215,42 @@ export function createFileViewer({ document, onAuthExpired }) {
     // Not `disabled`, which would drop the keyboard focus at either end.
     previous.setAttribute('aria-disabled', String(index === 0));
     next.setAttribute('aria-disabled', String(index === items.length - 1));
+    [...list.children].forEach((row, target) => {
+      if (target === index) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    });
+    list.children[index]?.scrollIntoView({ block: 'nearest' });
     return load();
+  }
+
+  function thumbnail({ name, size }, url) {
+    const frame = element('span', 'viewer-thumbnail');
+    const placeholder = () => frame.replaceChildren(icon(PREVIEW_ICONS[filePreviewType(name)] ?? 'file'));
+    if (fileKind(name) !== 'image' || size > MAX_THUMBNAIL_BYTES) {
+      placeholder();
+      return frame;
+    }
+    const image = element('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', placeholder);
+    image.src = url;
+    frame.append(image);
+    return frame;
+  }
+
+  // Lists all files next to the open one. Phones have no room for it and hide it.
+  function renderList() {
+    list.hidden = items.length < 2;
+    list.replaceChildren(...(list.hidden ? [] : items.map((item, target) => {
+      const row = element('button', 'viewer-row');
+      row.type = 'button';
+      row.title = item.name;
+      row.append(thumbnail(item, fileContentUrl(item.path)), element('span', 'viewer-row-name', item.name));
+      row.addEventListener('click', () => show(target));
+      return row;
+    })));
   }
 
   function step(offset) {
@@ -227,11 +268,13 @@ export function createFileViewer({ document, onAuthExpired }) {
   get('viewer-close').addEventListener('click', () => dialog.close());
   closeOnOutsideClick(dialog);
   dialog.addEventListener('keydown', (event) => {
-    const offset = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    const inList = list.contains(event.target);
+    const offset = { ArrowLeft: -1, ArrowRight: 1, ...(inList && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
     if (!offset || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
       || event.target.closest('audio, video') || isZoomed()) return;
     event.preventDefault();
     step(offset);
+    if (inList) list.children[index].focus();
   });
 
   let swipe = null;
@@ -254,14 +297,16 @@ export function createFileViewer({ document, onAuthExpired }) {
     request = null;
     // Stops playback and scripts.
     stage.replaceChildren();
+    list.replaceChildren();
   });
 
   return {
     open(options) {
       items = options.items;
       stage.replaceChildren();
-      show(options.index);
+      renderList();
       if (!dialog.open) dialog.showModal();
+      show(options.index);
     },
   };
 }

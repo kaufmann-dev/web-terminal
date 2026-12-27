@@ -124,9 +124,10 @@ bash scripts/start.sh
   at its top level. The random root belongs to one server process, so a second instance never touches it. Remove a
   session's folder when the session ends and the root at shutdown. Scheduled jobs get no such folder.
 - `public/js/file-viewer.mjs` is the only place that shows files in the app: from Previews, from Files, and from
-  file links in the terminal. Only `.jsonl` tables open in a tab instead, because they can be edited. Clicks with a
-  modifier key stay ordinary links. Frames keep keys and touches to themselves, so stepping must always work
-  with the footer buttons too.
+  file links in the terminal. Clicks with a modifier key stay ordinary links. Frames keep keys and touches to
+  themselves, so stepping must always work with the footer buttons too. Above 720px a list of all files stands
+  beside the open one; its thumbnails are the image files themselves, loaded lazily and only up to 5 MiB.
+  A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
   identified by name, size, and modification time, so uploads resume after a reload, logout, or
@@ -154,7 +155,7 @@ bash scripts/start.sh
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
   Links open in a new tab, except those to headings and other Markdown files, because the viewer frames the reader.
-  A framed reader (`Sec-Fetch-Dest: iframe`) leaves out its header.
+  A framed reader (`Sec-Fetch-Dest: iframe`) leaves out its header, and a framed table keeps only its tools there.
   Show task-list checkboxes and link bare `http(s)` addresses, as GitHub does.
   Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
   top-level keys head rows, nested mappings become tables with keys as column headings, and lists
@@ -185,7 +186,7 @@ bash scripts/start.sh
   Serve workspace HTML as `text/html` only on `?view=html` and only with `HTML_CSP` from `app.js`, which gives it an
   opaque origin and no network. Never add `allow-same-origin`, popups, or top navigation to it, and never drop the
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
-  The files and the Markdown reader allow framing by this origin; the app's pages and the table allow none.
+  The files, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
   File and folder reads require authentication and do not record interactive activity.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.

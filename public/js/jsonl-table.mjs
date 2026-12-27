@@ -84,6 +84,10 @@ function writePreference(key, value) {
 
 const widthsKey = `widths:${contentUrl}`;
 const saveWidths = () => writePreference(widthsKey, Object.fromEntries(widths));
+// The file viewer frames the page to show the table. Editing needs a tab of its own, because closing the
+// viewer could lose a change.
+const readOnly = window !== window.top;
+const isLocked = () => conflict || readOnly;
 const phone = matchMedia('(max-width: 720px)').matches;
 // Padding, sort arrow, and menu button around a column name.
 const HEADER_SPACE = phone ? 82 : 68;
@@ -215,6 +219,19 @@ function rowElement(id) {
   row.dataset.id = id;
   const number = element('th');
   number.scope = 'row';
+  number.append(readOnly ? element('span', String(line), 'jsonl-row-menu') : rowMenuButton(id, line));
+  row.append(number);
+  for (const column of columns()) {
+    const node = element('td');
+    node.tabIndex = -1;
+    renderCell(node, id, column);
+    row.append(node);
+  }
+  row.append(element('td', '', 'jsonl-filler'));
+  return row;
+}
+
+function rowMenuButton(id, line) {
   const button = element('button', '', 'jsonl-row-menu');
   button.type = 'button';
   button.tabIndex = -1;
@@ -225,16 +242,7 @@ function rowElement(id) {
     select(id, selected?.column ?? columns()[0]);
     openRowMenu(id, button.getBoundingClientRect(), button);
   });
-  number.append(button);
-  row.append(number);
-  for (const column of columns()) {
-    const node = element('td');
-    node.tabIndex = -1;
-    renderCell(node, id, column);
-    row.append(node);
-  }
-  row.append(element('td', '', 'jsonl-filler'));
-  return row;
+  return button;
 }
 
 function fillFilterOptions(control, column) {
@@ -304,22 +312,26 @@ function renderHead() {
     queries.append(filter);
   }
   const add = element('th', '', 'jsonl-filler');
-  const addButton = iconButton('plus', 'Add column', () => openColumnDialog({ mode: 'add' }), 'jsonl-add-column');
-  addButton.title = 'Add column';
-  add.append(addButton);
+  if (!readOnly) {
+    const addButton = iconButton('plus', 'Add column', () => openColumnDialog({ mode: 'add' }), 'jsonl-add-column');
+    addButton.title = 'Add column';
+    add.append(addButton);
+  }
   names.append(add);
   queries.append(element('td', '', 'jsonl-filler'));
   queries.hidden = !showFilters;
   head.replaceChildren(names, queries);
 
-  const foot = element('tr');
-  const footCell = element('td');
-  footCell.colSpan = columns().length + 2;
-  const addRowButton = iconButton('plus', 'Add row', () => insertRow(), 'jsonl-add-row');
-  addRowButton.append(element('span', 'Add row'));
-  footCell.append(addRowButton);
-  foot.append(footCell);
-  grid.tFoot.replaceChildren(foot);
+  if (!readOnly) {
+    const foot = element('tr');
+    const footCell = element('td');
+    footCell.colSpan = columns().length + 2;
+    const addRowButton = iconButton('plus', 'Add row', () => insertRow(), 'jsonl-add-row');
+    addRowButton.append(element('span', 'Add row'));
+    footCell.append(addRowButton);
+    foot.append(footCell);
+    grid.tFoot.replaceChildren(foot);
+  }
   renderSort();
 }
 
@@ -373,7 +385,7 @@ function renderStats(node) {
 }
 
 function renderActions() {
-  const locked = !doc || conflict;
+  const locked = !doc || isLocked();
   get('undo').disabled = locked || !undoStack.length;
   get('redo').disabled = locked || !redoStack.length;
   for (const button of grid.querySelectorAll('.jsonl-add-row, .jsonl-add-column, .jsonl-check input')) button.disabled = locked;
@@ -408,7 +420,7 @@ function renderState() {
   const action = get('empty-action');
   get('empty').hidden = hasColumns && (view.length > 0 || total === 0);
   get('empty-text').textContent = hasColumns ? 'No rows match.' : 'This table is empty.';
-  action.hidden = false;
+  action.hidden = readOnly && !hasColumns;
   action.textContent = hasColumns ? 'Clear filters' : 'Add column';
   get('more').hidden = view.length <= limit;
   renderHidden();
@@ -492,7 +504,7 @@ function enterText(id, column, text) {
 }
 
 function startEditing({ typed } = {}) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   const node = selectedElement();
   if (!node) return;
   const { id, column } = selected;
@@ -540,7 +552,7 @@ function refreshCell(id, column) {
 
 function changeSelected(change) {
   const node = selectedElement();
-  if (conflict || !node || !finishEditing()) return;
+  if (isLocked() || !node || !finishEditing()) return;
   const { id, column } = selected;
   const next = change({ id, column, cell: cellOf(id, column), kind: layouts.get(column).kind });
   if (next === doc) return;
@@ -582,7 +594,7 @@ function apply(next, note = '') {
 }
 
 function restore(from, to) {
-  if (conflict || !finishEditing() || !from.length) return;
+  if (isLocked() || !finishEditing() || !from.length) return;
   to.push(doc);
   setDocument(from.pop());
   changeNote = '';
@@ -598,7 +610,7 @@ const redo = () => restore(redoStack, undoStack);
 // Without a neighbor the new row goes to the end of the file and follows the rows on screen, even if
 // the filters would hide it.
 function insertRow({ before, after } = {}) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   const id = doc.nextId;
   apply(addRow(doc, { before, after }));
   placeRow(id, before ?? after, before !== undefined);
@@ -607,7 +619,7 @@ function insertRow({ before, after } = {}) {
 }
 
 function copyRow(id) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   const copy = doc.nextId;
   apply(duplicateRow(doc, id));
   placeRow(copy, id, false);
@@ -623,7 +635,7 @@ function placeRow(id, neighbor, before) {
 }
 
 function removeRow(id) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   const column = selected?.column ?? columns()[0];
   const position = view.indexOf(id);
   apply(deleteRow(doc, id), 'Row deleted');
@@ -635,7 +647,7 @@ function removeRow(id) {
 }
 
 function removeColumn(column) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   const position = columns().indexOf(column);
   apply(deleteColumn(doc, column), 'Column deleted');
   const filtered = filters.delete(column);
@@ -655,7 +667,7 @@ function removeColumn(column) {
 let columnTask = null;
 
 function openColumnDialog(task) {
-  if (conflict || !finishEditing()) return;
+  if (isLocked() || !finishEditing()) return;
   columnTask = task;
   const title = task.mode === 'rename' ? 'Rename column' : 'Add column';
   get('column-title').textContent = title;
@@ -712,12 +724,13 @@ function openColumnMenu(column, trigger) {
       { label: 'Sort descending', action: () => setSort({ column, direction: 'descending' }) },
       ...(sorted ? [{ label: 'Clear sort', action: () => setSort(null) }] : []),
       null,
-      { label: 'Rename…', action: () => openColumnDialog({ mode: 'rename', column }) },
-      { label: 'Insert left…', action: () => openColumnDialog({ mode: 'add', before: column }) },
-      { label: 'Insert right…', action: () => openColumnDialog({ mode: 'add', after: column }) },
+      ...(readOnly ? [] : [
+        { label: 'Rename…', action: () => openColumnDialog({ mode: 'rename', column }) },
+        { label: 'Insert left…', action: () => openColumnDialog({ mode: 'add', before: column }) },
+        { label: 'Insert right…', action: () => openColumnDialog({ mode: 'add', after: column }) },
+      ]),
       { label: 'Fit to content', action: () => fitColumn(column) },
-      null,
-      { label: 'Delete column', danger: true, action: () => removeColumn(column) },
+      ...(readOnly ? [] : [null, { label: 'Delete column', danger: true, action: () => removeColumn(column) }]),
     ],
   });
 }
@@ -739,7 +752,7 @@ function openCellMenu(id, column, anchor) {
   if (conflict || !finishEditing()) return;
   menu.open({
     label: `${column}, line ${lineIndex.get(id) + 1}`, anchor,
-    items: [
+    items: readOnly ? [{ label: 'Copy', action: () => copyText(shownCell(id, column)) }] : [
       { label: 'Edit', action: () => startEditing() },
       { label: 'Copy', action: () => copyText(shownCell(id, column)) },
       { label: 'Clear', action: clearSelected },
@@ -985,6 +998,7 @@ get('empty-action').addEventListener('click', () => {
   if (!doc.columns.length) openColumnDialog({ mode: 'add' });
   else clearFilters();
 });
+get('history').hidden = readOnly;
 get('undo').addEventListener('click', undo);
 get('redo').addEventListener('click', redo);
 get('toggle-filters').addEventListener('click', () => {

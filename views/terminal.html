@@ -197,6 +197,10 @@
   <dialog id="viewer-dialog" class="app-dialog viewer-dialog" aria-labelledby="viewer-title">
     <div class="app-dialog-header">
       <h2 id="viewer-title"></h2>
+      <a id="viewer-edit" class="button button-soft button-small" target="_blank" rel="noopener" title="Edit in new tab" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
+        Edit
+      </a>
       <button id="viewer-source" class="icon-button" type="button" aria-pressed="false" aria-label="View source" title="View source" hidden>
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-code"></use></svg>
       </button>
@@ -210,7 +214,10 @@
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
       </button>
     </div>
-    <div id="viewer-stage" class="app-dialog-body viewer-stage"></div>
+    <div class="viewer-main">
+      <nav id="viewer-list" class="viewer-list" aria-label="All files" hidden></nav>
+      <div id="viewer-stage" class="app-dialog-body viewer-stage"></div>
+    </div>
     <div id="viewer-footer" class="app-dialog-footer viewer-footer" hidden>
       <button id="viewer-previous" class="icon-button" type="button" aria-label="Previous file" title="Previous file (←)">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>

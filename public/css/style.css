@@ -722,7 +722,15 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-dialog h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-dialog .app-dialog-header { gap: 4px; }
 .viewer-dialog .dialog-close { margin-left: 4px; }
-.viewer-stage { display: flex; flex-direction: column; overflow: auto; }
+.viewer-main { display: flex; min-height: 0; flex: 1; }
+.viewer-list { flex: 0 0 248px; padding: 4px 8px 8px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.viewer-row { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px; padding: 8px; background: transparent; color: inherit; border: 0; border-radius: var(--radius); text-align: start; cursor: pointer; touch-action: manipulation; }
+.viewer-row:focus-visible { outline-offset: -2px; }
+.viewer-row[aria-current] { background: var(--muted); font-weight: 600; }
+.viewer-thumbnail { display: grid; width: 56px; height: 40px; flex: 0 0 auto; place-items: center; background: var(--muted); color: var(--muted-foreground); border-radius: var(--radius-tag); overflow: hidden; }
+.viewer-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.viewer-row-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.viewer-stage { display: flex; min-width: 0; flex-direction: column; overflow: auto; }
 .viewer-stage[data-kind="frame"] { padding: 0; overflow: hidden; }
 .viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
@@ -853,6 +861,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 
 @media (hover: hover) {
   .files-entry:hover,
+  .viewer-row:hover,
   .jobs-item:hover,
   .jobs-disclosure:hover,
   .upload-breadcrumb:hover { background: var(--muted); }
@@ -1000,6 +1009,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
 .jsonl-grid .jsonl-row-menu { display: flex; width: 100%; height: calc(var(--jsonl-row) - 1px); align-items: center; justify-content: space-between; padding: 0 10px 0 4px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .jsonl-row-menu .icon { order: -1; }
+.jsonl-grid span.jsonl-row-menu { justify-content: flex-end; }
 .jsonl-value { padding: 6px 12px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-wrapped .jsonl-value { display: -webkit-box; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 12; }
 .jsonl-grid td[data-kind="number"][data-type="number"] { text-align: end; }
@@ -1107,6 +1117,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .app-dialog-header { padding-block: 12px 8px; }
   .app-dialog-footer { flex-wrap: wrap; padding-bottom: 16px; }
   .app-dialog-status { flex-basis: 100%; }
+  .viewer-list { display: none; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

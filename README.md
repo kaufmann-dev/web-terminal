@@ -16,7 +16,7 @@ left off: your shells keep running when you close the tab.
 | ----------------- | ------------------------------------------------------------------------------- |
 | Sessions          | Run several shells at once, labeled by what is running in them                  |
 | Files             | Browse, preview, download, and upload; folders download as ZIP                  |
-| Previews          | See what agents want to show you, such as screenshots, one after the other      |
+| Previews          | See what agents want to show you, such as screenshots, in one place             |
 | Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images |
 | JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                  |
 | Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs         |
@@ -27,24 +27,24 @@ left off: your shells keep running when you close the tab.
 
 ## Everyday Use
 
-| Task                   | How                                                                |
-| ---------------------- | ------------------------------------------------------------------ |
-| Start a shell          | **New session** in the sidebar; it opens in the current folder     |
-| Rename or move a shell | Pencil button on the open session; clear the name to undo          |
-| Copy                   | Select text; it is copied automatically                            |
-| Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                            |
-| Open a link            | Click it in the terminal                                           |
-| Dictate                | **Dictate**, speak, stop, then press Enter yourself                |
-| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab             |
-| See an agent's results | **Previews**, or click the link in the terminal                    |
-| Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                 |
-| Upload                 | Drop files on the terminal or on **Files**                         |
-| Show hidden files      | Eye button in **Files**                                            |
-| Edit a table cell      | Select it, then type or press Enter; every change is saved at once |
-| Schedule a command     | **Scheduled jobs** → **New job**                                   |
-| Sign in to GitHub      | `gh auth login`                                                    |
-| Install tools          | `brew install`, `npm install --global`, or `uv tool install`       |
-| Open an X11 app        | Start it with `xwfb-run`                                           |
+| Task                   | How                                                                  |
+| ---------------------- | -------------------------------------------------------------------- |
+| Start a shell          | **New session** in the sidebar; it opens in the current folder       |
+| Rename or move a shell | Pencil button on the open session; clear the name to undo            |
+| Copy                   | Select text; it is copied automatically                              |
+| Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                              |
+| Open a link            | Click it in the terminal                                             |
+| Dictate                | **Dictate**, speak, stop, then press Enter yourself                  |
+| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab               |
+| See an agent's results | **Previews**, or click the link in the terminal                      |
+| Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                   |
+| Upload                 | Drop files on the terminal or on **Files**                           |
+| Show hidden files      | Eye button in **Files**                                              |
+| Edit a table           | Open the `.jsonl` file, then **Edit**; every change is saved at once |
+| Schedule a command     | **Scheduled jobs** → **New job**                                     |
+| Sign in to GitHub      | `gh auth login`                                                      |
+| Install tools          | `brew install`, `npm install --global`, or `uv tool install`         |
+| Open an X11 app        | Start it with `xwfb-run`                                             |
 
 ## Good to Know
 

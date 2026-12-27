@@ -853,19 +853,17 @@ test('HTML files open as pages that are cut off from the app and the network', a
   assert.equal(anonymous.status, 302);
 });
 
-test('the app frames only its files, and nothing frames the app or its tables', async (t) => {
+test('the app frames only its files, and nothing frames the app', async (t) => {
   const { base, headers, directory } = await serviceFixture(t);
   const ancestors = async (url) => {
     const response = await fetch(url, { headers });
     assert.equal(response.status, 200, url);
     return /frame-ancestors ([^;]+)/.exec(response.headers.get('content-security-policy'))?.[1];
   };
-  for (const [name, view] of [['a.png'], ['a.pdf'], ['a.txt'], ['a.md', 'markdown'], ['a.html', 'html']]) {
-    await fs.writeFile(path.join(directory, name), 'x');
+  for (const [name, view] of [['a.png'], ['a.pdf'], ['a.txt'], ['a.md', 'markdown'], ['a.html', 'html'], ['a.jsonl', 'jsonl']]) {
+    await fs.writeFile(path.join(directory, name), '{}');
     assert.equal(await ancestors(contentUrl(base, directory, name) + (view ? `?view=${view}` : '')), "'self'", name);
   }
-  await fs.writeFile(path.join(directory, 'a.jsonl'), '{}');
-  assert.equal(await ancestors(contentUrl(base, directory, 'a.jsonl') + '?view=jsonl'), "'none'");
   assert.equal(await ancestors(`${base}/terminal`), "'none'");
 });
 
@@ -1042,6 +1040,9 @@ test('JSONL preview serves the table page without file content', async (t) => {
   assert.match(html, /<span>View source<\/span><\/a>/);
   assert.match(html, /\?download=1" title="Download" download>.*<span>Download<\/span><\/a>/);
   assert.doesNotMatch(html, /Hosting|<form/);
+  const framed = await (await fetch(previewUrl, { headers: { ...headers, 'Sec-Fetch-Dest': 'iframe' } })).text();
+  assert.match(framed, /id="jsonl-search"/);
+  assert.doesNotMatch(framed, /<h1>|View source|Download/, 'the viewer has its own title and links');
   // Every element the page script looks up exists in the markup.
   const script = await (await fetch(`${base}/static/js/jsonl-table.mjs`)).text();
   for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="jsonl-${id}"`), id);

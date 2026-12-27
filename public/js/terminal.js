@@ -19,7 +19,7 @@
     { VoiceRecorder, bindVoiceControls },
     { bindFileExplorer },
     { createFileViewer, fileName, previewItems },
-    { filePathFromUrl, filePreviewType },
+    { filePathFromUrl },
     { isPlainClick },
     { bindScheduledJobs },
     { preparePhoto },
@@ -321,8 +321,7 @@
           return;
         }
         const path = isPlainClick(event) ? filePathFromUrl(url, window.location.origin) : null;
-        // Tables open in a tab, because they can be edited.
-        if (path && filePreviewType(path) !== 'jsonl') {
+        if (path) {
           openLinkedFile(path);
         } else {
           window.open(url, '_blank', 'noopener');

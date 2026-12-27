@@ -464,7 +464,7 @@ export function bindFileExplorer({
     }
   }
 
-  // The viewer steps through the files as listed. Tables open in a tab, because they can be edited.
+  // The viewer steps through the files as listed.
   function fileEntry(file, index, listed) {
     const pathOf = ({ name }) => `${destination.replace(/\/$/, '')}/${name}`;
     const filePath = pathOf(file);
@@ -475,13 +475,11 @@ export function bindFileExplorer({
     link.rel = 'noopener';
     link.title = filePath;
     const preview = filePreviewType(file.name);
-    if (preview !== 'jsonl') {
-      link.addEventListener('click', (event) => {
-        if (!isPlainClick(event)) return;
-        event.preventDefault();
-        openViewer({ items: listed.map((entry) => ({ name: entry.name, path: pathOf(entry) })), index });
-      });
-    }
+    link.addEventListener('click', (event) => {
+      if (!isPlainClick(event)) return;
+      event.preventDefault();
+      openViewer({ items: listed.map((entry) => ({ name: entry.name, size: entry.size, path: pathOf(entry) })), index });
+    });
     fillRow(link, PREVIEW_ICONS[preview] ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(preview) });
     const download = element('a', '', 'icon-button');
     download.href = fileContentUrl(filePath, { download: true });

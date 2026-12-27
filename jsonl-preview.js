@@ -18,7 +18,7 @@ const JSONL_CSP = [
   "img-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 const HEADER_CONTENT = `<div class="jsonl-find">
@@ -29,9 +29,11 @@ const HEADER_CONTENT = `<div class="jsonl-find">
         <button id="jsonl-clear" class="button" type="button" hidden>Clear filters</button>
       </div>
       <div class="jsonl-tools">
+        <div id="jsonl-history" class="jsonl-tools">
         <button id="jsonl-undo" class="icon-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${iconMarkup('undo-2')}</button>
         <button id="jsonl-redo" class="icon-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${iconMarkup('redo-2')}</button>
         <span class="divider"></span>
+        </div>
         <button id="jsonl-toggle-filters" class="toggle" type="button" aria-label="Filters" aria-pressed="true" title="Show or hide the filter row">${iconMarkup('funnel')}<span>Filters</span><span id="jsonl-filter-count" class="jsonl-filter-count"></span></button>
         <button id="jsonl-toggle-wrap" class="toggle" type="button" aria-label="Wrap text" aria-pressed="false" title="Show long text on several lines">${iconMarkup('wrap-text')}<span>Wrap text</span></button>
       </div>`;
