@@ -1276,7 +1276,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   /* There is no room beside the search field, so the count shares a line with "Clear filters". */
   .jsonl-find > #jsonl-count { margin-left: 0; }
   .jsonl-find:has(> #jsonl-clear[hidden]) > #jsonl-count { display: none; }
-  .jsonl-tools { order: 1; gap: 0; }
+  .jsonl-tools { order: 1; align-self: flex-start; gap: 0; }
   .preview-framed.preview-wide .preview-header-inner { align-items: flex-start; }
   .jsonl-head,
   .jsonl-grid .jsonl-add-column { height: 43px; }
