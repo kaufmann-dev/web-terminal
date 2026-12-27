@@ -1121,7 +1121,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
 /* Fills of cells are laid over the cell's own color, because they are transparent and fixed columns
    cover others. They leave out the cell's lines, which are only on its right and bottom, so that all
-   sides look alike. In a hovered row they repeat sideways, or the lines between its cells would vanish. */
+   sides look alike. A hovered row has the color of its lines, so its fill lies under them too, and its shadow
+   makes the line above, which belongs to the previous row, as strong. */
 .jsonl-grid .is-current,
 .jsonl-grid td[aria-selected="true"] { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
 .jsonl-grid .is-current .jsonl-row-menu { color: inherit; font-weight: 600; }
@@ -1194,7 +1195,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
-  .jsonl-grid tbody tr:hover > * { background-repeat: repeat-x; }
+  .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current) { background-repeat: repeat; box-shadow: 0 -1px var(--muted); }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
