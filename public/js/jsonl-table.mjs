@@ -93,6 +93,8 @@ const isLocked = () => conflict || readOnly;
 const phone = window.innerWidth <= 720;
 // Padding, sort arrow, and menu button around a column name.
 const HEADER_SPACE = phone ? 82 : 68;
+// Without line numbers the first column reaches the edge, and its text starts below the viewer's search field.
+const FIRST_COLUMN_INDENT = readOnly ? (phone ? 4 : 12) : 0;
 // The viewer is for a quick look, so there the filters are open only after a click.
 const FILTERS_KEY = readOnly ? 'viewer-filters' : 'filters';
 let showFilters = readPreference(FILTERS_KEY, !phone && !readOnly);
@@ -142,13 +144,13 @@ function syncLayouts() {
 
 function layoutColumns() {
   if (!doc) return;
-  // Without line numbers the first column's text starts where the viewer's title does.
-  const gutter = readOnly ? (phone ? 4 : 12) : Math.max(48, String(doc.lines.length).length * 8 + 28);
+  const gutter = readOnly ? 0 : Math.max(48, String(doc.lines.length).length * 8 + 28);
   const names = columns();
   const dataWidths = columnWidths({
     columns: names.map((column) => ({ natural: layouts.get(column).natural, resized: widths.get(column) })),
-    available: scroll.clientWidth - gutter - FILLER_WIDTH,
+    available: scroll.clientWidth - gutter - FIRST_COLUMN_INDENT - FILLER_WIDTH,
   });
+  if (dataWidths.length) dataWidths[0] += FIRST_COLUMN_INDENT;
   const fixed = [gutter, ...dataWidths];
   const total = fixed.reduce((sum, width) => sum + width, FILLER_WIDTH);
   while (columnGroup.children.length > fixed.length + 1) columnGroup.lastChild.remove();
@@ -183,7 +185,7 @@ function resizeHandle(column, header) {
     if (event.button !== 0) return;
     event.preventDefault();
     const startX = event.clientX;
-    const startWidth = header.offsetWidth;
+    const startWidth = header.offsetWidth - (column === columns()[0] ? FIRST_COLUMN_INDENT : 0);
     handle.setPointerCapture(event.pointerId);
     const move = (moved) => setWidth(column, Math.max(MIN_RESIZED_WIDTH, startWidth + moved.clientX - startX));
     handle.addEventListener('pointermove', move);

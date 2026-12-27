@@ -1163,9 +1163,11 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .preview-framed .jsonl-empty { padding-inline: var(--preview-gutter); }
 .preview-framed .jsonl-scroll { --jsonl-cell: var(--card); }
 .preview-framed .jsonl-grid .jsonl-filters td { background: linear-gradient(var(--muted), var(--muted)), var(--card); }
-.preview-framed .jsonl-grid .is-current:first-child { background-image: none; }
-/* The column of the line numbers is empty here, so the first heading's fill includes it. */
-.preview-framed .jsonl-grid thead tr:first-child:has(> .is-current:nth-child(2)) > :first-child { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
+/* Without line numbers the first column starts at the edge, and its text below the search field. */
+.preview-framed .jsonl-grid :nth-child(2) > .jsonl-value,
+.preview-framed .jsonl-grid th:nth-child(2):not([data-kind="number"]) .jsonl-sort { padding-left: var(--preview-gutter); }
+.preview-framed .jsonl-filters td:nth-child(2) :is(input, select) { padding-left: calc(var(--preview-gutter) + 22px); }
+.preview-framed .jsonl-filters td:nth-child(2) .icon { left: var(--preview-gutter); }
 #jsonl-count,
 #jsonl-status { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .jsonl-find > #jsonl-count { margin-inline: 8px; }
@@ -1183,7 +1185,6 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .toggle:hover { background: var(--muted); color: var(--foreground); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover,
-  .preview-framed .jsonl-grid thead tr:first-child:has(> th:nth-child(2):not(.is-current):hover) > :first-child,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
