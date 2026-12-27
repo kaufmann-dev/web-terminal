@@ -1069,7 +1069,7 @@ body.preview-wide {
 .jsonl-scroll { --jsonl-cell: var(--background); min-height: 200px; flex: 1; border-top: 0; overflow: auto; }
 .jsonl-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .jsonl-grid button { padding: 0; background: transparent; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
-.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--jsonl-cell); border: 0 solid var(--muted); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
+.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--jsonl-cell) no-repeat; border: 0 solid var(--muted); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
 .jsonl-grid .jsonl-filler,
 .preview-framed .jsonl-grid tr > :first-child { border-right-width: 0; }
 .jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); }
@@ -1120,7 +1120,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-check input { width: 16px; height: 16px; cursor: inherit; }
 
 /* Fills of cells are laid over the cell's own color, because they are transparent and fixed columns
-   cover others. */
+   cover others. They leave out the cell's lines, which are only on its right and bottom, so that all
+   sides look alike. In a hovered row they repeat sideways, or the lines between its cells would vanish. */
 .jsonl-grid .is-current,
 .jsonl-grid td[aria-selected="true"] { background-image: linear-gradient(var(--selected), var(--selected)); color: var(--selected-foreground); }
 .jsonl-grid .is-current .jsonl-row-menu { color: inherit; font-weight: 600; }
@@ -1193,6 +1194,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(:first-child, .is-current):hover,
   .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
+  .jsonl-grid tbody tr:hover > * { background-repeat: repeat-x; }
   .jsonl-add-row:hover:not(:disabled),
   .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
