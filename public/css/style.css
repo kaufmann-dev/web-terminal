@@ -739,10 +739,11 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-stage { display: flex; min-width: 0; flex-direction: column; padding-left: var(--stage-start, var(--gutter)); overflow: auto; }
 .viewer-list:not([hidden]) + .viewer-stage { --stage-start: 8px; padding-bottom: 8px; }
 .viewer-stage:has(> iframe) { overflow: hidden; }
-/* The reader reaches the edges, so that its scrollbar and the lines at its ends are the dialog's. */
-.viewer-list + .viewer-stage[data-kind="reader"] { padding: 0; border: 0; }
+/* The app's own pages reach the edges, so that their scrollbars are the dialog's and the lines at their ends
+   continue those of the list. */
+.viewer-list + .viewer-stage[data-kind="page"] { padding: 0; border: 0; }
 /* Without a footer the lower line would lie on the edge of the dialog. */
-.viewer-list[hidden] + .viewer-stage[data-kind="reader"] iframe { margin-bottom: -2px; }
+.viewer-list[hidden] + .viewer-stage[data-kind="page"] iframe { margin-bottom: -2px; }
 .viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
 .viewer-stage iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
@@ -898,7 +899,7 @@ body.preview-page {
 
 /* In the file viewer a page lies on the dialog's surface and scrolls like the dialog's other parts. */
 html:has(> .preview-framed) { overflow: hidden; }
-body.preview-framed { --preview-gutter: 16px; --block: var(--background); height: 100dvh; min-height: 0; background: var(--card); scroll-padding-top: 16px; }
+body.preview-framed { --preview-gutter: 24px; --block: var(--background); height: 100dvh; min-height: 0; background: var(--card); scroll-padding-top: 16px; }
 .preview-framed .markdown-prose { padding-block: 8px 32px; }
 
 .preview-header { position: sticky; top: 0; z-index: 1; flex: 0 0 auto; background: var(--background); }
@@ -1090,11 +1091,15 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 /* In the file viewer the table lies on the dialog's surface too. Its cells stay solid, because fixed ones
    cover others. */
 .preview-framed .preview-header { background: transparent; }
-.preview-framed.preview-wide .preview-header-inner { min-height: 0; padding: 0 0 12px; }
+.preview-framed.preview-wide .preview-header-inner { min-height: 0; padding: 6px var(--preview-gutter) 4px; }
 .preview-framed .jsonl-find { margin-inline: 0; }
-.preview-framed .jsonl-alert { margin-bottom: 12px; border-radius: var(--radius); }
+.preview-framed .jsonl-alert { order: -1; margin: 4px var(--preview-gutter); border-radius: var(--radius); }
+.preview-framed .jsonl-page > .preview-message,
+.preview-framed .jsonl-empty { padding-inline: var(--preview-gutter); }
 .preview-framed .jsonl-scroll { --jsonl-cell: var(--card); border-top: 0; }
-.preview-framed .jsonl-footer { border-top: 0; }
+/* Above the rows, so that they end where the list of files does */
+.preview-framed .jsonl-footer { order: -1; padding: 0 var(--preview-gutter); border-top: 0; }
+.preview-framed #jsonl-hidden-details { top: 88px; bottom: auto; left: var(--preview-gutter); }
 [popover].menu { inset: auto; max-width: min(360px, calc(100% - 32px)); margin: 0; }
 #jsonl-hidden-details { bottom: 44px; left: 16px; padding: 10px 14px; }
 .jsonl-menu { min-width: 200px; }
@@ -1147,7 +1152,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .app-dialog-status { flex-basis: 100%; }
   .viewer-list { display: none; }
   .viewer-list:not([hidden]) + .viewer-stage { --stage-start: var(--gutter); }
-  .viewer-list + .viewer-stage:is([data-kind="frame"], [data-kind="table"]) { padding-inline: 8px; }
+  .viewer-list + .viewer-stage[data-kind="frame"] { padding-inline: 8px; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }
@@ -1174,6 +1179,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl .app-dialog { height: fit-content; }
 
   body.preview-wide { --jsonl-row: 44px; }
+  body.preview-framed { --preview-gutter: 16px; }
   .preview-action { width: var(--control); padding: 0; }
   .preview-action > span { display: none; }
   .preview-wide .preview-header-inner { flex-wrap: wrap; gap: 8px 4px; }
