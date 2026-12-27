@@ -994,7 +994,7 @@ body.preview-framed { --preview-gutter: 24px; --page: var(--card); height: 100dv
    option. Shapes that a document colors itself keep their colors. */
 /* `--muted` on the page, but solid, so that no line shows through a shape */
 .markdown-prose { --diagram-line: var(--border); --diagram-fill: color-mix(in srgb, oklch(from var(--muted) l c h / 1) 12%, var(--page)); }
-.markdown-diagram { overflow-x: auto; }
+.markdown-diagram { overflow-x: auto; overflow-y: hidden; }
 .markdown-diagram svg {
   --_text-faint: var(--muted-foreground);
   --_inner-stroke: transparent;
@@ -1029,7 +1029,7 @@ body.preview-framed { --preview-gutter: 24px; --page: var(--card); height: 100dv
   display: block;
   width: min(var(--diagram-width), max(100%, var(--diagram-width) * 0.7));
   height: auto;
-  margin: -12px auto; /* Every diagram has a margin of its own. */
+  margin: -12px auto; /* Every diagram has a margin of its own, which `overflow-y` cuts off. */
 }
 .markdown-diagram-error { margin-block: 0 0.5em; color: var(--muted-foreground); font-size: 14px; }
 .markdown-prose .katex-display { overflow-x: auto; overflow-y: hidden; }

@@ -33,6 +33,8 @@ for file in *.js public/js/*; do node --check "$file"; done
 node --test test/*.test.js
 ```
 
+- Check layouts with `agent-browser --hide-scrollbars false`. It hides scrollbars by default, and with them boxes that
+  scroll by mistake.
 - Use `npm start` only when a runtime check is necessary. The app exits unless the three `OIDC_*`
   variables, `SESSION_SECRET`, and `PUBLIC_ORIGIN` are set and discovery succeeds.
 - After shell-script changes, run `bash -n` on every file under `scripts/`.
