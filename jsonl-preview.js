@@ -29,7 +29,7 @@ const HEADER_CONTENT = `<div class="jsonl-find">
         <button id="jsonl-clear" class="button" type="button" hidden>Clear filters</button>
       </div>
       <div class="jsonl-tools">
-        <div id="jsonl-history" class="jsonl-tools">
+        <div id="jsonl-history" class="jsonl-history">
         <button id="jsonl-undo" class="icon-button" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>${iconMarkup('undo-2')}</button>
         <button id="jsonl-redo" class="icon-button" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>${iconMarkup('redo-2')}</button>
         <span class="divider"></span>
@@ -50,7 +50,6 @@ function tableMarkup(documentPath) {
           <colgroup></colgroup>
           <thead></thead>
           <tbody></tbody>
-          <tfoot></tfoot>
         </table>
         <div id="jsonl-empty" class="jsonl-empty">
           <p id="jsonl-empty-text">Loading…</p>
@@ -59,10 +58,11 @@ function tableMarkup(documentPath) {
         <button id="jsonl-more" class="button jsonl-more" type="button" hidden>Show more rows</button>
       </div>
       <footer class="jsonl-footer">
-        <span id="jsonl-count" role="status"></span>
-        <button id="jsonl-hidden" class="jsonl-hidden" type="button" popovertarget="jsonl-hidden-details" hidden></button>
+        <button id="jsonl-add-row" class="jsonl-add-row" type="button" disabled>${iconMarkup('plus')}Add row</button>
         <span id="jsonl-status" role="status"></span>
         <span id="jsonl-stats" class="jsonl-stats"></span>
+        <button id="jsonl-hidden" class="jsonl-hidden" type="button" popovertarget="jsonl-hidden-details" hidden></button>
+        <span id="jsonl-count" role="status"></span>
       </footer>
       <p id="jsonl-hidden-details" class="menu" popover></p>
       <div id="jsonl-menu" class="menu jsonl-menu" popover role="menu"></div>

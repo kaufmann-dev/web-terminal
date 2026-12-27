@@ -379,7 +379,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .app-dialog-body,
 .viewer-list,
 .preview-framed:not(.preview-wide),
-.preview-framed .jsonl-scroll,
+.jsonl-scroll,
 .session-list {
   border-block: 2px solid transparent;
   overflow-y: auto;
@@ -390,7 +390,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
   .app-dialog-body,
   .viewer-list,
   .preview-framed:not(.preview-wide),
-  .preview-framed .jsonl-scroll,
+  .jsonl-scroll,
   .session-list {
     animation: line-above linear both, line-below linear both;
     animation-timeline: scroll(self);
@@ -986,6 +986,7 @@ body.preview-wide {
 .jsonl-find { display: flex; min-width: 340px; flex: 1 1 340px; align-items: center; gap: 8px; margin-inline: 8px; }
 .jsonl-find .search-field { max-width: 400px; }
 .jsonl-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; }
+.jsonl-history { display: contents; }
 .toggle { display: inline-flex; min-height: var(--control); align-items: center; justify-content: center; gap: 8px; padding: 0 14px; background: transparent; color: var(--muted-foreground); border: 0; border-radius: 999px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
 .toggle[aria-pressed="true"] { background: var(--muted); color: var(--foreground); }
 .jsonl-filter-count { color: var(--primary-ink); font-variant-numeric: tabular-nums; }
@@ -998,14 +999,15 @@ body.preview-wide {
 .jsonl-alert p { margin: 0; }
 
 /* The table reaches from edge to edge, so its cells and what lies in them are square. */
-.jsonl-scroll { --jsonl-cell: var(--background); min-height: 200px; flex: 1; border-top: 1px solid var(--border-soft); overflow: auto; overscroll-behavior: contain; }
+.jsonl-scroll { --jsonl-cell: var(--background); min-height: 200px; flex: 1; border-top: 0; overflow: auto; }
 .jsonl-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .jsonl-grid button { padding: 0; background: transparent; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
-.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--jsonl-cell); border: 0 solid var(--border-soft); border-width: 0 1px 1px 0; font-weight: 400; text-align: start; vertical-align: top; }
+.jsonl-grid :is(th, td) { position: relative; padding: 0; background: var(--jsonl-cell); border: 0 solid var(--border-soft); border-bottom-width: 1px; font-weight: 400; text-align: start; vertical-align: top; }
 .jsonl-grid tbody :is(th, td) { height: var(--jsonl-row); }
-.jsonl-grid .jsonl-filler { border-right: 0; }
+.jsonl-grid tbody td:nth-child(2) { font-weight: 500; }
 
 .jsonl-grid thead { position: sticky; top: 0; z-index: 5; }
+.jsonl-grid thead:not(:has(.jsonl-filters[hidden])) tr:first-child > * { border-bottom-color: transparent; }
 .jsonl-grid thead tr:last-child > *,
 .jsonl-grid thead:has(.jsonl-filters[hidden]) tr > * { border-bottom-color: var(--border); }
 .jsonl-head { display: flex; height: 35px; align-items: stretch; }
@@ -1021,16 +1023,16 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-resize:active::after { background: var(--ring); }
 .jsonl-grid .jsonl-add-column { display: grid; width: 39px; height: 35px; place-items: center; color: var(--muted-foreground); }
 
-.jsonl-filters :is(input, select) { width: 100%; min-width: 0; height: 33px; padding: 0 8px 0 32px; background: transparent; border: 0; border-radius: 0; font-size: 14px; }
+/* One strip across the table */
 .jsonl-grid .jsonl-filters td { background: var(--card); }
+.jsonl-filters :is(input, select) { width: 100%; min-width: 0; height: var(--jsonl-row); padding: 0 8px 0 34px; background: transparent; border: 0; border-radius: 0; font-size: 14px; }
 .jsonl-filters select { color: var(--muted-foreground); }
-.jsonl-filters .icon { position: absolute; top: 10px; left: 12px; width: 13px; height: 13px; color: var(--muted-foreground); pointer-events: none; }
+.jsonl-filters .icon { position: absolute; top: 50%; left: 12px; width: 14px; height: 14px; color: var(--muted-foreground); pointer-events: none; transform: translateY(-50%); }
 .jsonl-filters .is-active { background: var(--selected); color: var(--selected-foreground); font-weight: 500; }
 .jsonl-filters .is-active + .icon { color: var(--foreground); }
 
 .jsonl-grid .jsonl-row-menu { display: flex; width: 100%; height: calc(var(--jsonl-row) - 1px); align-items: center; justify-content: space-between; padding: 0 10px 0 4px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .jsonl-row-menu .icon { order: -1; }
-.jsonl-grid span.jsonl-row-menu { justify-content: flex-end; }
 .jsonl-value { padding: 6px 12px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-wrapped .jsonl-value { display: -webkit-box; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 12; }
 .jsonl-grid td[data-kind="number"][data-type="number"] { text-align: end; }
@@ -1044,6 +1046,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-value .tag:last-child { margin-right: 0; }
 .jsonl-check { display: inline-flex; height: calc(var(--jsonl-row) - 1px); align-items: center; margin: -6px -12px -5px; padding-inline: 12px; vertical-align: top; cursor: pointer; }
 .jsonl-check input { width: 16px; height: 16px; cursor: inherit; }
+.jsonl-check input:not(:checked) { background: transparent; }
 
 /* Fills of cells are laid over the cell's own color, because they are transparent and fixed columns
    cover others. */
@@ -1069,24 +1072,22 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 
 .is-wide tr > :first-child,
 .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: sticky; left: 0; z-index: 2; }
-.is-wide tr > :nth-child(2):not(.jsonl-filler) { left: var(--jsonl-gutter); border-right-color: var(--border); }
+.is-wide tr > :nth-child(2):not(.jsonl-filler) { left: var(--jsonl-gutter); border-right: 1px solid var(--border); }
 .jsonl-grid.is-wide tbody td.is-editing { z-index: 4; }
 
-.jsonl-grid tfoot { position: sticky; bottom: 0; z-index: 3; }
-.jsonl-grid tfoot td { border-width: 1px 0 0; }
 .jsonl-grid tbody tr:last-child > * { border-bottom-color: transparent; }
-.jsonl-grid .jsonl-add-row { display: block; width: 100%; height: var(--jsonl-row); color: var(--muted-foreground); font-weight: 500; text-align: start; }
-.jsonl-add-row > * { position: sticky; left: 16px; display: inline-block; vertical-align: middle; }
-.jsonl-add-row > span { left: calc(var(--jsonl-gutter) + 12px); margin-left: 8px; }
-.jsonl-add-row > .icon { margin-left: 16px; }
+.jsonl-add-row { display: flex; min-height: var(--control-small); align-items: center; gap: 8px; margin: 0 auto 0 -8px; padding: 0 12px 0 8px; background: transparent; color: var(--muted-foreground); border: 0; border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; touch-action: manipulation; }
+.jsonl-add-row:disabled { cursor: default; opacity: 0.5; }
 .jsonl-empty { display: flex; align-items: center; gap: 16px; padding: 24px 16px; color: var(--muted-foreground); }
 .jsonl-empty p { margin: 0; }
 .jsonl-more { margin: 12px 16px; }
 
-.jsonl-footer { display: flex; min-height: 36px; flex: 0 0 auto; align-items: center; gap: 4px 16px; padding: 0 16px env(safe-area-inset-bottom); border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.jsonl-hidden { min-height: 28px; padding: 0; background: transparent; color: var(--primary-ink); border: 0; border-radius: 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.jsonl-footer { display: flex; min-height: 44px; flex: 0 0 auto; align-items: center; gap: 4px 16px; padding: 0 16px env(safe-area-inset-bottom); color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jsonl-hidden { font-size: 12px; white-space: nowrap; min-height: 28px; padding: 0; background: transparent; color: var(--primary-ink); border: 0; border-radius: 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .jsonl-hidden:focus-visible { outline-offset: -2px; }
-.jsonl-stats { display: flex; min-width: 0; gap: 16px; margin-left: auto; overflow: hidden; }
+.jsonl-stats { display: flex; min-width: 0; gap: 16px; overflow: hidden; }
+.jsonl-stats:empty,
+#jsonl-status:empty { display: none; }
 .jsonl-stats > * + * { color: var(--foreground); }
 /* In the file viewer the table lies on the dialog's surface too. Its cells stay solid, because fixed ones
    cover others. */
@@ -1096,12 +1097,16 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .preview-framed .jsonl-alert { order: -1; margin: 4px var(--preview-gutter); border-radius: var(--radius); }
 .preview-framed .jsonl-page > .preview-message,
 .preview-framed .jsonl-empty { padding-inline: var(--preview-gutter); }
-.preview-framed .jsonl-scroll { --jsonl-cell: var(--card); border-top: 0; }
-/* Above the rows, so that they end where the list of files does */
-.preview-framed .jsonl-footer { order: -1; padding: 0 var(--preview-gutter); border-top: 0; }
-.preview-framed #jsonl-hidden-details { top: 88px; bottom: auto; left: var(--preview-gutter); }
+.preview-framed .jsonl-scroll { --jsonl-cell: var(--card); }
+.preview-framed .jsonl-grid .jsonl-filters td { background: linear-gradient(var(--muted), var(--muted)), var(--card); }
+.preview-framed .jsonl-grid .is-current:first-child { background-image: none; }
+.preview-framed .search-field { display: flex; align-items: center; }
+#jsonl-count,
+#jsonl-status { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.search-field > #jsonl-count { padding-right: 16px; }
+.preview-framed #jsonl-hidden-details { top: 56px; right: auto; bottom: auto; left: var(--preview-gutter); }
 [popover].menu { inset: auto; max-width: min(360px, calc(100% - 32px)); margin: 0; }
-#jsonl-hidden-details { bottom: 44px; left: 16px; padding: 10px 14px; }
+#jsonl-hidden-details { right: 16px; bottom: 48px; padding: 10px 14px; }
 .jsonl-menu { min-width: 200px; }
 .jsonl-menu button { display: block; width: 100%; min-height: 32px; padding: 0 12px; background: transparent; border: 0; border-radius: var(--radius); text-align: start; cursor: pointer; }
 .jsonl-menu button:focus { background: var(--accent); }
@@ -1113,9 +1118,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .toggle:hover { background: var(--muted); color: var(--foreground); }
   .jsonl-grid tbody tr:hover > :not([aria-selected="true"], .is-current),
   .jsonl-grid thead tr:first-child > th:not(.is-current):hover,
-  .jsonl-grid .jsonl-filters td:not(:first-child, .jsonl-filler):hover,
-  .jsonl-grid .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
-  .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-row, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
+  .jsonl-add-row:hover:not(:disabled) { background-image: linear-gradient(var(--muted), var(--muted)); }
+  .jsonl-add-row:hover:not(:disabled),
+  .jsonl-grid :is(.jsonl-row-menu, .jsonl-column-menu, .jsonl-add-column):hover:not(:disabled) { color: var(--foreground); }
   tr:not(:hover) > th:not(.is-current) > .jsonl-row-menu:not(:focus-visible, [aria-expanded]) .icon,
   th:not(:hover, .is-current) .jsonl-column-menu:not(:focus-visible, [aria-expanded]) .icon { visibility: hidden; }
   th:hover:not([aria-sort]) .jsonl-arrow { visibility: visible; }
@@ -1188,11 +1193,11 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-find { order: 1; min-width: 120px; flex: 1 1 120px; flex-wrap: wrap; margin-inline: 0; }
   .jsonl-find .search-field { max-width: none; flex: 1 1 100%; }
   .jsonl-tools { order: 1; gap: 0; }
+  .preview-framed.preview-wide .preview-header-inner { align-items: flex-start; }
   .jsonl-head,
   .jsonl-grid .jsonl-add-column { height: 43px; }
   .jsonl-grid .jsonl-column-menu { flex-basis: 40px; }
-  .jsonl-filters :is(input, select) { height: 43px; font-size: 16px; }
-  .jsonl-filters .icon { top: 15px; }
+  .jsonl-filters :is(input, select) { font-size: 16px; }
   .jsonl-value { padding-block: 12px 11px; }
   .jsonl-check { margin-block: -12px -11px; }
   .jsonl-check input { width: 20px; height: 20px; }
@@ -1200,9 +1205,10 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .jsonl-date { font-size: 16px; }
   .jsonl-editor .jsonl-date > input { padding-right: 44px; }
   .jsonl-grid .jsonl-date > button { width: 44px; }
-  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right-color: var(--border-soft); }
+  .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: relative; left: auto; z-index: auto; border-right: 0; }
   .jsonl-menu button { min-height: 44px; }
-  .jsonl-footer { flex-wrap: wrap; }
+  .jsonl-footer { flex-wrap: wrap; row-gap: 0; }
+  .jsonl-stats { min-height: 28px; flex: 1 1 100%; order: 1; justify-content: flex-end; }
 
   .plain-page { padding: 16px; }
 

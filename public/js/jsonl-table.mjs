@@ -30,6 +30,7 @@ const head = grid.tHead;
 const body = grid.tBodies[0];
 const scroll = get('scroll');
 const search = get('search');
+const addRowButton = get('add-row');
 const dialog = get('column-dialog');
 const columnName = get('column-name');
 const menu = createMenu(get('menu'));
@@ -91,7 +92,9 @@ const isLocked = () => conflict || readOnly;
 const phone = matchMedia('(max-width: 720px)').matches;
 // Padding, sort arrow, and menu button around a column name.
 const HEADER_SPACE = phone ? 82 : 68;
-let showFilters = readPreference('filters', !phone);
+// The viewer is for a quick look, so there the filters are open only after a click.
+const FILTERS_KEY = readOnly ? 'viewer-filters' : 'filters';
+let showFilters = readPreference(FILTERS_KEY, !phone && !readOnly);
 let wrapText = readPreference('wrap', false);
 
 function setStatus(text) {
@@ -138,7 +141,8 @@ function syncLayouts() {
 
 function layoutColumns() {
   if (!doc) return;
-  const gutter = Math.max(48, String(doc.lines.length).length * 8 + 28);
+  // Without line numbers the first column's text starts where the viewer's title does.
+  const gutter = readOnly ? (phone ? 4 : 12) : Math.max(48, String(doc.lines.length).length * 8 + 28);
   const names = columns();
   const dataWidths = columnWidths({
     columns: names.map((column) => ({ natural: layouts.get(column).natural, resized: widths.get(column) })),
@@ -156,8 +160,8 @@ function layoutColumns() {
   grid.style.minWidth = wide ? `${total}px` : '';
   grid.style.setProperty('--jsonl-gutter', `${gutter}px`);
   grid.classList.toggle('is-wide', wide);
-  // Cells scrolled into view stay clear of the sticky header and the sticky "Add row".
-  scroll.style.scrollPaddingBlock = `${head.offsetHeight}px ${grid.tFoot.offsetHeight}px`;
+  // Cells scrolled into view stay clear of the sticky header.
+  scroll.style.scrollPaddingTop = `${head.offsetHeight}px`;
 }
 
 function setWidth(column, width) {
@@ -219,7 +223,7 @@ function rowElement(id) {
   row.dataset.id = id;
   const number = element('th');
   number.scope = 'row';
-  number.append(readOnly ? element('span', String(line), 'jsonl-row-menu') : rowMenuButton(id, line));
+  number.append(readOnly ? element('span', `Line ${line}`, 'sr-only') : rowMenuButton(id, line));
   row.append(number);
   for (const column of columns()) {
     const node = element('td');
@@ -321,17 +325,6 @@ function renderHead() {
   queries.append(element('td', '', 'jsonl-filler'));
   queries.hidden = !showFilters;
   head.replaceChildren(names, queries);
-
-  if (!readOnly) {
-    const foot = element('tr');
-    const footCell = element('td');
-    footCell.colSpan = columns().length + 2;
-    const addRowButton = iconButton('plus', 'Add row', () => insertRow(), 'jsonl-add-row');
-    addRowButton.append(element('span', 'Add row'));
-    footCell.append(addRowButton);
-    foot.append(footCell);
-    grid.tFoot.replaceChildren(foot);
-  }
   renderSort();
 }
 
@@ -374,13 +367,15 @@ function renderSelection() {
 }
 
 function renderStats(node) {
+  if (readOnly) return;
   const stats = node && layouts.get(selected.column).kind === 'number'
     ? columnStats(view.map((id) => cellOf(id, selected.column))) : null;
   get('stats').replaceChildren(...(stats ? [
     element('span', selected.column),
     element('span', `Sum ${stats.sum.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
     element('span', `Average ${stats.average.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
-    element('span', plural(stats.count, 'value')),
+    // The row count stands beside it.
+    ...(stats.count === view.length ? [] : [element('span', plural(stats.count, 'value'))]),
   ] : []));
 }
 
@@ -388,7 +383,8 @@ function renderActions() {
   const locked = !doc || isLocked();
   get('undo').disabled = locked || !undoStack.length;
   get('redo').disabled = locked || !redoStack.length;
-  for (const button of grid.querySelectorAll('.jsonl-add-row, .jsonl-add-column, .jsonl-check input')) button.disabled = locked;
+  addRowButton.disabled = locked || !doc.columns.length;
+  for (const button of grid.querySelectorAll('.jsonl-add-column, .jsonl-check input')) button.disabled = locked;
 }
 
 function renderHidden() {
@@ -993,12 +989,20 @@ get('empty-action').addEventListener('click', () => {
   if (!doc.columns.length) openColumnDialog({ mode: 'add' });
   else clearFilters();
 });
-get('history').hidden = readOnly;
+if (readOnly) {
+  get('history').hidden = true;
+  // The viewer has a bar of its own at the bottom, so what the footer says moves up to the search.
+  const footer = get('count').parentElement;
+  search.parentElement.append(get('count'));
+  get('clear').after(get('hidden'), get('status'));
+  footer.remove();
+}
+addRowButton.addEventListener('click', () => insertRow());
 get('undo').addEventListener('click', undo);
 get('redo').addEventListener('click', redo);
 get('toggle-filters').addEventListener('click', () => {
   showFilters = !showFilters;
-  writePreference('filters', showFilters);
+  writePreference(FILTERS_KEY, showFilters);
   renderToggles();
 });
 get('toggle-wrap').addEventListener('click', () => {
