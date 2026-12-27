@@ -132,6 +132,8 @@ bash scripts/start.sh
   720px a list of all files stands beside the open one; its thumbnails are the image files themselves, loaded
   lazily and only up to 5 MiB.
   A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
+- Images and PDFs zoom alike: with buttons, Ctrl and the wheel, and two fingers. `public/js/image-view.mjs` does it for
+  images, whose buttons are in the viewer's header, and shares its wheel handling with `pdf-view.mjs`.
 - Show PDFs in the viewer with the exact `pdfjs-dist` dependency and its `PDFViewer` component, in
   `public/js/pdf-view.mjs`; a new tab keeps the browser's own view, which prints. Use the legacy build, because the
   other one needs very recent browsers. Load it with the first PDF only. Workspace PDFs are untrusted: never enable

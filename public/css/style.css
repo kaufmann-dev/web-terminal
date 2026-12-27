@@ -179,7 +179,7 @@ a.icon-button[aria-disabled="true"] { pointer-events: none; }
   .button-soft:hover:not(:disabled) { background: var(--primary-soft-strong); }
   .button-danger:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 8%, var(--destructive-tag)); }
   .icon-button:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
-  .pdf-zoom:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
+  .zoom-level:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
 }
 
 /* Fields */
@@ -749,26 +749,28 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-list + .viewer-stage[data-kind="page"] { padding: 0; border: 0; }
 /* Without a footer the lower line would lie on the edge of the dialog. */
 .viewer-list[hidden] + .viewer-stage[data-kind="page"] :is(iframe, .viewer-text, .pdf-view) { margin-bottom: -2px; }
-.viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
+/* Two fingers zoom the image and not the app. One finger steps through the files, or moves an enlarged image. */
+.viewer-stage[data-kind="image"] { touch-action: pan-y; }
+.viewer-stage:has(> .is-enlarged) { touch-action: pan-x pan-y; }
 .viewer-stage iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
 .viewer-stage[data-kind="frame"] iframe,
-.viewer-stage :is(video, .viewer-image:not([aria-pressed="true"]) img) { border-radius: var(--radius-card); }
+.viewer-stage :is(video, .viewer-image:not(.is-enlarged) img) { border-radius: var(--radius-card); }
 .viewer-stage :is(audio, video) { max-width: 100%; max-height: 100%; margin: auto; }
 .viewer-stage audio { width: min(480px, 100%); }
-.viewer-image { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; border-radius: var(--radius); cursor: zoom-in; }
+.viewer-image { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; }
 .viewer-image img { max-width: 100%; max-height: 100%; }
-.viewer-image[aria-pressed="true"] { flex: none; margin: auto; cursor: zoom-out; }
-.viewer-image[aria-pressed="true"] img { max-width: none; max-height: none; }
-.viewer-image:focus-visible { outline-offset: -2px; }
+.viewer-image.is-enlarged { flex: none; margin: auto; cursor: grab; }
+.viewer-image.is-enlarged img { max-width: none; max-height: none; }
+.viewer-image.is-dragged { cursor: grabbing; }
 .viewer-text { min-height: 0; flex: 1; padding: 8px var(--gutter) 24px; background: transparent; border-radius: 0; }
 /* PDF.js brings the styles of the pages; its container has to be positioned absolutely. */
 .pdf-view { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 .pdf-tools { display: flex; align-items: center; gap: 4px; padding: 6px var(--gutter) 8px; }
 .pdf-tools .search-field { min-width: 0; max-width: 400px; flex: 1 1 auto; }
 .pdf-status { margin-inline: 8px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pdf-zoom-tools { display: flex; align-items: center; margin-left: auto; }
-.pdf-zoom { min-width: 60px; padding: 0 8px; background: transparent; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.zoom-tools { display: flex; flex: 0 0 auto; align-items: center; margin-left: auto; }
+.zoom-level { min-width: 60px; padding: 0 8px; background: transparent; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .pdf-pages { position: relative; min-height: 0; flex: 1; }
 .pdf-scroll { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; }
 .pdf-scroll:focus-visible { outline-offset: -2px; }
@@ -1221,10 +1223,12 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .app-dialog-status { flex-basis: 100%; }
   .viewer-list { display: none; }
   .viewer-list + .viewer-stage[data-kind="frame"] { padding-inline: 8px; }
-  /* The zoom level gives way to the search, and both zoom buttons to stepping through its matches. */
   .pdf-scroll .pdfViewer :is(.page, .canvasWrapper) { border-radius: 0; }
-  .pdf-zoom,
-  .pdf-tools:has(input:not(:placeholder-shown)) .pdf-zoom-tools { display: none; }
+  /* The zoom level of a PDF gives way to the search, and both zoom buttons to stepping through its matches. The
+     header has no room for those of an image, which two fingers zoom. */
+  .zoom-level,
+  .app-dialog-header .zoom-tools,
+  .pdf-tools:has(input:not(:placeholder-shown)) .zoom-tools { display: none; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

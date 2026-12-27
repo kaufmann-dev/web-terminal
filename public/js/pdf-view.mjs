@@ -1,4 +1,5 @@
 import { icon } from './icons.mjs';
+import { bindWheelZoom } from './image-view.mjs';
 
 const VENDOR = '/vendor/pdfjs';
 // Fits the page to the width, but does not enlarge it beyond comfortable reading.
@@ -74,7 +75,7 @@ export function createPdfView({ document, url, name }) {
   const nextMatch = iconButton('chevron-down', 'Next match', 'Next match (Enter)', () => find({ type: 'again' }));
   const zoomOut = iconButton('minus', 'Zoom out', 'Zoom out', () => viewer.decreaseScale());
   const zoomIn = iconButton('plus', 'Zoom in', 'Zoom in', () => viewer.increaseScale());
-  const zoomReset = element('button', 'button pdf-zoom', '100%');
+  const zoomReset = element('button', 'button zoom-level', '100%');
   Object.assign(zoomReset, { type: 'button', title: 'Fit to width', disabled: true });
   zoomReset.addEventListener('click', () => { viewer.currentScaleValue = FITTED; });
 
@@ -86,7 +87,7 @@ export function createPdfView({ document, url, name }) {
   const root = element('div', 'pdf-view',
     element('div', 'pdf-tools',
       element('label', 'search-field', icon('search'), search), status, previousMatch, nextMatch,
-      element('div', 'pdf-zoom-tools', zoomOut, zoomReset, zoomIn)),
+      element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
     element('div', 'pdf-pages', scroll));
 
   // Shows the matches while something is searched, and the page otherwise.
@@ -130,14 +131,7 @@ export function createPdfView({ document, url, name }) {
       const { left, top } = scroll.getBoundingClientRect();
       viewer.updateScale({ scaleFactor, origin: [x - left, y - top], drawingDelay: REDRAW_DELAY_MS });
     };
-    // Browsers report pinching on a trackpad as a wheel with Ctrl. Without this they would zoom the whole app.
-    scroll.addEventListener('wheel', (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      // A trackpad sends many small steps. One notch of a mouse wheel is large and zooms by about a fifth.
-      const pixels = event.deltaMode === 0 ? event.deltaY : event.deltaY * 30;
-      zoomAt(Math.exp(-Math.max(-20, Math.min(20, pixels)) / 100), event.clientX, event.clientY);
-    }, { passive: false, signal });
+    bindWheelZoom(scroll, zoomAt, signal);
     new core.TouchManager({
       container: scroll,
       onPinching: ([x, y], before, distance) => zoomAt(distance / before, x, y),

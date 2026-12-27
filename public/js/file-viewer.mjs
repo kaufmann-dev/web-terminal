@@ -1,6 +1,7 @@
 import { closeOnOutsideClick } from './dialogs.mjs';
 import { formatBytes, isHidden } from './file-explorer.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
+import { createImageView } from './image-view.mjs';
 import { createPdfView } from './pdf-view.mjs';
 import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
 
@@ -8,6 +9,7 @@ const MAX_TEXT_BYTES = 512 * 1024;
 // A file that arrives faster than this replaces the previous one without a loading note.
 const LOADING_DELAY_MS = 150;
 const MIN_SWIPE_PX = 48;
+const PAN_STEP_PX = 80;
 // Thumbnails are the files themselves, so larger images get an icon.
 const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 
@@ -27,7 +29,7 @@ function failureMessage(status) {
 }
 
 // Shows files of any type in one dialog and steps through a list of them.
-export function createFileViewer({ document, onAuthExpired, pdfView = createPdfView }) {
+export function createFileViewer({ document, onAuthExpired, imageView = createImageView, pdfView = createPdfView }) {
   const window = document.defaultView;
   const get = (id) => document.getElementById(id);
   const dialog = get('viewer-dialog');
@@ -42,12 +44,16 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
   const download = get('viewer-download');
   const openLink = get('viewer-open');
   const editLink = get('viewer-edit');
+  const zoom = {
+    tools: get('viewer-zoom'), zoomOut: get('viewer-zoom-out'), level: get('viewer-zoom-level'), zoomIn: get('viewer-zoom-in'),
+  };
   let items = [];
   let index = 0;
   // Differs from the item's path after a link inside a Markdown file was followed.
   let path = '';
   let showSource = false;
   let request = null;
+  let image = null;
   let pdf = null;
 
   const element = (tag, className, text) => {
@@ -58,6 +64,9 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
   };
 
   function clearStage() {
+    image?.destroy();
+    image = null;
+    zoom.tools.hidden = true;
     pdf?.destroy();
     pdf = null;
     // Stops playback and scripts.
@@ -93,34 +102,13 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
     { label: 'Download', url: fileContentUrl(path, { download: true }) });
 
   function placeImage() {
-    const button = element('button', 'viewer-image');
-    button.type = 'button';
-    button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-label', `Enlarge ${fileName(path)}`);
-    const image = element('img');
-    image.alt = fileName(path);
-    image.addEventListener('error', () => {
-      if (button.isConnected) placeDownload('Your browser cannot show this image.');
+    const view = imageView({
+      document, stage, controls: zoom, url: fileContentUrl(path), name: fileName(path),
+      onError: () => placeDownload('Your browser cannot show this image.'),
     });
-    image.src = fileContentUrl(path);
-    button.append(image);
-    button.addEventListener('click', (event) => {
-      const enlarge = button.getAttribute('aria-pressed') !== 'true';
-      const fitted = image.getBoundingClientRect();
-      button.setAttribute('aria-pressed', String(enlarge));
-      // Small images already have their actual size, so every image grows to twice its fitted size at least.
-      image.style.width = enlarge ? `${Math.max(image.naturalWidth, fitted.width * 2)}px` : '';
-      if (!enlarge) return;
-      // Keep the clicked point in place. A click by keyboard has no position and enlarges the middle.
-      const area = stage.getBoundingClientRect();
-      const x = event.detail ? event.clientX : area.left + area.width / 2;
-      const y = event.detail ? event.clientY : area.top + area.height / 2;
-      const share = (position, start, size) => Math.min(1, Math.max(0, (position - start) / size));
-      const enlarged = image.getBoundingClientRect();
-      stage.scrollLeft += enlarged.left + share(x, fitted.left, fitted.width) * enlarged.width - x;
-      stage.scrollTop += enlarged.top + share(y, fitted.top, fitted.height) * enlarged.height - y;
-    });
-    place('image', button);
+    place('image', view.element);
+    image = view;
+    zoom.tools.hidden = false;
   }
 
   function placeMedia(kind) {
@@ -291,7 +279,7 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
     if (items[index + offset]) show(index + offset);
   }
 
-  const isZoomed = () => Boolean(stage.querySelector('.viewer-image[aria-pressed="true"]') || pdf?.isWide());
+  const isZoomed = () => Boolean(image?.isZoomed() || pdf?.isWide());
 
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
@@ -303,9 +291,15 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
   closeOnOutsideClick(dialog);
   dialog.addEventListener('keydown', (event) => {
     const inList = list.contains(event.target);
-    const offset = { ArrowLeft: -1, ArrowRight: 1, ...(inList && { ArrowUp: -1, ArrowDown: 1 }) }[event.key];
-    if (!offset || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
-      || event.target.closest('audio, video, input') || isZoomed()) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.target.closest('audio, video, input')) return;
+    const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (direction && !inList && image?.isZoomed()) {
+      event.preventDefault();
+      stage.scrollBy(direction[0] * PAN_STEP_PX, direction[1] * PAN_STEP_PX);
+      return;
+    }
+    const offset = direction && (direction[0] || (inList && direction[1]));
+    if (!offset || (!inList && isZoomed())) return;
     event.preventDefault();
     step(offset);
     if (inList) list.children[index].focus();

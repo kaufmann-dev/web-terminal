@@ -12,7 +12,6 @@ class FakeElement {
   constructor(tag) {
     this.tag = tag;
     this.dataset = {};
-    this.style = {};
     this.attributes = {};
     this.listeners = {};
     this.children = [];
@@ -41,13 +40,7 @@ class FakeElement {
 
   scrollIntoView() {}
 
-  getBoundingClientRect() { return { left: 0, top: 0, width: 500, height: 400 }; }
-
   focus() { this.focused = true; }
-
-  querySelector() {
-    return this.children.find((child) => child.className === 'viewer-image' && child.attributes['aria-pressed'] === 'true') ?? null;
-  }
 
   showModal() { this.open = true; }
 
@@ -77,9 +70,15 @@ async function createViewer(t, responses, options = {}) {
     return response;
   };
   let expired = 0;
-  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; }, ...options });
+  const images = [];
+  const imageView = ({ url }) => {
+    const image = { element: { url }, zoomed: false, destroyed: false, isZoomed: () => image.zoomed, destroy() { image.destroyed = true; } };
+    images.push(image);
+    return image;
+  };
+  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; }, imageView, ...options });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
-  return { viewer, requests, settle, get: (id) => elements[`viewer-${id}`], expired: () => expired };
+  return { viewer, images, requests, settle, get: (id) => elements[`viewer-${id}`], expired: () => expired };
 }
 
 const file = (type, body = 'x', size = body.length) => new Response(body,
@@ -104,14 +103,25 @@ test('only a plain click opens the viewer instead of a tab', async () => {
   for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) assert.equal(isPlainClick({ button: 0, [key]: true }), false, key);
 });
 
+test('zooming out ends at the fitted image and zooming in at ten times the actual size', async () => {
+  const { zoomedScale } = await import('../public/js/image-view.mjs');
+  assert.equal(zoomedScale(0.5, 1.25, 0.5), 0.625);
+  assert.equal(zoomedScale(0.625, 1 / 1.25, 0.5), null);
+  assert.equal(zoomedScale(0.6, 0.1, 0.5), null);
+  assert.equal(zoomedScale(1, 1.25, 1), 1.25);
+  assert.equal(zoomedScale(9, 1.25, 1), 10);
+  // The window has grown until the whole image fits at its current size.
+  assert.equal(zoomedScale(0.8, 1, 0.9), null);
+});
+
 test('the viewer steps with buttons, arrow keys, and swipes and stops at both ends', async (t) => {
-  const { viewer, settle, get } = await createViewer(t, () => file('image/png'));
+  const { viewer, images, settle, get } = await createViewer(t, () => file('image/png'));
   viewer.open({ items: list('a.png', 'b.png', 'c.png'), index: 1 });
   await settle();
   assert.equal(get('dialog').open, true);
   const shown = () => [get('title').textContent, get('position').textContent];
   assert.deepEqual(shown(), ['b.png', '2 of 3']);
-  assert.equal(get('stage').children[0].children[0].src, '/api/files/content/p/b.png');
+  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png');
 
   get('next').emit('click');
   get('next').emit('click');
@@ -133,25 +143,26 @@ test('the viewer steps with buttons, arrow keys, and swipes and stops at both en
   assert.deepEqual(shown(), ['a.png', '1 of 3']);
   await settle();
 
-  // While an image is enlarged, the arrow keys and swipes scroll it.
-  const [image] = get('stage').children;
-  for (const [naturalWidth, width] of [[500, '1000px'], [2000, '2000px']]) {
-    image.children[0].naturalWidth = naturalWidth;
-    image.emit('click');
-    assert.equal(image.attributes['aria-pressed'], 'true');
-    assert.equal(image.children[0].style.width, width);
-    image.emit('click');
-    assert.equal(image.attributes['aria-pressed'], 'false');
-    assert.equal(image.children[0].style.width, '');
-  }
-  image.emit('click');
+  // While an image is enlarged, swipes and the arrow keys move it, except in the list.
+  assert.equal(get('zoom').hidden, false);
+  images.at(-1).zoomed = true;
+  const moves = [];
+  get('stage').scrollBy = (x, y) => moves.push([x, y]);
   get('dialog').emit('keydown', { key: 'ArrowRight' });
+  get('dialog').emit('keydown', { key: 'ArrowUp' });
+  assert.deepEqual(moves, [[80, 0], [0, -80]]);
   swipe(200, 100);
   assert.deepEqual(shown(), ['a.png', '1 of 3']);
+  get('dialog').emit('keydown', { key: 'ArrowDown', target: get('list').children[0] });
+  assert.deepEqual(shown(), ['b.png', '2 of 3']);
+  await settle();
+  assert.deepEqual(images.map((image) => image.destroyed), images.map((_, index) => index < images.length - 1));
 
   get('close').emit('click');
   assert.equal(get('dialog').open, false);
   assert.deepEqual(get('stage').children, []);
+  assert.equal(images.at(-1).destroyed, true);
+  assert.equal(get('zoom').hidden, true);
 });
 
 test('the viewer shows every type of file in its own way', async (t) => {
@@ -285,5 +296,5 @@ test('an answer for a file that is no longer shown is ignored', async (t) => {
   await settle();
   release();
   await settle();
-  assert.equal(get('stage').children[0].children[0].src, '/api/files/content/p/b.png');
+  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png');
 });

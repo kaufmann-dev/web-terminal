@@ -197,6 +197,16 @@
   <dialog id="viewer-dialog" class="app-dialog viewer-dialog" aria-labelledby="viewer-title">
     <div class="app-dialog-header">
       <h2 id="viewer-title"></h2>
+      <div id="viewer-zoom" class="zoom-tools" hidden>
+        <button id="viewer-zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-minus"></use></svg>
+        </button>
+        <button id="viewer-zoom-level" class="button zoom-level" type="button" title="Fit to window">100%</button>
+        <button id="viewer-zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+        </button>
+        <span class="divider"></span>
+      </div>
       <a id="viewer-edit" class="button button-soft button-small" target="_blank" rel="noopener" title="Edit in new tab" hidden>
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
         Edit
