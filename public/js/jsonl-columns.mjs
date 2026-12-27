@@ -10,6 +10,7 @@ const MIN_WIDTH = 72;
 const BASE_WIDTH = 320;
 const MAX_WIDTH = 960;
 
+const DECIMAL = /^-?\d+(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
 const PLAIN_DECIMAL = /^-?\d+(?:\.(\d+))?$/;
 
 // The items of a JSON array of strings, or null for any other cell.
@@ -88,18 +89,26 @@ export function decimalPad(text, places) {
   return (match[1] ? '' : '.') + '0'.repeat(missing);
 }
 
+// Small values keep their first digits, or they would round to zero.
+const rounded = (value, places) => Number(Math.abs(value) < 0.01 ? value.toPrecision(6) : value.toFixed(places));
+
 export function columnStats(allCells) {
   const cells = allCells.filter((cell) => cell?.type === 'number');
   const values = cells.map((cell) => Number(cell.text));
   if (!values.length || values.some((value) => !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
     return null;
   }
-  const places = decimalPlaces(cells);
-  const total = values.reduce((sum, value) => sum + value, 0);
+  const exactPlaces = cells.reduce((places, { text }) => {
+    const [, decimals = '', exponent = 0] = DECIMAL.exec(text);
+    return Math.max(places, decimals.length - Number(exponent));
+  }, 0);
+  const places = Math.min(exactPlaces, MAX_DECIMALS);
+  // A sum has no more places than its values. Others come from the way computers add.
+  const total = Number(values.reduce((sum, value) => sum + value, 0).toFixed(Math.min(exactPlaces, 100)));
   return {
     count: values.length,
-    sum: Number(total.toFixed(places)),
-    average: Number((total / values.length).toFixed(places + 2)),
+    sum: rounded(total, places),
+    average: rounded(total / values.length, places + 2),
   };
 }
 

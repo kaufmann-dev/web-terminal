@@ -159,6 +159,13 @@ test('search and column filters select rows', async () => {
   for (const incomplete of ['', '  ', '>', '<= ']) assert.equal(columnFilter(incomplete), null, incomplete);
 });
 
+test('a picked choice matches exactly', async () => {
+  const { parseDocument, selectRows } = await load();
+  const doc = parseDocument(jsonl({ c: 'New' }, { c: 'new' }, { c: ' new' }, { c: '1' }, { c: '1.0' }, { c: null }));
+  const ids = (query) => selectRows(doc, { kinds: new Map([['c', 'choice']]), filters: new Map([['c', query]]) }).map((row) => row.id);
+  assert.deepEqual(['=New', '=new', '= new', '=1', '=1.0', '=', ''].map(ids), [[0], [1], [2], [3], [4], [5], [0, 1, 2, 3, 4, 5]]);
+});
+
 test('date columns are searched as shown and sorted by time', async () => {
   const { parseDocument, selectRows } = await load();
   const doc = parseDocument(jsonl({ due: '2026-12-31' }, { due: '2027-03-31' }, { due: '2027-01-05' }, { due: null },

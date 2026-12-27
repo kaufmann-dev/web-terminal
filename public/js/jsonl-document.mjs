@@ -226,6 +226,8 @@ function sortRows(rows, { column, direction }) {
 
 // Returns a test for one column's cells, or null when the query filters nothing.
 export function columnFilter(query, kind) {
+  // A choice is picked from the list, where "New" and "new" are two entries.
+  if (kind === 'choice' && query.startsWith('=') && query !== '=') return (cell) => cell?.text === query.slice(1);
   const [, operator, operand] = /^(!=|>=|<=|=|>|<)?\s*(.*)$/s.exec(query.trim());
   const value = operand.toLowerCase();
   // A date column is compared by the day, month, or year that the query gives.

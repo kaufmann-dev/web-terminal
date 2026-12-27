@@ -393,8 +393,8 @@ function renderStats(node) {
     ? columnStats(view.map((id) => cellOf(id, selected.column))) : null;
   get('stats').replaceChildren(...(stats ? [
     element('span', selected.column),
-    element('span', `Sum ${stats.sum.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
-    element('span', `Average ${stats.average.toLocaleString(undefined, { maximumFractionDigits: 8 })}`),
+    element('span', `Sum ${stats.sum.toLocaleString(undefined, { maximumFractionDigits: 20 })}`),
+    element('span', `Average ${stats.average.toLocaleString(undefined, { maximumFractionDigits: 20 })}`),
     // The row count stands beside it.
     ...(stats.count === view.length ? [] : [element('span', plural(stats.count, 'value'))]),
   ] : []));
@@ -610,12 +610,20 @@ function apply(next, note = '') {
   save();
 }
 
+// Filters, sort, and selection name columns, which undo or another program can take away.
+function forgetMissingColumns() {
+  for (const column of filters.keys()) if (!doc.columns.includes(column)) filters.delete(column);
+  if (sort && !doc.columns.includes(sort.column)) sort = null;
+  if (selected && !doc.columns.includes(selected.column)) selected = null;
+}
+
 function restore(from, to) {
   if (isLocked() || !finishEditing() || !from.length) return;
   to.push(doc);
   setDocument(from.pop());
   changeNote = '';
   revision += 1;
+  forgetMissingColumns();
   computeView();
   renderAll();
   save();
@@ -884,8 +892,7 @@ async function load({ force = false } = {}) {
     undoStack = [];
     redoStack = [];
     layouts.clear();
-    for (const column of filters.keys()) if (!doc.columns.includes(column)) filters.delete(column);
-    if (sort && !doc.columns.includes(sort.column)) sort = null;
+    forgetMissingColumns();
     setAlert();
     if (!first) setStatus('Updated from disk');
     computeView();

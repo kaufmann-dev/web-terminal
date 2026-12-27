@@ -104,6 +104,10 @@ test('decimals align and numbers are summarized', async () => {
   assert.equal(decimalPad('1e3', 2), '');
   assert.deepEqual(columnStats(await cellsOf('0.1', '0.2', null, '"text"')), { count: 2, sum: 0.3, average: 0.15 });
   assert.deepEqual(columnStats(await cellsOf('1', '1', '2')), { count: 3, sum: 4, average: 1.33 });
+  assert.deepEqual(columnStats(await cellsOf('1e-05', '2e-05')), { count: 2, sum: 0.00003, average: 0.000015 });
+  assert.deepEqual(columnStats(await cellsOf('0.00000012', '0.5')), { count: 2, sum: 0.5, average: 0.25000006 });
+  assert.deepEqual(columnStats(await cellsOf('0.1', '0.2', '-0.3')), { count: 3, sum: 0, average: 0 });
+  assert.deepEqual(columnStats(await cellsOf('12.5', '1e2')), { count: 2, sum: 112.5, average: 56.25 });
   assert.equal(columnStats(await cellsOf(null)), null);
   assert.equal(columnStats(await cellsOf('1', '1789012345678901234')), null);
   assert.equal(columnStats(await cellsOf('1', '1e999')), null);
