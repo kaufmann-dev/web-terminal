@@ -1043,6 +1043,8 @@ test('JSONL preview serves the table page without file content', async (t) => {
   const framed = await (await fetch(previewUrl, { headers: { ...headers, 'Sec-Fetch-Dest': 'iframe' } })).text();
   assert.match(framed, /id="jsonl-search"/);
   assert.doesNotMatch(framed, /<h1>|View source|Download/, 'the viewer has its own title and links');
+  assert.match(framed, /<body class="preview-page preview-wide preview-framed">/);
+  assert.doesNotMatch(html, /preview-framed/);
   // Every element the page script looks up exists in the markup.
   const script = await (await fetch(`${base}/static/js/jsonl-table.mjs`)).text();
   for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="jsonl-${id}"`), id);

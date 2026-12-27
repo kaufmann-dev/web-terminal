@@ -378,6 +378,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
    border, so that neither the content nor the scrollbar crosses it. */
 .app-dialog-body,
 .viewer-list,
+.preview-framed:not(.preview-wide),
 .session-list {
   border-block: 2px solid transparent;
   overflow-y: auto;
@@ -387,6 +388,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 @supports (animation-timeline: scroll()) {
   .app-dialog-body,
   .viewer-list,
+  .preview-framed:not(.preview-wide),
   .session-list {
     animation: line-above linear both, line-below linear both;
     animation-timeline: scroll(self);
@@ -732,13 +734,18 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-thumbnail { display: grid; width: 56px; height: 40px; flex: 0 0 auto; place-items: center; background: var(--muted); color: var(--muted-foreground); border-radius: var(--radius-tag); overflow: hidden; }
 .viewer-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .viewer-row-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.viewer-stage { display: flex; min-width: 0; flex-direction: column; overflow: auto; }
-.viewer-list:not([hidden]) + .viewer-stage { padding: 4px var(--gutter) 8px 8px; }
-.viewer-stage[data-kind="frame"] { overflow: hidden; }
+.viewer-stage { display: flex; min-width: 0; flex-direction: column; padding-left: var(--stage-start, var(--gutter)); overflow: auto; }
+.viewer-list:not([hidden]) + .viewer-stage { --stage-start: 8px; padding-bottom: 8px; }
+.viewer-stage:has(> iframe) { overflow: hidden; }
+/* The reader reaches the edges, so that its scrollbar and the lines at its ends are the dialog's. */
+.viewer-list + .viewer-stage[data-kind="reader"] { padding: 0; border: 0; }
+/* Without a footer the lower line would lie on the edge of the dialog. */
+.viewer-list[hidden] + .viewer-stage[data-kind="reader"] iframe { margin-bottom: -2px; }
 .viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
 .viewer-stage iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
-.viewer-stage :is(iframe, video, .code-block, .viewer-image:not([aria-pressed="true"]) img) { border-radius: var(--radius-card); }
+.viewer-stage[data-kind="frame"] iframe,
+.viewer-stage :is(video, .code-block, .viewer-image:not([aria-pressed="true"]) img) { border-radius: var(--radius-card); }
 .viewer-stage :is(audio, video) { max-width: 100%; max-height: 100%; margin: auto; }
 .viewer-stage audio { width: min(480px, 100%); }
 .viewer-image { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; border-radius: var(--radius); cursor: zoom-in; }
@@ -881,9 +888,16 @@ html:has(> .preview-page) { scroll-padding-top: 72px; }
 body.preview-page {
   --preview-gutter: clamp(16px, 5vw, 40px);
   --prose: 760px;
+  /* The fill of blocks set apart from the text */
+  --block: var(--card);
   height: auto;
   min-height: 100%;
 }
+
+/* In the file viewer a page lies on the dialog's surface and scrolls like the dialog's other parts. */
+html:has(> .preview-framed) { overflow: hidden; }
+body.preview-framed { --preview-gutter: 16px; --block: var(--background); height: 100dvh; min-height: 0; background: var(--card); scroll-padding-top: 16px; }
+.preview-framed .markdown-prose { padding-block: 8px 32px; }
 
 .preview-header { position: sticky; top: 0; z-index: 1; flex: 0 0 auto; background: var(--background); }
 .preview-header-inner { display: flex; width: min(var(--prose), 100% - 2 * var(--preview-gutter)); min-height: 56px; align-items: center; gap: 8px; margin-inline: auto; padding-block: 8px; }
@@ -924,12 +938,12 @@ body.preview-page {
 
 /* Blocks set apart from the text are filled. */
 .markdown-prose :is(blockquote, pre),
-.markdown-diagram { background: var(--card); border-radius: var(--radius); print-color-adjust: exact; }
+.markdown-diagram { background: var(--block); border-radius: var(--radius); print-color-adjust: exact; }
 .markdown-prose blockquote { margin-inline: 0; padding: 12px 16px; }
 .markdown-prose blockquote > :last-child { margin-block-end: 0; }
 .markdown-prose blockquote :is(blockquote, pre, :not(pre) > code) { background: var(--muted); }
 .markdown-prose code { font: 0.875em/1.55 var(--font-code); }
-.markdown-prose :not(pre) > code { padding: 0.12em 0.3em; background: var(--card); border-radius: var(--radius-tag); print-color-adjust: exact; }
+.markdown-prose :not(pre) > code { padding: 0.12em 0.3em; background: var(--block); border-radius: var(--radius-tag); print-color-adjust: exact; }
 .markdown-prose pre { padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .markdown-prose img { max-width: 100%; height: auto; vertical-align: middle; }
@@ -1071,6 +1085,13 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .jsonl-hidden:focus-visible { outline-offset: -2px; }
 .jsonl-stats { display: flex; min-width: 0; gap: 16px; margin-left: auto; overflow: hidden; }
 .jsonl-stats > * + * { color: var(--foreground); }
+/* In the file viewer only the rows have a surface of their own. */
+.preview-framed .preview-header { background: transparent; }
+.preview-framed.preview-wide .preview-header-inner { min-height: 0; padding: 0 0 12px; }
+.preview-framed .jsonl-find { margin-inline: 0; }
+.preview-framed .jsonl-alert { margin-bottom: 12px; border-radius: var(--radius); }
+.preview-framed .jsonl-scroll { background: var(--background); border-top: 0; border-radius: var(--radius-card); }
+.preview-framed .jsonl-footer { border-top: 0; }
 [popover].menu { inset: auto; max-width: min(360px, calc(100% - 32px)); margin: 0; }
 #jsonl-hidden-details { bottom: 44px; left: 16px; padding: 10px 14px; }
 .jsonl-menu { min-width: 200px; }
@@ -1122,8 +1143,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .app-dialog-footer { flex-wrap: wrap; padding-bottom: 16px; }
   .app-dialog-status { flex-basis: 100%; }
   .viewer-list { display: none; }
-  .viewer-list:not([hidden]) + .viewer-stage { padding-left: var(--gutter); }
-  .viewer-list + .viewer-stage[data-kind="frame"] { padding-inline: 8px; }
+  .viewer-list:not([hidden]) + .viewer-stage { --stage-start: var(--gutter); }
+  .viewer-list + .viewer-stage:is([data-kind="frame"], [data-kind="table"]) { padding-inline: 8px; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

@@ -168,7 +168,7 @@ markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   }
   try {
     const svg = env.renderMermaid(normalizeDiagram(token.content), {
-      bg: 'var(--card)', fg: 'var(--foreground)', line: 'var(--muted-foreground)', transparent: true, font: 'Inter',
+      bg: 'var(--block)', fg: 'var(--foreground)', line: 'var(--muted-foreground)', transparent: true, font: 'Inter',
     });
     const width = Math.ceil(svg.match(/^<svg [^>]*?\bwidth="([\d.]+)"/)[1]);
     return `<div class="markdown-diagram" style="--diagram-width: ${width}px" role="region" `

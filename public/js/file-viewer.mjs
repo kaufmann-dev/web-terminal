@@ -135,7 +135,8 @@ export function createFileViewer({ document, onAuthExpired }) {
       });
     }
     frame.src = kind === 'pdf' ? fileContentUrl(path) : fileOpenUrl(path);
-    place('frame', frame);
+    // The app's own pages continue the dialog; other documents bring their own background.
+    place({ markdown: 'reader', jsonl: 'table' }[kind] ?? 'frame', frame);
   }
 
   function placeText(bytes, size) {

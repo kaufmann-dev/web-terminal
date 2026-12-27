@@ -9,7 +9,8 @@ const { escapeHtml } = new MarkdownIt().utils;
 
 // Renders the page around a file preview, with the same header for every type. `content` and
 // `headerContent` are trusted HTML; everything else is escaped.
-// A framed page keeps only the tools of its header, because the file viewer around it shows the rest.
+// A framed page lies on the surface of the file viewer around it and keeps only the tools of its header,
+// because the viewer shows the rest.
 function renderPreviewPage(documentPath, {
   theme, bodyClass, mainClass, titleTag = 'strong', stylesheets = [],
   headerContent, content, message, source, download, framed,
@@ -31,7 +32,7 @@ function renderPreviewPage(documentPath, {
   <link rel="stylesheet" href="/static/css/theme.css">
   ${stylesheets.map((href) => '<link rel="stylesheet" href="' + escapeHtml(href) + '">\n  ').join('')}<link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="preview-page${bodyClass ? ' ' + bodyClass : ''}">
+<body class="${['preview-page', bodyClass, framed && 'preview-framed'].filter(Boolean).join(' ')}">
   ${framed && !headerContent ? '' : `${ICON_SPRITE}
   <header class="preview-header">
     <div class="preview-header-inner">
