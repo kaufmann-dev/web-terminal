@@ -96,7 +96,7 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
     const button = element('button', 'viewer-image');
     button.type = 'button';
     button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-label', `Actual size of ${fileName(path)}`);
+    button.setAttribute('aria-label', `Enlarge ${fileName(path)}`);
     const image = element('img');
     image.alt = fileName(path);
     image.addEventListener('error', () => {
@@ -104,10 +104,21 @@ export function createFileViewer({ document, onAuthExpired, pdfView = createPdfV
     });
     image.src = fileContentUrl(path);
     button.append(image);
-    button.addEventListener('click', () => {
-      const zoomed = button.getAttribute('aria-pressed') === 'true';
-      if (!zoomed && image.naturalWidth <= image.clientWidth) return;
-      button.setAttribute('aria-pressed', String(!zoomed));
+    button.addEventListener('click', (event) => {
+      const enlarge = button.getAttribute('aria-pressed') !== 'true';
+      const fitted = image.getBoundingClientRect();
+      button.setAttribute('aria-pressed', String(enlarge));
+      // Small images already have their actual size, so every image grows to twice its fitted size at least.
+      image.style.width = enlarge ? `${Math.max(image.naturalWidth, fitted.width * 2)}px` : '';
+      if (!enlarge) return;
+      // Keep the clicked point in place. A click by keyboard has no position and enlarges the middle.
+      const area = stage.getBoundingClientRect();
+      const x = event.detail ? event.clientX : area.left + area.width / 2;
+      const y = event.detail ? event.clientY : area.top + area.height / 2;
+      const share = (position, start, size) => Math.min(1, Math.max(0, (position - start) / size));
+      const enlarged = image.getBoundingClientRect();
+      stage.scrollLeft += enlarged.left + share(x, fitted.left, fitted.width) * enlarged.width - x;
+      stage.scrollTop += enlarged.top + share(y, fitted.top, fitted.height) * enlarged.height - y;
     });
     place('image', button);
   }

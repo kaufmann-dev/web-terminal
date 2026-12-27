@@ -728,7 +728,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
 
 .code-block:focus-visible { outline-offset: -2px; }
 
-/* File viewer. The stage scrolls images at their actual size; text and frames scroll by themselves. */
+/* File viewer. The stage scrolls enlarged images; text and frames scroll by themselves. */
 .viewer-dialog { width: calc(100% - 32px); height: calc(100dvh - 32px); }
 .viewer-dialog h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-dialog .app-dialog-header { gap: 4px; }

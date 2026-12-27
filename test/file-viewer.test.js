@@ -12,6 +12,7 @@ class FakeElement {
   constructor(tag) {
     this.tag = tag;
     this.dataset = {};
+    this.style = {};
     this.attributes = {};
     this.listeners = {};
     this.children = [];
@@ -39,6 +40,8 @@ class FakeElement {
   contains(node) { return this.children.includes(node); }
 
   scrollIntoView() {}
+
+  getBoundingClientRect() { return { left: 0, top: 0, width: 500, height: 400 }; }
 
   focus() { this.focused = true; }
 
@@ -130,11 +133,18 @@ test('the viewer steps with buttons, arrow keys, and swipes and stops at both en
   assert.deepEqual(shown(), ['a.png', '1 of 3']);
   await settle();
 
-  // At actual size the arrow keys and swipes scroll the image.
+  // While an image is enlarged, the arrow keys and swipes scroll it.
   const [image] = get('stage').children;
-  Object.assign(image.children[0], { naturalWidth: 2000, clientWidth: 500 });
+  for (const [naturalWidth, width] of [[500, '1000px'], [2000, '2000px']]) {
+    image.children[0].naturalWidth = naturalWidth;
+    image.emit('click');
+    assert.equal(image.attributes['aria-pressed'], 'true');
+    assert.equal(image.children[0].style.width, width);
+    image.emit('click');
+    assert.equal(image.attributes['aria-pressed'], 'false');
+    assert.equal(image.children[0].style.width, '');
+  }
   image.emit('click');
-  assert.equal(image.attributes['aria-pressed'], 'true');
   get('dialog').emit('keydown', { key: 'ArrowRight' });
   swipe(200, 100);
   assert.deepEqual(shown(), ['a.png', '1 of 3']);
