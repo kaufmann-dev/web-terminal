@@ -18,6 +18,9 @@
     { decodeOsc52ClipboardWrite, keepSelectionWhileHovering },
     { VoiceRecorder, bindVoiceControls },
     { bindFileExplorer },
+    { createFileViewer, fileName, previewItems },
+    { filePathFromUrl, filePreviewType },
+    { isPlainClick },
     { bindScheduledJobs },
     { preparePhoto },
     { createSessionList, titleText },
@@ -31,6 +34,9 @@
     import('/static/js/terminal-clipboard.mjs'),
     import('/static/js/voice-recorder.mjs'),
     import('/static/js/file-explorer.mjs'),
+    import('/static/js/file-viewer.mjs'),
+    import('/static/js/workspace-file-urls.mjs'),
+    import('/static/js/dialogs.mjs'),
     import('/static/js/scheduled-jobs.mjs'),
     import('/static/js/photo-capture.mjs'),
     import('/static/js/session-list.mjs'),
@@ -48,6 +54,8 @@
   const createSessionBtn = document.getElementById('create-session-btn');
   const mobileSessionLabel = document.getElementById('mobile-session-label');
   const sessionError = document.getElementById('session-error');
+  const previewsButton = document.getElementById('previews-open');
+  const previewsCount = document.getElementById('previews-count');
   const terminalHost = document.getElementById('terminal-host');
   const connectionStatus = document.getElementById('connection-status');
   const connectionStatusText = connectionStatus.querySelector('span');
@@ -111,6 +119,10 @@
   window.addEventListener('pagehide', () => voice.cancel());
   window.addEventListener('beforeunload', () => voice.cancel());
 
+  const viewer = createFileViewer({
+    document,
+    onAuthExpired: () => { window.location.href = '/'; },
+  });
   const uploads = bindFileExplorer({
     document,
     apiRequest,
@@ -119,6 +131,7 @@
     closeSidebar: () => setSidebarOpen(false),
     isMobile: () => mobileLayoutQuery.matches,
     onAuthExpired: () => { window.location.href = '/'; },
+    openViewer: (options) => viewer.open(options),
   });
   const scheduledJobs = bindScheduledJobs({
     document,
@@ -302,9 +315,16 @@
       });
       this.fitAddon = new FitAddon();
       this.terminal.loadAddon(this.fitAddon);
-      this.terminal.loadAddon(new WebLinksAddon((_event, url) => {
+      this.terminal.loadAddon(new WebLinksAddon((event, url) => {
         // Dragging across part of a URL selects and copies it instead of opening it.
-        if (!this.terminal.hasSelection()) {
+        if (this.terminal.hasSelection()) {
+          return;
+        }
+        const path = isPlainClick(event) ? filePathFromUrl(url, window.location.origin) : null;
+        // Tables open in a tab, because they can be edited.
+        if (path && filePreviewType(path) !== 'jsonl') {
+          openLinkedFile(path);
+        } else {
           window.open(url, '_blank', 'noopener');
         }
       }));
@@ -1241,6 +1261,7 @@
     terminalPlaceholderMessage.textContent = message;
     terminalPlaceholderCreate.hidden = !offerSession;
     terminalPlaceholder.hidden = false;
+    renderPreviews();
     updateTerminalUrl(null);
   }
 
@@ -1270,7 +1291,50 @@
     }
   }
 
+  const activePreviews = () => sessions.find((session) => session.id === activeSessionId)?.previews;
+
+  async function listPreviews(directory) {
+    return previewItems(await apiRequest(`/api/files?${new URLSearchParams({ path: directory })}`));
+  }
+
+  async function openPreviews() {
+    setSessionError('');
+    try {
+      const items = await listPreviews(activePreviews().directory);
+      if (!items.length) {
+        await refreshSessions();
+        return;
+      }
+      setSidebarOpen(false);
+      // Closing the viewer returns the focus, which the hidden session list cannot take.
+      if (mobileLayoutQuery.matches) sidebarToggle.focus({ preventScroll: true });
+      viewer.open({ items, index: items.length - 1 });
+    } catch (err) {
+      setSessionError(err.message);
+    }
+  }
+
+  // A preview opens among the others of its session, any other file alone.
+  async function openLinkedFile(path) {
+    const directory = activePreviews()?.directory;
+    let items = [];
+    if (path === `${directory}/${fileName(path)}`) {
+      items = await listPreviews(directory).catch(() => []);
+    }
+    const index = items.findIndex((item) => item.path === path);
+    viewer.open(index === -1 ? { items: [{ name: fileName(path), path }], index: 0 } : { items, index });
+  }
+
+  function renderPreviews() {
+    const count = activePreviews()?.count ?? 0;
+    previewsButton.disabled = !count;
+    previewsButton.title = count ? '' : 'No previews in this session';
+    previewsCount.textContent = count;
+    previewsCount.hidden = !count;
+  }
+
   function renderSessions() {
+    renderPreviews();
     renderSessionList(sessions, { activeId: activeSessionId, busy: mutationInProgress });
     const label = sessions.find((session) => session.id === activeSessionId)?.label ?? '';
     mobileSessionLabel.textContent = label;
@@ -1465,6 +1529,7 @@
   sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
   createSessionBtn.addEventListener('click', createSession);
   terminalPlaceholderCreate.addEventListener('click', createSession);
+  previewsButton.addEventListener('click', openPreviews);
   logoutButton.addEventListener('click', logout);
   takeOverButton.addEventListener('click', () => activeController?.connect());
   for (const button of photoButtons) {

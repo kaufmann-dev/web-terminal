@@ -1,4 +1,4 @@
-import { closeOnOutsideClick } from './dialogs.mjs';
+import { closeOnOutsideClick, isPlainClick } from './dialogs.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
 
@@ -313,7 +313,7 @@ const LOADING_DELAY_MS = 150;
 const OPEN_WAIT_MS = 200;
 
 export function bindFileExplorer({
-  document, apiRequest, getActiveSessionId, getCsrfToken, closeSidebar, isMobile, onAuthExpired,
+  document, apiRequest, getActiveSessionId, getCsrfToken, closeSidebar, isMobile, onAuthExpired, openViewer,
 }) {
   const get = (id) => document.getElementById(id);
   const dialog = get('upload-dialog');
@@ -413,7 +413,7 @@ export function bindFileExplorer({
     link.removeAttribute('aria-disabled');
   }
 
-  // Folders, and files that open in a reader, have an icon in the accent color.
+  // Folders, and files with a view of their own, have an icon in the accent color.
   function fillRow(row, iconName, label, { size, modified, opens = false } = {}) {
     row.classList.add('files-row');
     if (opens) row.dataset.opens = iconName;
@@ -464,8 +464,10 @@ export function bindFileExplorer({
     }
   }
 
-  function fileEntry(file) {
-    const filePath = `${destination.replace(/\/$/, '')}/${file.name}`;
+  // The viewer steps through the files as listed. Tables open in a tab, because they can be edited.
+  function fileEntry(file, index, listed) {
+    const pathOf = ({ name }) => `${destination.replace(/\/$/, '')}/${name}`;
+    const filePath = pathOf(file);
     const entry = element('div', '', 'files-entry');
     const link = element('a');
     link.href = fileOpenUrl(filePath);
@@ -473,6 +475,13 @@ export function bindFileExplorer({
     link.rel = 'noopener';
     link.title = filePath;
     const preview = filePreviewType(file.name);
+    if (preview !== 'jsonl') {
+      link.addEventListener('click', (event) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        openViewer({ items: listed.map((entry) => ({ name: entry.name, path: pathOf(entry) })), index });
+      });
+    }
     fillRow(link, PREVIEW_ICONS[preview] ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(preview) });
     const download = element('a', '', 'icon-button');
     download.href = fileContentUrl(filePath, { download: true });

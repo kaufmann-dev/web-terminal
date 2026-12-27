@@ -20,6 +20,11 @@ const {
 } = require('../terminal-session-manager');
 const { isValidTerminalSessionId } = require('../app');
 
+// Session managers keep their previews in the temporary folder.
+const temporary = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'session-manager-test-'));
+process.env.TMPDIR = temporary;
+test.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
+
 class FakePty {
   constructor(pid = 41000) {
     this.pid = pid;
@@ -387,7 +392,7 @@ test('lists each session with its foreground program and home-relative directory
   });
   const ids = Array.from({ length: 5 }, () => manager.createSession().id);
 
-  assert.deepEqual(manager.listSessions(), [
+  assert.deepEqual(manager.listSessions().map(({ previews, ...session }) => session), [
     { id: ids[0], name: null, label: '~', program: 'bash', directory: '~' },
     { id: ids[1], name: null, label: 'app', program: 'bash', directory: '~/projects/app' },
     { id: ids[2], name: null, label: 'codex', program: 'bash', directory: '/codex' },
@@ -400,6 +405,53 @@ test('lists each session with its foreground program and home-relative directory
   assert.equal(manager.getSessionDirectory('missing'), null);
 });
 
+test('each session has a previews folder that ends with it', async () => {
+  const environments = [];
+  const ptys = [];
+  const { manager } = createFakeManager({
+    terminalEnvironment: { TERM: 'xterm-256color', WEB_TERMINAL_PREVIEWS: '/foreign' },
+    spawnPty: (_file, _args, { env }) => {
+      if (ptys.length === 3) throw new Error('No PTY left.');
+      environments.push(env);
+      ptys.push(new FakePty(41000 + ptys.length));
+      return ptys.at(-1);
+    },
+  });
+  const ids = Array.from({ length: 3 }, () => manager.createSession().id);
+  const folders = environments.map((env) => env.WEB_TERMINAL_PREVIEWS);
+  const root = path.dirname(folders[0]);
+  assert.deepEqual(folders, ids.map((id) => path.join(root, id)));
+  assert.equal(fs.statSync(root).mode & 0o777, 0o700);
+  assert.equal(fs.statSync(folders[0]).mode & 0o777, 0o700);
+
+  fs.writeFileSync(path.join(folders[0], 'one.png'), '');
+  fs.writeFileSync(path.join(folders[0], 'two.html'), '');
+  fs.writeFileSync(path.join(folders[0], '.hidden'), '');
+  fs.mkdirSync(path.join(folders[0], 'folder'));
+  fs.rmSync(folders[1], { recursive: true });
+  assert.deepEqual(manager.listSessions().map(({ previews }) => previews), [
+    { directory: folders[0], count: 2 },
+    { directory: folders[1], count: 0 },
+    { directory: folders[2], count: 0 },
+  ]);
+
+  assert.throws(() => manager.createSession(), /No PTY left/);
+  await Promise.all(manager.previewRemovals);
+  assert.deepEqual(fs.readdirSync(root).sort(), [ids[0], ids[2]].sort());
+
+  await manager.deleteSession(ids[0]);
+  await Promise.all(manager.previewRemovals);
+  assert.equal(fs.existsSync(folders[0]), false);
+  ptys[2].emitExit();
+  await manager.sessions.get(ids[2])?.queue;
+  await new Promise((resolve) => setImmediate(resolve));
+  await Promise.all(manager.previewRemovals);
+  assert.equal(fs.existsSync(folders[2]), false, 'a shell that exits by itself');
+
+  await manager.shutdown();
+  assert.equal(fs.existsSync(root), false);
+});
+
 test('a session keeps the name and position the user gives it', () => {
   const { manager } = createFakeManager({
     readForeground: (pid) => ({ group: pid, program: 'bash', directory: '/srv/app' }),
@@ -408,7 +460,8 @@ test('a session keeps the name and position the user gives it', () => {
   const order = () => manager.listSessions().map(({ id }) => id);
 
   assert.equal(manager.updateSession(c, { name: '  Web\n server ' }), true);
-  assert.deepEqual(manager.listSessions()[2], {
+  const { previews, ...named } = manager.listSessions()[2];
+  assert.deepEqual(named, {
     id: c, name: 'Web server', label: 'Web server', program: 'bash', directory: '/srv/app',
   });
   manager.updateSession(c, { position: 0 });
@@ -560,6 +613,7 @@ test('real node-pty session reports its foreground program and directory', {
   }
   const directory = manager.getSessionDirectory(id);
   await manager.deleteSession(id);
+  delete listed.previews;
   assert.deepEqual(listed, { id, name: null, label: 'test', program: 'sleep', directory: '~/test' });
   assert.equal(directory, path.join(home, 'test'));
   assert.equal(manager.getSessionDirectory(id), null);

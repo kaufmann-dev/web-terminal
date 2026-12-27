@@ -54,6 +54,22 @@ function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
 }
 
+// A workspace page runs its own scripts in an opaque origin, without this app's cookies, network access,
+// or a way to open or steer other pages. `allow-forms` only lets its submit handlers run.
+const HTML_CSP = [
+  'sandbox allow-scripts allow-forms',
+  "default-src 'none'",
+  "script-src 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'unsafe-inline'",
+  'img-src data: blob:',
+  'media-src data: blob:',
+  'font-src data:',
+  "form-action 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'self'",
+].join('; ');
+
+// `csp` applies to the pages this app renders. A preview without `read` serves the file itself.
 const PREVIEWS = new Map([
   ['markdown', {
     csp: MARKDOWN_CSP,
@@ -67,6 +83,12 @@ const PREVIEWS = new Map([
     layout: { bodyClass: 'preview-wide', mainClass: 'jsonl-page', titleTag: 'h1' },
     wrongType: 'Choose a .jsonl file to preview.',
     unavailable: 'The table could not be opened.',
+  }],
+  ['html', {
+    csp: MARKDOWN_CSP,
+    layout: { mainClass: 'markdown-prose' },
+    wrongType: 'Choose an .html or .htm file to preview.',
+    unavailable: 'The page could not be opened.',
   }],
 ]);
 
@@ -102,7 +124,12 @@ function sendPreview(res, filePath, preview, page) {
     'Content-Security-Policy': preview.csp,
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
-  }).type('html').send(renderPreviewPage(filePath, { theme: themeOf(res.req), ...preview.layout, ...page }));
+  }).type('html').send(renderPreviewPage(filePath, {
+    theme: themeOf(res.req),
+    framed: res.req.get('sec-fetch-dest') === 'iframe',
+    ...preview.layout,
+    ...page,
+  }));
 }
 
 const SERVER_ONLY_ENVIRONMENT = [
@@ -171,6 +198,8 @@ function createTerminalEnvironment({
   delete terminalEnvironment.SESSION_SECRET;
   delete terminalEnvironment.ELEVENLABS_API_KEY;
   delete terminalEnvironment.LC_ALL;
+  // Belongs to the session this server was started in, if any.
+  delete terminalEnvironment.WEB_TERMINAL_PREVIEWS;
   // Server and deployment settings would otherwise change the behavior of projects run in the terminal.
   for (const name of SERVER_ONLY_ENVIRONMENT) {
     delete terminalEnvironment[name];
@@ -789,7 +818,7 @@ function createWebTerminal(options = {}) {
     let file;
     try {
       file = await workspaceFileStore.openFile(filePath);
-      if (preview) return sendPreview(res, filePath, preview, await preview.read(file, filePath));
+      if (preview?.read) return sendPreview(res, filePath, preview, await preview.read(file, filePath));
     } catch (error) {
       const failure = uploadError(error);
       if (preview) {
@@ -800,6 +829,14 @@ function createWebTerminal(options = {}) {
         return sendPreview(res, filePath, preview, { status, message });
       }
       return res.status(failure.status).json({ error: failure.message });
+    }
+    if (preview) {
+      if (!file.type) {
+        await file.handle.close();
+        return sendPreview(res, filePath, preview,
+          { status: 415, message: 'This file is not valid UTF-8 HTML.', download: true });
+      }
+      file.type = 'text/html; charset=utf-8';
     }
     const inline = file.type && req.query.download !== '1';
     const filename = encodeFilename(file.name);
@@ -816,9 +853,13 @@ function createWebTerminal(options = {}) {
     // Workspace files are untrusted: a sandboxed document has an opaque origin and cannot run
     // script. Chromium's PDF viewer does not load in a sandboxed document, and a PDF has no
     // access to this origin's DOM, so PDFs keep the application policy.
-    if (inline && file.type !== 'application/pdf') {
+    // The file viewer frames these files, so each policy allows this origin as the parent.
+    if (inline && file.type === 'application/pdf') {
       res.set('Content-Security-Policy',
-        "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:");
+        res.get('Content-Security-Policy').replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    } else if (inline) {
+      res.set('Content-Security-Policy', preview ? HTML_CSP
+        : "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'");
     }
     // Browsers seek in audio and video with single byte ranges.
     const ranges = req.range(file.size);

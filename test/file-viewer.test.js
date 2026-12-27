@@ -1,0 +1,212 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'terminal.html'), 'utf8');
+
+// The few DOM features the viewer needs.
+class FakeElement {
+  constructor(tag) {
+    this.tag = tag;
+    this.dataset = {};
+    this.attributes = {};
+    this.listeners = {};
+    this.children = [];
+    this.isConnected = true;
+  }
+
+  setAttribute(name, value) { this.attributes[name] = value; }
+
+  getAttribute(name) { return this.attributes[name]; }
+
+  addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+
+  emit(type, event = {}) {
+    for (const listener of this.listeners[type] ?? []) listener({ target: this, preventDefault() {}, ...event });
+  }
+
+  append(...children) { this.children.push(...children); }
+
+  replaceChildren(...children) { this.children = children; }
+
+  closest() { return null; }
+
+  querySelector() {
+    return this.children.find((child) => child.className === 'viewer-image' && child.attributes['aria-pressed'] === 'true') ?? null;
+  }
+
+  showModal() { this.open = true; }
+
+  close() { this.open = false; this.emit('close'); }
+}
+
+async function createViewer(t, responses, { mouse = true } = {}) {
+  const { createFileViewer } = await import('../public/js/file-viewer.mjs');
+  const elements = {};
+  const document = {
+    defaultView: { location: { origin: 'https://terminal.example' }, matchMedia: () => ({ matches: mouse }) },
+    getElementById: (id) => {
+      assert.match(view, new RegExp(`id="${id}"`), id);
+      return (elements[id] ??= new FakeElement(id));
+    },
+    createElement: (tag) => new FakeElement(tag),
+    createElementNS: (_namespace, tag) => new FakeElement(tag),
+  };
+  const originals = { fetch: globalThis.fetch, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, originals));
+  globalThis.document = document;
+  const requests = [];
+  globalThis.fetch = async (url, { headers, signal }) => {
+    requests.push([url, headers.Range]);
+    const response = await responses(decodeURIComponent(url.split('/').at(-1)));
+    signal.throwIfAborted();
+    return response;
+  };
+  let expired = 0;
+  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; } });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  return { viewer, requests, settle, get: (id) => elements[`viewer-${id}`], expired: () => expired };
+}
+
+const file = (type, body = 'x', size = body.length) => new Response(body,
+  { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes 0-${body.length - 1}/${size}` } });
+const list = (...names) => names.map((name) => ({ name, path: `/p/${name}` }));
+
+test('previews are listed in the order they were added, without hidden files', async () => {
+  const { fileName, previewItems } = await import('../public/js/file-viewer.mjs');
+  assert.equal(fileName('/tmp/a/b.png'), 'b.png');
+  assert.deepEqual(previewItems({ directory: '/tmp/p', files: [
+    { name: 'c.png', modified: 1 }, { name: 'b.png', modified: 2 }, { name: '.x', modified: 0 }, { name: 'a.png', modified: 2 },
+  ] }), [
+    { name: 'c.png', path: '/tmp/p/c.png' }, { name: 'a.png', path: '/tmp/p/a.png' }, { name: 'b.png', path: '/tmp/p/b.png' },
+  ]);
+});
+
+test('only a plain click opens the viewer instead of a tab', async () => {
+  const { isPlainClick } = await import('../public/js/dialogs.mjs');
+  assert.equal(isPlainClick({ button: 0 }), true);
+  assert.equal(isPlainClick({ button: 1 }), false);
+  for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) assert.equal(isPlainClick({ button: 0, [key]: true }), false, key);
+});
+
+test('the viewer steps with buttons, arrow keys, and swipes and stops at both ends', async (t) => {
+  const { viewer, settle, get } = await createViewer(t, () => file('image/png'));
+  viewer.open({ items: list('a.png', 'b.png', 'c.png'), index: 1 });
+  await settle();
+  assert.equal(get('dialog').open, true);
+  const shown = () => [get('title').textContent, get('position').textContent];
+  assert.deepEqual(shown(), ['b.png', '2 of 3']);
+  assert.equal(get('stage').children[0].children[0].src, '/api/files/content/p/b.png');
+
+  get('next').emit('click');
+  get('next').emit('click');
+  assert.deepEqual(shown(), ['c.png', '3 of 3']);
+  assert.equal(get('next').attributes['aria-disabled'], 'true');
+  get('dialog').emit('keydown', { key: 'ArrowLeft' });
+  get('dialog').emit('keydown', { key: 'ArrowLeft', altKey: true });
+  assert.deepEqual(shown(), ['b.png', '2 of 3']);
+  await settle();
+
+  const swipe = (from, to, y = 0) => {
+    get('stage').emit('pointerdown', { pointerType: 'touch', isPrimary: true, clientX: from, clientY: 0 });
+    get('stage').emit('pointerup', { isPrimary: true, clientX: to, clientY: y });
+  };
+  swipe(200, 180);
+  swipe(200, 100, 90);
+  assert.deepEqual(shown(), ['b.png', '2 of 3']);
+  swipe(100, 200);
+  assert.deepEqual(shown(), ['a.png', '1 of 3']);
+  await settle();
+
+  // At actual size the arrow keys and swipes scroll the image.
+  const [image] = get('stage').children;
+  Object.assign(image.children[0], { naturalWidth: 2000, clientWidth: 500 });
+  image.emit('click');
+  assert.equal(image.attributes['aria-pressed'], 'true');
+  get('dialog').emit('keydown', { key: 'ArrowRight' });
+  swipe(200, 100);
+  assert.deepEqual(shown(), ['a.png', '1 of 3']);
+
+  get('close').emit('click');
+  assert.equal(get('dialog').open, false);
+  assert.deepEqual(get('stage').children, []);
+});
+
+test('the viewer shows every type of file in its own way', async (t) => {
+  const responses = {
+    'a.html': file('text/plain; charset=utf-8'), 'a.md': file('text/plain; charset=utf-8'),
+    'a.pdf': file('application/pdf'), 'a.mp4': file('video/mp4'), 'a.jsonl': file('text/plain; charset=utf-8'),
+    'a.txt': file('text/plain; charset=utf-8', 'héllo', 700 * 1024), 'a.bin': file('application/octet-stream'),
+    empty: new Response(null, { status: 416 }), gone: new Response('{}', { status: 400 }),
+  };
+  const { viewer, requests, settle, get, expired } = await createViewer(t,
+    (name) => responses[name]?.clone() ?? new Response('{}', { status: 401 }));
+  const show = async (name) => {
+    viewer.open({ items: list(name), index: 0 });
+    await settle();
+    return get('stage').children;
+  };
+
+  const [page] = await show('a.html');
+  assert.equal(page.tag, 'iframe');
+  assert.equal(page.src, '/api/files/content/p/a.html?view=html');
+  assert.equal(page.attributes.sandbox, 'allow-scripts allow-forms');
+  assert.equal(get('footer').hidden, true, 'one file has nothing to step through');
+  assert.equal(get('source').hidden, false);
+  get('source').emit('click');
+  await settle();
+  assert.equal(get('stage').children[0].tag, 'pre');
+  assert.equal(get('open').href, '/api/files/content/p/a.html');
+
+  const [reader] = await show('a.md');
+  assert.equal(reader.src, '/api/files/content/p/a.md?view=markdown');
+  reader.contentWindow = { location: { href: 'https://terminal.example/api/files/content/p/other.md?view=markdown' } };
+  reader.emit('load');
+  assert.equal(get('title').textContent, 'other.md');
+  assert.equal(get('download').href, '/api/files/content/p/other.md?download=1');
+
+  assert.equal((await show('a.pdf'))[0].tag, 'iframe');
+  assert.equal(get('source').hidden, true);
+  const [video] = await show('a.mp4');
+  assert.equal(video.tag, 'video');
+  video.emit('error');
+  assert.equal(get('stage').children[0].children[2].download, 'a.mp4');
+  const [table] = await show('a.jsonl');
+  assert.deepEqual([table.children[2].href, table.children[2].target], ['/api/files/content/p/a.jsonl?view=jsonl', '_blank']);
+  const [note, text] = await show('a.txt');
+  assert.match(note.textContent, /first 512 KiB of 700/);
+  assert.equal(text.textContent, 'héllo');
+  assert.deepEqual(requests.at(-1), ['/api/files/content/p/a.txt', 'bytes=0-524287']);
+  assert.match((await show('a.bin'))[0].children[1].textContent, /cannot be shown here/);
+  assert.equal((await show('empty'))[0].textContent, 'This file is empty.');
+  assert.match((await show('gone'))[0].textContent, /moved or deleted/);
+  await show('login.png');
+  assert.equal(expired(), 1);
+});
+
+test('PDFs get an open button on touch screens', async (t) => {
+  const { viewer, settle, get } = await createViewer(t, () => file('application/pdf', 'x', 2048), { mouse: false });
+  viewer.open({ items: list('a.pdf'), index: 0 });
+  await settle();
+  const [, message, action] = get('stage').children[0].children;
+  assert.equal(message.textContent, 'PDF · 2.0 KiB');
+  assert.deepEqual([action.textContent, action.href, action.target], ['Open', '/api/files/content/p/a.pdf', '_blank']);
+});
+
+test('an answer for a file that is no longer shown is ignored', async (t) => {
+  let release;
+  const slow = new Promise((resolve) => { release = resolve; });
+  const { viewer, settle, get } = await createViewer(t, async (name) => {
+    if (name === 'slow.png') await slow;
+    return file('image/png');
+  });
+  viewer.open({ items: list('slow.png', 'b.png'), index: 0 });
+  get('next').emit('click');
+  await settle();
+  release();
+  await settle();
+  assert.equal(get('stage').children[0].children[0].src, '/api/files/content/p/b.png');
+});

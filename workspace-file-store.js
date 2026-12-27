@@ -7,6 +7,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { PassThrough } = require('node:stream');
 const { finished } = require('node:stream/promises');
 const { ZipFile } = require('yazl');
+const { inlineFileType } = require('./public/js/workspace-file-urls.mjs');
 
 const MIB = 1024 * 1024;
 const DEFAULT_UPLOAD_LIMIT_MIB = 100;
@@ -15,28 +16,6 @@ const PART_PREFIX = '.web-terminal-upload-';
 const PART_SUFFIX = '.part';
 const STALE_PART_MS = 24 * 60 * 60 * 1000;
 const TYPE_SAMPLE_BYTES = 8 * 1024;
-const INLINE_TYPES = new Map([
-  ['.png', 'image/png'],
-  ['.jpg', 'image/jpeg'],
-  ['.jpeg', 'image/jpeg'],
-  ['.gif', 'image/gif'],
-  ['.webp', 'image/webp'],
-  ['.avif', 'image/avif'],
-  ['.svg', 'image/svg+xml'],
-  ['.bmp', 'image/bmp'],
-  ['.ico', 'image/x-icon'],
-  ['.pdf', 'application/pdf'],
-  ['.mp3', 'audio/mpeg'],
-  ['.m4a', 'audio/mp4'],
-  ['.wav', 'audio/wav'],
-  ['.ogg', 'audio/ogg'],
-  ['.opus', 'audio/ogg'],
-  ['.flac', 'audio/flac'],
-  ['.mp4', 'video/mp4'],
-  ['.m4v', 'video/mp4'],
-  ['.mov', 'video/quicktime'],
-  ['.webm', 'video/webm'],
-]);
 
 // Archives store these already-compressed formats as-is instead of deflating them again.
 const STORED_EXTENSIONS = new Set([
@@ -95,13 +74,13 @@ function fileVersion(stats) {
 }
 
 function isWorkspaceImage(name) {
-  return INLINE_TYPES.get(path.extname(name).toLowerCase())?.startsWith('image/') ?? false;
+  return inlineFileType(name)?.startsWith('image/') ?? false;
 }
 
 // Returns the only media types a workspace file may be rendered as in the browser. Anything
 // that is not an allowlisted image, PDF, audio or video file is shown as plain text or not at all.
 function inlineType(name, head) {
-  const known = INLINE_TYPES.get(path.extname(name).toLowerCase());
+  const known = inlineFileType(name);
   if (known) return known;
   if (head.includes(0)) return null;
   // The sample may end inside a multi-byte character.

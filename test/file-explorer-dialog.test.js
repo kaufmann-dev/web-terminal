@@ -19,7 +19,7 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     parentDirectory,
     sortEntries,
   } = await import('../public/js/file-explorer.mjs');
-  const { fileContentUrl, fileOpenUrl, filePreviewType } = await import('../public/js/workspace-file-urls.mjs');
+  const { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } = await import('../public/js/workspace-file-urls.mjs');
 
   assert.equal(formatBytes(0), '0 B');
   assert.equal(formatBytes(1023), '1023 B');
@@ -57,9 +57,22 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
   assert.equal(fileOpenUrl('/code/notes.md.txt'), fileContentUrl('/code/notes.md.txt'));
   assert.equal(fileOpenUrl('/code/budget.jsonl'), '/api/files/content/code/budget.jsonl?view=jsonl');
   assert.equal(fileOpenUrl('/code/budget.jsonl.txt'), fileContentUrl('/code/budget.jsonl.txt'));
-  assert.deepEqual(['a.md', 'a.Markdown', 'a.JSONL', 'a.json', 'md', 'a.jsonl.txt'].map(filePreviewType),
-    ['markdown', 'markdown', 'jsonl', null, null, null]);
-  assert.equal(fileOpenUrl('/code/page.html'), fileContentUrl('/code/page.html'));
+  assert.equal(fileOpenUrl('/code/page.html'), '/api/files/content/code/page.html?view=html');
+  assert.deepEqual(['a.md', 'a.Markdown', 'a.JSONL', 'a.HTM', 'a.json', 'md', 'a.jsonl.txt'].map(filePreviewType),
+    ['markdown', 'markdown', 'jsonl', 'html', null, null, null]);
+  assert.deepEqual(['/a/b.PNG', 'b.svg', 'b.mov', 'b.opus', 'b.pdf', 'b.md', 'b.html', 'b.jsonl', 'b.txt', '/a.png/b', '/a/.png'].map(fileKind),
+    ['image', 'image', 'video', 'audio', 'pdf', 'markdown', 'html', 'jsonl', null, null, null]);
+
+  const origin = 'https://terminal.example';
+  assert.equal(filePathFromUrl(`${origin}${fileOpenUrl('/code/a b/é&#?.MD')}#md-top`, origin), '/code/a b/é&#?.MD');
+  for (const link of [
+    `${origin}${fileContentUrl('/code/a.zip', { download: true })}`,
+    `${origin}/api/files/content/`,
+    `${origin}/api/files/content/%E0`,
+    `${origin}/terminal`,
+    'https://other.example/api/files/content/code/a.png',
+    'not a link',
+  ]) assert.equal(filePathFromUrl(link, origin), null, link);
 
   assert.equal(folderName('/code/scratchpads/clothes/images'), 'images');
   assert.equal(folderName('/code'), 'code');

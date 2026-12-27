@@ -29,7 +29,7 @@ const markdownReady = Promise.all([
 
 // Mermaid diagrams carry a <style> block, the only inline style element on the page.
 const MARKDOWN_CSP = [
-  'sandbox allow-same-origin allow-downloads',
+  'sandbox allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox',
   "default-src 'none'",
   "script-src 'none'",
   "style-src 'self' 'unsafe-inline'",
@@ -38,7 +38,7 @@ const MARKDOWN_CSP = [
   "img-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 function localReference(url, documentPath) {
@@ -88,6 +88,11 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   const target = linkTarget(token.attrGet('href'), env.documentPath);
   if (target) token.attrSet('href', target);
   else token.attrs.splice(token.attrIndex('href'), 1);
+  // The file viewer frames this page, and only other Markdown files can open inside the frame.
+  if (target && !target.startsWith('#') && !/^\/[^?]*\?view=markdown(?:#|$)/.test(target)) {
+    token.attrSet('target', '_blank');
+    token.attrSet('rel', 'noopener');
+  }
   return renderer.renderToken(tokens, index, options);
 };
 

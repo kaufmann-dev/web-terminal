@@ -7,8 +7,8 @@ const { icons } = require('@iconify-json/lucide/icons.json');
 const ICON_NAMES = [
   'arrow-down', 'arrow-down-a-z', 'arrow-left', 'arrow-up', 'calendar', 'calendar-clock', 'camera', 'chevron-down',
   'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'code', 'corner-left-up', 'download',
-  'ellipsis-vertical', 'eye', 'eye-off', 'file', 'file-spreadsheet', 'file-text', 'folder', 'funnel', 'log-out', 'menu',
-  'mic', 'moon', 'pencil', 'plus', 'redo-2', 'search', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
+  'ellipsis-vertical', 'external-link', 'eye', 'eye-off', 'file', 'file-code', 'file-spreadsheet', 'file-text', 'folder',
+  'funnel', 'gallery-horizontal-end', 'log-out', 'menu', 'mic', 'moon', 'pencil', 'plus', 'redo-2', 'search', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
 ];
 
 // The stylesheet draws all icons alike, so the symbols carry shapes only.

@@ -119,6 +119,14 @@ bash scripts/start.sh
   transcription at a time with a 60-second timeout and no retries. Insert the cleaned text once into
   the terminal where recording began, without pressing Enter. Hiding the page, logging out,
   switching sessions, or disconnecting cancels it, and results never replay after a reconnect.
+- Each session owns a previews folder, `<temporary folder>/previews-<random>/<session ID>`, named in its shell's
+  `WEB_TERMINAL_PREVIEWS`. Agents copy files there to show them; **Previews** counts and opens the non-hidden files
+  at its top level. The random root belongs to one server process, so a second instance never touches it. Remove a
+  session's folder when the session ends and the root at shutdown. Scheduled jobs get no such folder.
+- `public/js/file-viewer.mjs` is the only place that shows files in the app: from Previews, from Files, and from
+  file links in the terminal. Only `.jsonl` tables open in a tab instead, because they can be edited. Clicks with a
+  modifier key stay ordinary links. Frames keep keys and touches to themselves, so stepping must always work
+  with the footer buttons too.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
   identified by name, size, and modification time, so uploads resume after a reload, logout, or
@@ -145,6 +153,8 @@ bash scripts/start.sh
   On `?view=markdown` for `.md` and `.markdown`, generate a script-free HTML reader with the
   exact server-side `markdown-it` and `github-slugger` dependencies. Cap preview input at
   512 KiB, escape embedded HTML, and resolve local image requests through the content route.
+  Links open in a new tab, except those to headings and other Markdown files, because the viewer frames the reader.
+  A framed reader (`Sec-Fetch-Dest: iframe`) leaves out its header.
   Show task-list checkboxes and link bare `http(s)` addresses, as GitHub does.
   Show leading YAML frontmatter, parsed with the exact `js-yaml` dependency, as a GitHub-style table:
   top-level keys head rows, nested mappings become tables with keys as column headings, and lists
@@ -172,8 +182,11 @@ bash scripts/start.sh
   `X-File-Version` the caller loaded, and publishes by atomic rename with the file's mode preserved.
   Both readers share the page header rendered by `file-preview.js`.
   Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
-  Never serve workspace HTML as `text/html`. File and folder reads require authentication and
-  do not record interactive activity.
+  Serve workspace HTML as `text/html` only on `?view=html` and only with `HTML_CSP` from `app.js`, which gives it an
+  opaque origin and no network. Never add `allow-same-origin`, popups, or top navigation to it, and never drop the
+  header for the iframe's `sandbox` attribute, because the page also opens in a tab.
+  The files and the Markdown reader allow framing by this origin; the app's pages and the table allow none.
+  File and folder reads require authentication and do not record interactive activity.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.
 - Never commit `.env` or real credentials. Keep variable names and defaults synchronized across `app.js`, `.env.example`, and the user-facing README.
 - Keep all `OIDC_*` variables, `SESSION_SECRET`, and `ELEVENLABS_API_KEY` out of terminal and chezmoi environments.

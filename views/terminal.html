@@ -77,6 +77,11 @@
           <span>Files</span>
           <span id="upload-progress" class="sidebar-button-note" hidden></span>
         </button>
+        <button id="previews-open" class="sidebar-button" type="button" title="No previews in this session" disabled>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-gallery-horizontal-end"></use></svg>
+          <span>Previews</span>
+          <span id="previews-count" class="sidebar-button-note" hidden></span>
+        </button>
         <button id="jobs-open" class="sidebar-button" type="button" disabled>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-calendar-clock"></use></svg>
           <span>Scheduled jobs</span>
@@ -187,6 +192,33 @@
         <button id="upload-cancel" class="button" type="button" hidden>Cancel remaining</button>
         <button id="upload-submit" class="button button-primary" type="button" disabled>Upload</button>
       </div>
+    </div>
+  </dialog>
+  <dialog id="viewer-dialog" class="app-dialog viewer-dialog" aria-labelledby="viewer-title">
+    <div class="app-dialog-header">
+      <h2 id="viewer-title"></h2>
+      <button id="viewer-source" class="icon-button" type="button" aria-pressed="false" aria-label="View source" title="View source" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-code"></use></svg>
+      </button>
+      <a id="viewer-download" class="icon-button" aria-label="Download" title="Download">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
+      </a>
+      <a id="viewer-open" class="icon-button" target="_blank" rel="noopener" aria-label="Open in new tab" title="Open in new tab">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-external-link"></use></svg>
+      </a>
+      <button id="viewer-close" class="icon-button dialog-close" type="button" aria-label="Close" title="Close" autofocus>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+      </button>
+    </div>
+    <div id="viewer-stage" class="app-dialog-body viewer-stage"></div>
+    <div id="viewer-footer" class="app-dialog-footer viewer-footer" hidden>
+      <button id="viewer-previous" class="icon-button" type="button" aria-label="Previous file" title="Previous file (←)">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>
+      </button>
+      <span id="viewer-position" class="viewer-position" role="status"></span>
+      <button id="viewer-next" class="icon-button" type="button" aria-label="Next file" title="Next file (→)">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-right"></use></svg>
+      </button>
     </div>
   </dialog>
   <dialog id="jobs-dialog" class="app-dialog jobs-dialog" aria-labelledby="jobs-title">

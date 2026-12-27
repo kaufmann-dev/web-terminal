@@ -9,9 +9,10 @@ const { escapeHtml } = new MarkdownIt().utils;
 
 // Renders the page around a file preview, with the same header for every type. `content` and
 // `headerContent` are trusted HTML; everything else is escaped.
+// A framed page has no header, because the file viewer around it shows its own.
 function renderPreviewPage(documentPath, {
   theme, bodyClass, mainClass, titleTag = 'strong', stylesheets = [],
-  headerContent, content, message, source, download,
+  headerContent, content, message, source, download, framed,
 }) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
@@ -31,7 +32,7 @@ function renderPreviewPage(documentPath, {
   ${stylesheets.map((href) => '<link rel="stylesheet" href="' + escapeHtml(href) + '">\n  ').join('')}<link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body class="preview-page${bodyClass ? ' ' + bodyClass : ''}">
-  ${ICON_SPRITE}
+  ${framed ? '' : `${ICON_SPRITE}
   <header class="preview-header">
     <div class="preview-header-inner">
       <div class="preview-file">
@@ -41,7 +42,7 @@ function renderPreviewPage(documentPath, {
       ${headerContent || ''}
       ${source || download ? '<nav aria-label="File actions">' + sourceLink + downloadLink + '</nav>' : ''}
     </div>
-  </header>
+  </header>`}
   <main class="${mainClass}" aria-label="${filename}">
     ${message ? '<p class="preview-message">' + escapeHtml(message) + '</p>' : ''}
     ${content || ''}

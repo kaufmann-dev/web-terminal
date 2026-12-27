@@ -773,7 +773,7 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.equal(preview.headers.get('cache-control'), 'no-store');
   assert.equal(preview.headers.get('referrer-policy'), 'no-referrer');
   assert.equal(preview.headers.get('x-content-type-options'), 'nosniff');
-  assert.match(preview.headers.get('content-security-policy'), /^sandbox allow-same-origin allow-downloads;/);
+  assert.match(preview.headers.get('content-security-policy'), /^sandbox allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox;/);
   assert.match(preview.headers.get('content-security-policy'), /script-src 'none'/);
   const html = await preview.text();
   assert.match(html, /<title>Café &amp; &quot;notes&quot;#\?\.MD — Terminal<\/title>/);
@@ -781,16 +781,16 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.match(html, /<h2 id="md-über-code">Über <code>code<\/code><\/h2>/);
   assert.match(html, /<h2 id="md-über-code-1">Über <code>code<\/code><\/h2>/);
   assert.match(html, /<a href="#md-%C3%BCber-code">Jump<\/a>/);
-  assert.match(html, /guide%20caf%C3%A9\.MARKDOWN\?view=markdown#md-next/);
-  assert.match(html, /<a href="[^"]+\/notes\.txt">Source file<\/a>/);
-  assert.match(html, /<a href="[^"]+\/notes\.txt">Absolute file<\/a>/);
-  assert.match(html, /<a href="https:\/\/example\.com\/docs">Website<\/a>/);
+  assert.match(html, /guide%20caf%C3%A9\.MARKDOWN\?view=markdown#md-next">/);
+  assert.match(html, /<a href="[^"]+\/notes\.txt" target="_blank" rel="noopener">Source file<\/a>/);
+  assert.match(html, /<a href="[^"]+\/notes\.txt" target="_blank" rel="noopener">Absolute file<\/a>/);
+  assert.match(html, /<a href="https:\/\/example\.com\/docs" target="_blank" rel="noopener">Website<\/a>/);
   assert.match(html, /<img src="[^"]+\/assets\/plot%23%3F\.png" alt="Local graphic"/);
   assert.match(html, /Remote graphic/);
   assert.match(html, /<li class="markdown-task"><input type="checkbox" disabled> open <strong>task<\/strong><\/li>/);
   assert.match(html, /<li class="markdown-task"><input type="checkbox" disabled checked> done<\/li>/);
   assert.match(html, /<li>\[link\] text<\/li>/);
-  assert.match(html, /Bare <a href="https:\/\/example\.com\/bare">https:\/\/example\.com\/bare<\/a> and notes\.md/);
+  assert.match(html, /Bare <a href="https:\/\/example\.com\/bare" target="_blank" rel="noopener">https:\/\/example\.com\/bare<\/a> and notes\.md/);
   assert.match(html, /<div class="markdown-table"[^>]+ tabindex="0"><table>/);
   assert.match(html, /<pre><code class="language-js">  const value = 42;/);
   assert.match(html, /&lt;b&gt;literal HTML&lt;\/b&gt;/);
@@ -800,6 +800,9 @@ test('Markdown preview renders document navigation and keeps raw bytes available
 
   const linked = await fetch(contentUrl(base, project, 'guide café.MARKDOWN') + '?view=markdown', { headers });
   assert.match(await linked.text(), /<h1 id="md-next">Next<\/h1>/);
+  const framed = await (await fetch(previewUrl, { headers: { ...headers, 'Sec-Fetch-Dest': 'iframe' } })).text();
+  assert.match(framed, /<h1 id="md-project-guide">/);
+  assert.doesNotMatch(framed, /<header|<symbol/);
   const graphic = await fetch(contentUrl(base, project, 'assets', 'plot#?.png'), { headers });
   assert.equal(graphic.headers.get('content-type'), 'image/png');
   assert.deepEqual(Buffer.from(await graphic.arrayBuffer()), image);
@@ -812,6 +815,58 @@ test('Markdown preview renders document navigation and keeps raw bytes available
 
   advance(61 * 60 * 1000);
   assert.equal((await fetch(previewUrl, { headers, redirect: 'manual' })).status, 302);
+});
+
+test('HTML files open as pages that are cut off from the app and the network', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const source = '<!doctype html><script>document.title = "é"</script>';
+  await fs.writeFile(path.join(directory, 'page.html'), source);
+  await fs.writeFile(path.join(directory, 'binary.htm'), Buffer.from([0, 1]));
+  await fs.writeFile(path.join(directory, 'notes.txt'), source);
+  const get = (name, extra = '') => fetch(contentUrl(base, directory, name) + '?view=html' + extra, { headers, redirect: 'manual' });
+
+  const page = await get('page.html');
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('cache-control'), 'no-store, no-transform');
+  assert.equal(page.headers.get('content-security-policy'), [
+    'sandbox allow-scripts allow-forms', "default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval'",
+    "style-src 'unsafe-inline'", 'img-src data: blob:', 'media-src data: blob:', 'font-src data:',
+    "form-action 'none'", "base-uri 'none'", "frame-ancestors 'self'",
+  ].join('; '));
+  assert.equal(await page.text(), source);
+
+  const download = await get('page.html', '&download=1');
+  assert.equal(download.headers.get('content-type'), 'application/octet-stream');
+  for (const [name, status, message] of [
+    ['notes.txt', 415, /Choose an \.html or \.htm file/],
+    ['binary.htm', 415, /not valid UTF-8 HTML/],
+    ['missing.html', 404, /This file is unavailable/],
+  ]) {
+    const response = await get(name);
+    assert.equal(response.status, status, name);
+    assert.match(response.headers.get('content-security-policy'), /script-src 'none'/, name);
+    assert.match(await response.text(), message, name);
+  }
+  const anonymous = await fetch(contentUrl(base, directory, 'page.html') + '?view=html', { redirect: 'manual' });
+  assert.equal(anonymous.status, 302);
+});
+
+test('the app frames only its files, and nothing frames the app or its tables', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const ancestors = async (url) => {
+    const response = await fetch(url, { headers });
+    assert.equal(response.status, 200, url);
+    return /frame-ancestors ([^;]+)/.exec(response.headers.get('content-security-policy'))?.[1];
+  };
+  for (const [name, view] of [['a.png'], ['a.pdf'], ['a.txt'], ['a.md', 'markdown'], ['a.html', 'html']]) {
+    await fs.writeFile(path.join(directory, name), 'x');
+    assert.equal(await ancestors(contentUrl(base, directory, name) + (view ? `?view=${view}` : '')), "'self'", name);
+  }
+  await fs.writeFile(path.join(directory, 'a.jsonl'), '{}');
+  assert.equal(await ancestors(contentUrl(base, directory, 'a.jsonl') + '?view=jsonl'), "'none'");
+  assert.equal(await ancestors(`${base}/terminal`), "'none'");
 });
 
 test('Markdown preview renders math and Mermaid diagrams without scripts', async (t) => {
@@ -844,7 +899,7 @@ test('Markdown preview renders math and Mermaid diagrams without scripts', async
   const preview = await fetch(contentUrl(base, directory, 'math.md') + '?view=markdown', { headers });
   assert.equal(preview.status, 200);
   const csp = preview.headers.get('content-security-policy');
-  assert.match(csp, /^sandbox allow-same-origin allow-downloads;/);
+  assert.match(csp, /^sandbox allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox;/);
   assert.match(csp, /script-src 'none'/);
   assert.match(csp, /style-src 'self' 'unsafe-inline'/);
   const html = await preview.text();

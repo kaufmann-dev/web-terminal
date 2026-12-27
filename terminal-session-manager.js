@@ -2,6 +2,7 @@
 
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const nodePty = require('node-pty');
 const { Terminal: HeadlessTerminal } = require('@xterm/headless');
@@ -146,6 +147,15 @@ function serializeMissingModes(terminal) {
   return mouseFormat + (coreService.isCursorHidden ? '\x1b[?25l' : '');
 }
 
+function countPreviews(directory) {
+  try {
+    return fs.readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && !entry.name.startsWith('.')).length;
+  } catch {
+    return 0;
+  }
+}
+
 function writeTerminal(terminal, data) {
   return new Promise((resolve) => terminal.write(data, resolve));
 }
@@ -169,6 +179,8 @@ class TerminalSessionManager {
     this.readForeground = options.readForeground || readLinuxForeground;
     this.signalProcess = options.signalProcess || process.kill.bind(process);
     this.logger = options.logger || console;
+    this.previewRoot = null;
+    this.previewRemovals = new Set();
   }
 
   listSessions() {
@@ -188,6 +200,7 @@ class TerminalSessionManager {
         label: session.name || title || folderLabel(directory) || 'shell',
         program: foreground ? foreground.program : null,
         directory,
+        previews: { directory: session.previewDirectory, count: countPreviews(session.previewDirectory) },
       };
     });
   }
@@ -244,8 +257,10 @@ class TerminalSessionManager {
     const serializeAddon = new this.SerializeAddonClass();
     terminal.loadAddon(serializeAddon);
 
+    let previewDirectory;
     let ptyProcess;
     try {
+      previewDirectory = this._createPreviewDirectory(id);
       ptyProcess = this.spawnPty(
         this.bashPath,
         ['--rcfile', this.bashRcPath, '-i'],
@@ -254,12 +269,15 @@ class TerminalSessionManager {
           cols: INITIAL_COLS,
           rows: INITIAL_ROWS,
           cwd,
-          env: this.terminalEnvironment,
+          env: { ...this.terminalEnvironment, WEB_TERMINAL_PREVIEWS: previewDirectory },
           encoding: 'utf8',
         },
       );
     } catch (err) {
       terminal.dispose();
+      if (previewDirectory) {
+        this._removePreviews(previewDirectory);
+      }
       throw err;
     }
 
@@ -269,6 +287,7 @@ class TerminalSessionManager {
       terminal,
       serializeAddon,
       ptyProcess,
+      previewDirectory,
       client: null,
       name: null,
       title: null,
@@ -523,6 +542,28 @@ class TerminalSessionManager {
 
   async shutdown() {
     await Promise.all([...this.sessions.keys()].map((id) => this.deleteSession(id)));
+    await Promise.all(this.previewRemovals);
+    if (this.previewRoot) {
+      await this._removePreviews(this.previewRoot);
+      this.previewRoot = null;
+    }
+  }
+
+  // The root is in the temporary folder and belongs to this process alone, so that another instance
+  // with the same home never clears the previews of running sessions.
+  _createPreviewDirectory(id) {
+    this.previewRoot ??= fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'previews-'));
+    const directory = path.join(this.previewRoot, id);
+    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+    return directory;
+  }
+
+  _removePreviews(directory) {
+    const removal = fs.promises.rm(directory, { recursive: true, force: true })
+      .catch((err) => this.logger.warn(`Unable to remove previews: ${err.message}`))
+      .finally(() => this.previewRemovals.delete(removal));
+    this.previewRemovals.add(removal);
+    return removal;
   }
 
   _getReadySessionForSocket(id, socket) {
@@ -643,6 +684,7 @@ class TerminalSessionManager {
       disposable.dispose();
     }
     session.terminal.dispose();
+    this._removePreviews(session.previewDirectory);
   }
 }
 

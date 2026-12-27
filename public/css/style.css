@@ -717,6 +717,31 @@ option { background: var(--popover); color: var(--popover-foreground); }
 
 .code-block:focus-visible { outline-offset: -2px; }
 
+/* File viewer. The stage scrolls text and images at their actual size; frames scroll by themselves. */
+.viewer-dialog { width: calc(100% - 32px); height: calc(100dvh - 32px); }
+.viewer-dialog h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-dialog .app-dialog-header { gap: 4px; }
+.viewer-dialog .dialog-close { margin-left: 4px; }
+.viewer-stage { display: flex; flex-direction: column; overflow: auto; }
+.viewer-stage[data-kind="frame"] { padding: 0; overflow: hidden; }
+.viewer-stage[data-kind="image"]:not(:has([aria-pressed="true"])),
+.viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
+.viewer-stage iframe { width: 100%; min-height: 0; flex: 1; border: 0; }
+.viewer-stage :is(audio, video) { max-width: 100%; max-height: 100%; margin: auto; }
+.viewer-stage audio { width: min(480px, 100%); }
+.viewer-image { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; border-radius: var(--radius); cursor: zoom-in; }
+.viewer-image img { max-width: 100%; max-height: 100%; }
+.viewer-image[aria-pressed="true"] { flex: none; margin: auto; cursor: zoom-out; }
+.viewer-image[aria-pressed="true"] img { max-width: none; max-height: none; }
+.viewer-image:focus-visible { outline-offset: -2px; }
+.viewer-stage .code-block { flex: 1 0 auto; }
+.viewer-note { margin: 0 0 12px; color: var(--muted-foreground); }
+.viewer-card { display: flex; max-width: 360px; flex-direction: column; align-items: center; gap: 16px; margin: auto; text-align: center; }
+.viewer-card .icon { width: 32px; height: 32px; color: var(--muted-foreground); }
+.viewer-card p { margin: 0; color: var(--muted-foreground); }
+.viewer-footer { justify-content: center; padding-bottom: 12px; }
+.viewer-position { min-width: 72px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: center; }
+
 /* Files dialog. It keeps its height, so that it does not move between folders. */
 .upload-dialog { height: min(720px, calc(100dvh - 32px)); }
 .upload-dialog .app-dialog-body { display: flex; flex-direction: column; gap: 12px; }

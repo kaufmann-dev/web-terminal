@@ -16,6 +16,7 @@ left off: your shells keep running when you close the tab.
 | ----------------- | ------------------------------------------------------------------------------- |
 | Sessions          | Run several shells at once, labeled by what is running in them                  |
 | Files             | Browse, preview, download, and upload; folders download as ZIP                  |
+| Previews          | See what agents want to show you, such as screenshots, one after the other      |
 | Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images |
 | JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                  |
 | Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs         |
@@ -34,7 +35,9 @@ left off: your shells keep running when you close the tab.
 | Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                            |
 | Open a link            | Click it in the terminal                                           |
 | Dictate                | **Dictate**, speak, stop, then press Enter yourself                |
-| Open a file            | **Files**, then click it; it opens in a new tab                    |
+| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab             |
+| See an agent's results | **Previews**, or click the link in the terminal                    |
+| Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                 |
 | Upload                 | Drop files on the terminal or on **Files**                         |
 | Show hidden files      | Eye button in **Files**                                            |
 | Edit a table cell      | Select it, then type or press Enter; every change is saved at once |
@@ -48,8 +51,9 @@ left off: your shells keep running when you close the tab.
 | Topic                          | Details                                                                                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Closing the tab or logging out | Shells keep running                                                                                                                     |
-| Deleting a session             | Stops everything running in it                                                                                                          |
-| Restart or redeploy            | Stops shells and running jobs; files and job definitions stay                                                                           |
+| Deleting a session             | Stops everything running in it and deletes its previews                                                                                 |
+| Restart or redeploy            | Stops shells and running jobs and deletes previews; files and job definitions stay                                                      |
+| HTML files                     | Open as pages that run their own scripts but cannot load anything else or reach the terminal                                            |
 | Missed jobs                    | Not run later                                                                                                                           |
 | Two windows, one session       | The newer window takes over; **Use it here** takes the session back                                                                     |
 | Login                          | Ends after 24 hours without activity, and after 7 days at the latest                                                                    |
