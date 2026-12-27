@@ -1148,9 +1148,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .is-wide tr > :first-child { position: sticky; left: 0; z-index: 2; }
 @media (min-width: 720.02px) {
   .is-wide tr > :nth-child(2):not(.jsonl-filler) { position: sticky; left: var(--jsonl-gutter); z-index: 2; border-right-color: var(--border); }
-  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler) { padding-right: 1px; border-right-width: 0; }
-  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler)::after { content: ''; position: absolute; inset: 0 0 -1px auto; border-right: 1px solid var(--border); pointer-events: none; }
-  .is-wide tbody tr:last-child > :nth-child(2):not(.jsonl-filler)::after { bottom: 0; }
+  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler, [aria-selected="true"]) { padding-right: 1px; border-right-width: 0; }
+  .is-wide tbody tr > :nth-child(2):not(.jsonl-filler, [aria-selected="true"])::after { content: ''; position: absolute; inset: 0 0 -1px auto; border-right: 1px solid var(--border); pointer-events: none; }
+  .is-wide tbody tr:last-child > :nth-child(2):not(.jsonl-filler, [aria-selected="true"])::after { bottom: 0; }
 }
 .jsonl-grid.is-wide tbody td.is-editing { z-index: 4; }
 
