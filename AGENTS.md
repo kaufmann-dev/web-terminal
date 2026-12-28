@@ -211,8 +211,9 @@ bash scripts/start.sh
 - Also keep server and deployment settings (`NODE_ENV`, `PORT`, `HOST`, `PUBLIC_ORIGIN`, `TRUST_PROXY`, `UPLOAD_LIMIT_MIB`,
   `SOURCE_COMMIT`, `COOLIFY_*` metadata) out of those environments so they cannot change projects run in a
   terminal. Keep `SERVER_ONLY_ENVIRONMENT` in `app.js` and `server_only_environment` in `scripts/start.sh` identical.
-- Login sessions use a bounded, expiring in-process `memorystore`, and PTY sessions are also
-  process-local. Do not configure multiple application replicas without replacing both designs.
+- Login sessions survive restarts in `login-session-store.js`, a bounded SQLite file (`node:sqlite`) under
+  `$TERMINAL_HOME/.local/state/web-terminal/logins` that holds only hashes of the session IDs. PTY sessions are
+  process-local. Do not configure multiple application replicas without replacing that design.
 - Serve only the pinned xterm browser module, fit and web-links addons, stylesheet, the KaTeX stylesheet and its
   woff2 fonts, PDF.js with its data files, the control icons, and self-hosted font files through explicit same-origin
   vendor routes. Use xterm's DOM renderer with a line height of `1` so adjacent block-character rows remain

@@ -111,6 +111,7 @@ function oidcServiceOptions(overrides = {}) {
     nodeEnv: 'development',
     terminalWorkdir: process.cwd(),
     terminalHome: process.cwd(),
+    loginDatabasePath: ':memory:',
     openidClient: createFakeOpenidClient(),
     clipboardImageStore: { initialize: async () => {} },
     jobManager: { initialize: async () => {}, shutdown: async () => {}, list: () => [] },

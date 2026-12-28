@@ -53,7 +53,7 @@ left off: your shells keep running when you close the tab.
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Closing the tab or logging out | Shells keep running                                                                                                                     |
 | Deleting a session             | Stops everything running in it and deletes its previews                                                                                 |
-| Restart or redeploy            | Stops shells and running jobs and deletes previews; files and job definitions stay                                                      |
+| Restart or redeploy            | Stops shells and running jobs and deletes previews; files, job definitions, and your login stay                                         |
 | HTML files                     | Open as pages that run their own scripts but cannot load anything else or reach the terminal                                            |
 | Missed jobs                    | Not run later                                                                                                                           |
 | Two windows, one session       | The newer window takes over; **Use it here** takes the session back                                                                     |

@@ -20,9 +20,9 @@ const { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-previe
 const { filePreviewType } = require('./public/js/workspace-file-urls.mjs');
 const { JobError, ScheduledJobManager } = require('./scheduled-job-manager');
 const { renderErrorPage } = require('./error-page');
+const { LoginSessionStore } = require('./login-session-store');
 const express = require('express');
 const session = require('express-session');
-const MemoryStore = require('memorystore')(session);
 const cookieParser = require('cookie-parser');
 const { doubleCsrf } = require('csrf-csrf');
 const helmet = require('helmet');
@@ -361,6 +361,8 @@ function createWebTerminal(options = {}) {
   };
   config.jobStateDirectory = options.jobStateDirectory
     ?? path.join(config.terminalHome, '.local', 'state', 'web-terminal', 'jobs');
+  config.loginDatabasePath = options.loginDatabasePath
+    ?? path.join(config.terminalHome, '.local', 'state', 'web-terminal', 'logins', 'logins.sqlite');
 
   if (!configuredIssuerUrl || !config.oidcClientId || !config.oidcClientSecret
     || !config.sessionSecret || !configuredPublicOrigin) {
@@ -425,21 +427,14 @@ function createWebTerminal(options = {}) {
   }));
   app.use(compression());
 
-  const sessionStore = new MemoryStore({
-    checkPeriod: 60 * 60 * 1000,
-    max: 1000,
-    ttl: (_storeOptions, storedSession) => {
-      const applicationDeadline = getApplicationSessionDeadline(storedSession);
-      const transactionDeadline = storedSession?.oidcTransaction
+  const sessionStore = new LoginSessionStore({
+    databasePath: config.loginDatabasePath,
+    now,
+    deadlineOf: (storedSession) => getApplicationSessionDeadline(storedSession)
+      ?? (storedSession.oidcTransaction
         ? storedSession.oidcTransaction.createdAt + OIDC_TRANSACTION_TTL_MS
-        : null;
-      const deadline = applicationDeadline ?? transactionDeadline;
-      return Number.isFinite(deadline) ? Math.max(1, deadline - now()) : 1;
-    },
+        : null),
   });
-  // Passive requests must not move the store deadline. Interactive activity
-  // explicitly saves the session with its recalculated cookie expiry.
-  sessionStore.touch = undefined;
   const sessionMiddleware = session({
     name: 'terminal.sid',
     secret: config.sessionSecret,
@@ -1503,6 +1498,7 @@ function createWebTerminal(options = {}) {
       return server;
     }
 
+    sessionStore.initialize();
     await clipboardImageStore.initialize();
     await jobManager.initialize();
     openidClient = suppliedOpenidClient || await import('openid-client');
@@ -1661,6 +1657,7 @@ function createWebTerminal(options = {}) {
         await new Promise((resolve) => server.close(resolve));
         clearTimeout(cutOff);
       }
+      sessionStore.close();
     })();
     return stoppingPromise;
   }
