@@ -61,12 +61,10 @@ bash scripts/start.sh
   Do not add application-level identity or claim allowlists.
 - Keep OIDC tokens out of authorization after callback. Discard access and refresh tokens, retain
   the ID token only for `id_token_hint`, and regenerate a bounded local application session.
-- Enforce the 24-hour interactive idle and seven-day absolute local-session deadlines on protected
-  HTTP, WebSocket upgrade, and heartbeat paths. Passive traffic must not extend either deadline.
-  Only terminal-page navigation, session creation, changes, and deletion, image and photo uploads, accepted
-  upload chunks, JSONL saves, accepted transcription submissions, job changes and manual runs, and
-  accepted terminal input extend the idle deadline. Logout destroys the local session before the
+- Local sessions end 30 days after sign-in and are never extended. Enforce that deadline on protected
+  HTTP, WebSocket upgrade, and heartbeat paths. Logout destroys the local session before the
   provider's logout; expiry destroys only the local session.
+- Cap timers that wait for the session deadline at `MAX_TIMER_MS`: Node fires longer ones at once.
 - Keep terminal WebSockets in `ws` no-server mode at `/ws/terminal`. Authenticate upgrades with
   the Express session middleware, require `Origin` to exactly match the normalized
   `PUBLIC_ORIGIN`, validate session IDs, and never create a session during an upgrade. Do not
@@ -110,8 +108,7 @@ bash scripts/start.sh
   `WEB_TERMINAL_JOB_NAME` and finish when every process holding their output has closed it. Job stop, timeout, deletion, and
   application shutdown signal the run's Linux session with SIGTERM, then SIGKILL survivors after
   two seconds. Missed runs are not replayed after downtime, and runs active at shutdown are
-  recorded as interrupted. Job APIs require authentication, mutations require CSRF, and only
-  mutations and manual runs record interactive activity.
+  recorded as interrupted. Job APIs require authentication, and mutations require CSRF.
 - Transcribe dictation with ElevenLabs Scribe v3 in `voice-transcription.js`. The browser submits the
   recording as made (WebM, MP4, or Ogg), and only the server talks to ElevenLabs, with
   `ELEVENLABS_API_KEY`; without the key dictation is off and the app still starts. Log failures with
@@ -193,15 +190,15 @@ bash scripts/start.sh
   display, editors, and filters, never what is stored. Date columns store `YYYY-MM-DD` and show and
   accept `DD.MM.YYYY`, as defined in `public/js/jsonl-dates.mjs`. `PUT /api/files/content/*` is the only route
   that changes workspace content besides uploads: it replaces existing regular `.jsonl` files,
-  requires authentication and CSRF, records interactive activity, refuses a version other than the
-  `X-File-Version` the caller loaded, and publishes by atomic rename with the file's mode preserved.
+  requires authentication and CSRF, refuses a version other than the `X-File-Version` the caller
+  loaded, and publishes by atomic rename with the file's mode preserved.
   Both readers share the page header rendered by `file-preview.js`.
   Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
   Serve workspace HTML as `text/html` only on `?view=html` and only with `HTML_CSP` from `app.js`, which gives it an
   opaque origin and no network. Never add `allow-same-origin`, popups, or top navigation to it, and never drop the
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
   The files other than PDFs, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
-  File and folder reads require authentication and do not record interactive activity.
+  File and folder reads require authentication.
 - Close every `FileHandle` on every path. Node ends the whole process, and with it all sessions, when it collects an
   open one. Send files and archives with `sendStream`, because `pipeline` leaves its source open if the browser has left.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.

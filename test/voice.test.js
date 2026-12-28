@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createWebTerminal, SESSION_IDLE_TTL_MS, SESSION_ABSOLUTE_TTL_MS } = require('../app');
+const { createWebTerminal, SESSION_TTL_MS } = require('../app');
 const { createTranscriptionService, MAX_VOICE_BYTES, VoiceError } = require('../voice-transcription');
 const { authenticate, cookieHeader, oidcServiceOptions } = require('./oidc-test-helpers');
 
@@ -103,7 +103,7 @@ test('a slow answer times out and a canceled recording stops the request', async
   assert.deepEqual(s.logs, []);
 });
 
-test('voice auth and CSRF precede parsing, uploads validate, and only submissions extend activity', async (t) => {
+test('voice auth and CSRF precede parsing, and uploads validate', async (t) => {
   let now = Date.now();
   const types = [];
   const f = await fixture(t, { now: () => now, transcribe: async ({ audio, type }) => {
@@ -111,13 +111,10 @@ test('voice auth and CSRF precede parsing, uploads validate, and only submission
     types.push(type);
     return 'hi there';
   } });
-  const initial = (await f.sessions())[0];
-  now += 5000;
   assert.equal((await fetch(`${f.url}/api/voice`)).status, 401);
   const config = await fetch(`${f.url}/api/voice`, { headers: f.headers });
   assert.equal(config.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await config.json(), { available: true, maxBytes: MAX_VOICE_BYTES, maxDurationMs: 300000 });
-  assert.equal((await f.sessions())[0].lastActivityAt, initial.lastActivityAt);
   assert.equal((await f.post({ headers: { 'Content-Type': 'application/json' }, body: '{invalid' })).status, 401);
   assert.equal((await f.post({ headers: { Cookie: f.headers.Cookie, 'Content-Type': 'application/json' }, body: '{invalid' })).status, 403);
   for (const type of ['application/json', 'audio/wav', 'video/mp4', 'audio/webm;evil=value']) {
@@ -135,7 +132,6 @@ test('voice auth and CSRF precede parsing, uploads validate, and only submission
   }
   assert.equal((await f.post({ body: '' })).status, 400);
   assert.equal((await f.post({ body: Buffer.alloc(MAX_VOICE_BYTES + 1) })).status, 413);
-  assert.equal((await f.sessions())[0].lastActivityAt, initial.lastActivityAt);
   const accepted = ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus'];
   for (const type of accepted) {
     const response = await f.post({ headers: { ...f.headers, 'Content-Type': type } });
@@ -143,8 +139,7 @@ test('voice auth and CSRF precede parsing, uploads validate, and only submission
     assert.deepEqual(await response.json(), { text: 'hi there' });
   }
   assert.deepEqual(types, accepted);
-  assert.equal((await f.sessions())[0].lastActivityAt, now);
-  now += SESSION_IDLE_TTL_MS;
+  now += SESSION_TTL_MS;
   assert.equal((await f.post()).status, 401);
   assert.equal(types.length, accepted.length);
 });
@@ -157,7 +152,7 @@ test('a missing API key turns dictation off without blocking startup', async (t)
   assert.deepEqual(await response.json(), { error: 'Dictation is not set up.' });
 });
 
-test('one request per login, disconnect cancellation, bookkeeping cleanup and fixed processing activity', async (t) => {
+test('one request per login, disconnect cancellation, and bookkeeping cleanup', async (t) => {
   let now = Date.now();
   let entered = deferred();
   let finish = deferred();
@@ -170,13 +165,10 @@ test('one request per login, disconnect cancellation, bookkeeping cleanup and fi
       requestSignal.addEventListener('abort', () => reject(requestSignal.reason), { once: true });
     });
   } });
-  now += 1000;
-  const submissionTime = now;
   const client = new AbortController();
   const pending = f.post({ signal: client.signal });
   const rejected = assert.rejects(pending, { name: 'AbortError' });
   await entered.promise;
-  assert.equal((await f.sessions())[0].lastActivityAt, submissionTime);
   assert.equal((await f.post()).status, 429);
   const transcriptionCanceled = new Promise((resolve) => requestSignal.addEventListener('abort', resolve, { once: true }));
   client.abort();
@@ -188,18 +180,13 @@ test('one request per login, disconnect cancellation, bookkeeping cleanup and fi
   now += 30000;
   finish.resolve('done');
   assert.equal((await next).status, 200);
-  assert.equal((await f.sessions())[0].lastActivityAt, submissionTime);
 });
 
-test('transcription errors release request slots and absolute expiry remains bounded', async (t) => {
+test('transcription errors release request slots and an expired login is refused', async (t) => {
   let now = Date.now();
   const f = await fixture(t, { now: () => now, transcribe: async () => { throw new VoiceError(504, 'Transcription timed out. Record again.'); } });
-  for (let day = 1; day < 7; day++) {
-    now += SESSION_IDLE_TTL_MS - 1000;
-    assert.equal((await f.post()).status, 504);
-  }
-  const login = (await f.sessions())[0];
-  now = login.loginAt + SESSION_ABSOLUTE_TTL_MS;
+  for (let attempt = 0; attempt < 3; attempt += 1) assert.equal((await f.post()).status, 504);
+  now += SESSION_TTL_MS;
   assert.equal((await f.post()).status, 401);
 });
 

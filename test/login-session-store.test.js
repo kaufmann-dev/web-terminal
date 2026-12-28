@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { promisify } = require('node:util');
-const { SESSION_IDLE_TTL_MS, createWebTerminal } = require('../app');
+const { SESSION_TTL_MS, createWebTerminal } = require('../app');
 const { LoginSessionStore } = require('../login-session-store');
 const {
   authenticate,
@@ -74,7 +74,7 @@ test('a login survives a restart, but not its deadline or a logout', async (t) =
   assert.equal(await status(baseUrl, kept.cookies), 200);
   await service.stop();
 
-  currentTime += SESSION_IDLE_TTL_MS;
+  currentTime += SESSION_TTL_MS;
   ({ service, baseUrl } = await start());
   assert.equal(await status(baseUrl, kept.cookies), 401);
 });

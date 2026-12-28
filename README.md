@@ -57,7 +57,7 @@ left off: your shells keep running when you close the tab.
 | HTML files                     | Open as pages that run their own scripts but cannot load anything else or reach the terminal                                            |
 | Missed jobs                    | Not run later                                                                                                                           |
 | Two windows, one session       | The newer window takes over; **Use it here** takes the session back                                                                     |
-| Login                          | Ends after 24 hours without activity, and after 7 days at the latest                                                                    |
+| Login                          | Ends 30 days after sign-in                                                                                                              |
 | Uploads                        | 100 MiB per file by default; interrupted uploads resume                                                                                 |
 | Dictation                      | Up to 5 minutes per recording; needs HTTPS and an ElevenLabs key; recordings are sent to ElevenLabs                                     |
 | Dotfiles                       | [`kaufmann-dev/dotfiles`](https://github.com/kaufmann-dev/dotfiles) is applied on every start and replaces conflicting files it manages |

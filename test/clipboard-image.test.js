@@ -27,7 +27,7 @@ test('clipboard image signatures identify supported browser formats', () => {
 });
 
 test('clipboard image uploads are protected, validated, stored, and pruned', async (t) => {
-  let currentTime = 1_800_000_000_000;
+  const currentTime = 1_800_000_000_000;
   const temporaryRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'web-terminal-clipboard-test-'));
   const imageDirectory = path.join(temporaryRoot, 'images');
   await fs.mkdir(imageDirectory);
@@ -73,13 +73,6 @@ test('clipboard image uploads are protected, validated, stored, and pruned', asy
     Cookie: cookieHeader(cookies),
     'CSRF-Token': csrfToken,
   };
-  const sessionsBeforeUpload = await new Promise((resolve, reject) => {
-    service.sessionStore.all((err, sessions) => (
-      err ? reject(err) : resolve(Object.values(sessions))
-    ));
-  });
-  const loginActivityAt = sessionsBeforeUpload[0].lastActivityAt;
-
   const missingCsrfResponse = await fetch(`${baseUrl}/api/clipboard-images`, {
     method: 'POST',
     headers: {
@@ -104,20 +97,12 @@ test('clipboard image uploads are protected, validated, stored, and pruned', asy
   });
   assert.equal(mismatchedResponse.status, 415);
 
-  currentTime += 1000;
   const uploadResponse = await fetch(`${baseUrl}/api/clipboard-images`, {
     method: 'POST',
     headers: { ...authenticatedHeaders, 'Content-Type': 'image/png' },
     body: png,
   });
   assert.equal(uploadResponse.status, 201);
-  const sessionsAfterUpload = await new Promise((resolve, reject) => {
-    service.sessionStore.all((err, sessions) => (
-      err ? reject(err) : resolve(Object.values(sessions))
-    ));
-  });
-  assert.equal(loginActivityAt, currentTime - 1000);
-  assert.equal(sessionsAfterUpload[0].lastActivityAt, currentTime);
   const upload = await uploadResponse.json();
   assert.equal(path.dirname(upload.path), imageDirectory);
   assert.match(path.basename(upload.path), /^clipboard-[a-f0-9]{32}\.png$/);

@@ -6,7 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 const WebSocket = require('ws');
 const {
-  SESSION_IDLE_TTL_MS,
+  SESSION_TTL_MS,
   createTerminalEnvironment,
   createWebTerminal,
   normalizePublicOrigin,
@@ -200,7 +200,7 @@ test('PUBLIC_ORIGIN accepts only normalized HTTP(S) origins', () => {
   assert.equal(normalizePublicOrigin('file:///tmp/terminal'), null);
 });
 
-test('WebSocket input activity is debounced and heartbeat expiry closes only the client', async (t) => {
+test('WebSocket messages reach the terminal and heartbeat expiry closes only the client', async (t) => {
   let currentTime = 1_800_000_000_000;
   const publicOrigin = 'https://terminal.example';
   const sessionManager = new FakeSessionManager();
@@ -210,7 +210,6 @@ test('WebSocket input activity is debounced and heartbeat expiry closes only the
     publicOrigin,
     now: () => currentTime,
     heartbeatIntervalMs: 20,
-    websocketActivityDebounceMs: 1000,
     sessionManager,
   });
   await service.start({ port: 0, host: '127.0.0.1' });
@@ -219,7 +218,6 @@ test('WebSocket input activity is debounced and heartbeat expiry closes only the
   const port = service.server.address().port;
   const baseUrl = `http://127.0.0.1:${port}`;
   const { cookies } = await authenticate(baseUrl, openidClient);
-  const initialSession = (await getStoredSessions(service.sessionStore))[0];
   const socket = await openSocket(
     `ws://127.0.0.1:${port}/ws/terminal?session=0a1b2c3d`,
     { origin: publicOrigin, headers: { Cookie: cookieHeader(cookies) } },
@@ -229,24 +227,8 @@ test('WebSocket input activity is debounced and heartbeat expiry closes only the
   socket.send(JSON.stringify({ type: 'resize', cols: 100, rows: 30 }));
   socket.send(JSON.stringify({ type: 'theme', theme: 'light' }));
   await waitFor(() => sessionManager.theme === 'light', 'theme was not passed on');
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal((await getStoredSessions(service.sessionStore))[0].lastActivityAt,
-    initialSession.lastActivityAt);
-
-  currentTime += 100;
-  socket.send(JSON.stringify({ type: 'input', data: 'a' }));
-  await waitFor(async () => (
-    (await getStoredSessions(service.sessionStore))[0]?.lastActivityAt === currentTime
-  ), 'first input activity was not persisted');
-  const firstActivityAt = currentTime;
-
-  currentTime += 1;
-  socket.send(JSON.stringify({ type: 'binary', data: Buffer.from('b').toString('base64') }));
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal((await getStoredSessions(service.sessionStore))[0].lastActivityAt, firstActivityAt);
-
   const closePromise = waitForClose(socket);
-  currentTime += SESSION_IDLE_TTL_MS;
+  currentTime += SESSION_TTL_MS;
   const closed = await closePromise;
   assert.equal(closed.code, SOCKET_CLOSE_CODES.AUTH_EXPIRED);
   assert.equal(sessionManager.sessions.has('0a1b2c3d'), true);

@@ -14,7 +14,7 @@ const { promisify } = require('node:util');
 const { WorkspaceFileStore, inlineType, UPLOAD_CHUNK_BYTES, STALE_PART_MS } = require('../workspace-file-store');
 const { MAX_MARKDOWN_BYTES, readMarkdownPreview } = require('../markdown-preview');
 const { MAX_JSONL_BYTES } = require('../jsonl-preview');
-const { createWebTerminal } = require('../app');
+const { createWebTerminal, SESSION_TTL_MS } = require('../app');
 const { authenticate, cookieHeader, createFakeOpenidClient, oidcServiceOptions } = require('./oidc-test-helpers');
 
 async function workspace(t) {
@@ -565,7 +565,7 @@ test('a newer chunk replaces a stalled one; expiry and logout stop uploads but k
 
   const slow = await startSlowUpload(base, headers, 'expired');
   await waitForPartial(directory);
-  advance(25 * 60 * 60 * 1000);
+  advance(SESSION_TTL_MS);
   slow.request.end('abc');
   assert.equal(await slow.response, 401);
   await assert.rejects(fs.stat(path.join(directory, 'expired')), { code: 'ENOENT' });
@@ -590,37 +590,6 @@ test('graceful shutdown stops uploads and keeps partials for resumption', async 
   slow.request.end();
   await stopping;
   assert.equal(await partialSize(directory), 'partial'.length);
-});
-
-test('only accepted chunks extend activity; browsing, invalid paths and transfer bytes do not', async (t) => {
-  const { base, headers, service, directory, advance } = await serviceFixture(t);
-  const activity = async () => {
-    const sessions = await new Promise((resolve, reject) => service.sessionStore.all((error, values) => (
-      error ? reject(error) : resolve(Object.values(values))
-    )));
-    return sessions[0].lastActivityAt;
-  };
-  const initial = await activity();
-  advance(1000);
-  await fetch(`${base}/api/files`, { headers });
-  await fs.writeFile(path.join(directory, 'note.txt'), 'note');
-  assert.equal(await (await fetch(contentUrl(base, directory, 'note.txt'), { headers })).text(), 'note');
-  await fs.rm(path.join(directory, 'note.txt'));
-  await (await fetch(`${base}/api/files/archive?path=project`, { headers })).arrayBuffer();
-  await apiUpload(base, headers, { directory: 'missing', filename: 'bad', data: 'x' });
-  await beginUpload(base, headers, { filename: 'activity', size: SLOW_UPLOAD_SIZE, lastModified: 1 });
-  assert.equal(await activity(), initial);
-  const slow = await startSlowUpload(base, headers, 'activity');
-  await waitForPartial(directory);
-  // Wait for the acceptance callback to save the local session, not just open the partial.
-  for (let attempt = 0; (await activity()) === initial && attempt < 100; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  assert.equal(await activity(), initial + 1000);
-  advance(1000);
-  slow.request.end('abc');
-  assert.equal(await slow.response, 201);
-  assert.equal(await activity(), initial + 1000);
 });
 
 test('a disconnected chunk keeps its received bytes and the upload resumes from them', async (t) => {
@@ -766,7 +735,6 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.equal(anonymous.headers.get('location'), '/');
   assert.equal(anonymous.headers.get('cache-control'), 'no-store');
 
-  advance(23 * 60 * 60 * 1000);
   const preview = await fetch(previewUrl, { headers });
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get('content-type'), /^text\/html/);
@@ -813,7 +781,7 @@ test('Markdown preview renders document navigation and keeps raw bytes available
   assert.match(download.headers.get('content-disposition'), /^attachment;/);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), Buffer.from(source));
 
-  advance(61 * 60 * 1000);
+  advance(SESSION_TTL_MS);
   assert.equal((await fetch(previewUrl, { headers, redirect: 'manual' })).status, 302);
 });
 
@@ -1137,7 +1105,7 @@ test('JSONL preview serves the table page without file content', async (t) => {
 });
 
 test('JSONL saves replace only the version that was loaded', async (t) => {
-  const { base, headers, directory, root, advance } = await serviceFixture(t);
+  const { base, headers, directory, root } = await serviceFixture(t);
   const file = path.join(directory, 'budget.jsonl');
   const original = '{"name":"Hosting"}\n';
   await fs.writeFile(file, original, { mode: 0o640 });
@@ -1161,8 +1129,6 @@ test('JSONL saves replace only the version that was loaded', async (t) => {
   assert.match((await oversized.json()).error, /5 MiB limit/);
   assert.equal(await fs.readFile(file, 'utf8'), original);
 
-  // A save is interactive activity; the reads around it are not.
-  advance(23 * 60 * 60 * 1000);
   const edited = '{"name":"Hosting","amount":120}\n';
   const saved = await save(version, edited);
   assert.equal(saved.status, 200);
@@ -1172,8 +1138,6 @@ test('JSONL saves replace only the version that was loaded', async (t) => {
   assert.equal(await fs.readFile(file, 'utf8'), edited);
   assert.equal((await fs.stat(file)).mode & 0o777, 0o640);
   assert.deepEqual(await partials(directory), []);
-  advance(2 * 60 * 60 * 1000);
-  assert.equal(await loadVersion(), savedVersion);
 
   // The response was lost and the same content is sent again.
   const retried = await save(version, edited);

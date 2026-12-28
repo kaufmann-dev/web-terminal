@@ -4,8 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
   OIDC_TRANSACTION_TTL_MS,
-  SESSION_ABSOLUTE_TTL_MS,
-  SESSION_IDLE_TTL_MS,
+  SESSION_TTL_MS,
   createWebTerminal,
   getApplicationSessionDeadline,
   isApplicationSessionActive,
@@ -231,70 +230,37 @@ test('callback rejects claims from an issuer other than the discovery issuer', a
   assert.equal((await allStoredSessions(service.sessionStore)).length, 0);
 });
 
-test('interactive HTTP activity extends idle expiry but passive requests do not', async (t) => {
-  let currentTime = 1_800_000_000_000;
+test('a login ends 30 days after sign-in, however much it is used', async (t) => {
+  assert.equal(SESSION_TTL_MS, 30 * 24 * 60 * 60 * 1000);
+  const loginAt = 1_800_000_000_000;
+  const deadline = loginAt + SESSION_TTL_MS;
+  let currentTime = loginAt;
   const openidClient = createFakeOpenidClient();
   const { service, baseUrl } = await startService(t, {
     openidClient,
     now: () => currentTime,
   });
   const { cookies } = await authenticate(baseUrl, openidClient);
-  const loginSession = await onlyStoredSession(service.sessionStore);
-  assert.equal(loginSession.loginAt, currentTime);
-  assert.equal(loginSession.lastActivityAt, currentTime);
-  assert.equal(
-    new Date(loginSession.cookie.expires).getTime(),
-    currentTime + SESSION_IDLE_TTL_MS,
-  );
+  const get = (path) => fetch(`${baseUrl}${path}`, { headers: { Cookie: cookieHeader(cookies) }, redirect: 'manual' });
+  const cookieExpiry = async () => new Date((await onlyStoredSession(service.sessionStore)).cookie.expires).getTime();
+  assert.equal(await cookieExpiry(), deadline);
 
-  currentTime += 23 * 60 * 60 * 1000;
-  const csrfResponse = await fetch(`${baseUrl}/csrf-token`, {
-    headers: { Cookie: cookieHeader(cookies) },
-  });
+  // Nothing happens for almost the whole time, and the login is still there.
+  currentTime = deadline - 1;
+  const csrfResponse = await get('/csrf-token');
   assert.equal(csrfResponse.status, 200);
   const csrfCookie = csrfResponse.headers.getSetCookie()
     .find((cookie) => cookie.startsWith('terminal.csrf='));
-  assert.match(csrfCookie, new RegExp(
-    `Expires=${new Date(loginSession.loginAt + SESSION_ABSOLUTE_TTL_MS).toUTCString()}`,
-  ));
-  const afterPassiveRequest = await onlyStoredSession(service.sessionStore);
-  assert.equal(afterPassiveRequest.lastActivityAt, loginSession.lastActivityAt);
+  assert.match(csrfCookie, new RegExp(`Expires=${new Date(deadline).toUTCString()}`));
+  assert.equal((await get('/terminal')).status, 200);
+  assert.equal(await cookieExpiry(), deadline);
 
-  const terminalResponse = await fetch(`${baseUrl}/terminal`, {
-    headers: { Cookie: cookieHeader(cookies) },
-  });
-  assert.equal(terminalResponse.status, 200);
-  updateCookies(cookies, terminalResponse);
-  const afterNavigation = await onlyStoredSession(service.sessionStore);
-  assert.equal(afterNavigation.lastActivityAt, currentTime);
-  assert.equal(
-    new Date(afterNavigation.cookie.expires).getTime(),
-    currentTime + SESSION_IDLE_TTL_MS,
-  );
-
-  const absoluteDeadline = loginSession.loginAt + SESSION_ABSOLUTE_TTL_MS;
-  while (currentTime + (23 * 60 * 60 * 1000) < absoluteDeadline - (60 * 60 * 1000)) {
-    currentTime += 23 * 60 * 60 * 1000;
-    const keepAliveNavigation = await fetch(`${baseUrl}/terminal`, {
-      headers: { Cookie: cookieHeader(cookies) },
-    });
-    assert.equal(keepAliveNavigation.status, 200);
-    updateCookies(cookies, keepAliveNavigation);
-  }
-  currentTime = loginSession.loginAt + SESSION_ABSOLUTE_TTL_MS - (60 * 60 * 1000);
-  const finalNavigation = await fetch(`${baseUrl}/terminal`, {
-    headers: { Cookie: cookieHeader(cookies) },
-  });
-  assert.equal(finalNavigation.status, 200);
-  const cappedSession = await onlyStoredSession(service.sessionStore);
-  assert.equal(
-    new Date(cappedSession.cookie.expires).getTime(),
-    loginSession.loginAt + SESSION_ABSOLUTE_TTL_MS,
-  );
+  currentTime = deadline;
+  assert.equal((await get('/csrf-token')).status, 401);
+  assert.equal((await allStoredSessions(service.sessionStore)).length, 0);
 });
 
-test('accepted terminal-session mutations count as interactive activity', async (t) => {
-  let currentTime = 1_800_000_000_000;
+test('terminal sessions are created, listed, changed and deleted through the API', async (t) => {
   const ids = new Set();
   const currentSessions = [];
   const sessionManager = {
@@ -309,14 +275,12 @@ test('accepted terminal-session mutations count as interactive activity', async 
     shutdown: async () => {},
   };
   const openidClient = createFakeOpenidClient();
-  const { service, baseUrl } = await startService(t, {
+  const { baseUrl } = await startService(t, {
     openidClient,
-    now: () => currentTime,
     sessionManager,
   });
   const { cookies, csrfToken } = await authenticate(baseUrl, openidClient);
 
-  currentTime += 1000;
   const createResponse = await fetch(`${baseUrl}/api/terminal-sessions`, {
     method: 'POST',
     headers: {
@@ -326,7 +290,6 @@ test('accepted terminal-session mutations count as interactive activity', async 
   });
   assert.equal(createResponse.status, 201);
   assert.deepEqual(await createResponse.json(), { session: { id: '0a1b2c3d' } });
-  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime);
 
   const createFrom = (currentSession) => fetch(`${baseUrl}/api/terminal-sessions`, {
     method: 'POST',
@@ -337,13 +300,11 @@ test('accepted terminal-session mutations count as interactive activity', async 
   assert.equal((await createFrom('../etc')).status, 400);
   assert.deepEqual(currentSessions, [undefined, '0a1b2c3d']);
 
-  currentTime += 1000;
   const pollResponse = await fetch(`${baseUrl}/api/terminal-sessions`, {
     headers: { Cookie: cookieHeader(cookies) },
   });
   assert.equal(pollResponse.status, 200);
   assert.deepEqual((await pollResponse.json()).sessions.map((session) => session.id), ['0a1b2c3d']);
-  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime - 1000);
 
   const change = (id, body, token = csrfToken) => fetch(`${baseUrl}/api/terminal-sessions/${id}`, {
     method: 'PATCH',
@@ -355,13 +316,10 @@ test('accepted terminal-session mutations count as interactive activity', async 
   }
   assert.equal((await change('ffffffff', { name: 'x' })).status, 404);
   assert.equal((await change('0a1b2c3d', { name: 'x' }, 'wrong')).status, 403);
-  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime - 1000);
   const changeResponse = await change('0a1b2c3d', { name: 'x', position: 0 });
   assert.equal(changeResponse.status, 200);
   assert.deepEqual((await changeResponse.json()).sessions.map((session) => session.id), ['0a1b2c3d']);
-  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime);
 
-  currentTime += 1000;
   const deleteResponse = await fetch(`${baseUrl}/api/terminal-sessions/0a1b2c3d`, {
     method: 'DELETE',
     headers: {
@@ -370,37 +328,14 @@ test('accepted terminal-session mutations count as interactive activity', async 
     },
   });
   assert.equal(deleteResponse.status, 204);
-  assert.equal((await onlyStoredSession(service.sessionStore)).lastActivityAt, currentTime);
 });
 
-test('idle and absolute deadlines invalidate local authorization', async (t) => {
-  const base = 1_800_000_000_000;
-  assert.equal(isApplicationSessionActive({
-    authenticated: true,
-    loginAt: base,
-    lastActivityAt: base,
-  }, base + SESSION_IDLE_TTL_MS - 1), true);
-  assert.equal(isApplicationSessionActive({
-    authenticated: true,
-    loginAt: base,
-    lastActivityAt: base,
-  }, base + SESSION_IDLE_TTL_MS), false);
-  assert.equal(getApplicationSessionDeadline({
-    loginAt: base,
-    lastActivityAt: base + SESSION_ABSOLUTE_TTL_MS - 1,
-  }), base + SESSION_ABSOLUTE_TTL_MS);
-
-  let currentTime = base;
-  const openidClient = createFakeOpenidClient();
-  const { service, baseUrl } = await startService(t, {
-    openidClient,
-    now: () => currentTime,
-  });
-  const { cookies } = await authenticate(baseUrl, openidClient);
-  currentTime += SESSION_IDLE_TTL_MS;
-  const expiredResponse = await fetch(`${baseUrl}/csrf-token`, {
-    headers: { Cookie: cookieHeader(cookies) },
-  });
-  assert.equal(expiredResponse.status, 401);
-  assert.equal((await allStoredSessions(service.sessionStore)).length, 0);
+test('the login deadline decides whether a session is active', () => {
+  const loginAt = 1_800_000_000_000;
+  const session = { authenticated: true, loginAt };
+  assert.equal(getApplicationSessionDeadline(session), loginAt + SESSION_TTL_MS);
+  assert.equal(isApplicationSessionActive(session, loginAt + SESSION_TTL_MS - 1), true);
+  assert.equal(isApplicationSessionActive(session, loginAt + SESSION_TTL_MS), false);
+  assert.equal(isApplicationSessionActive({ loginAt }, loginAt), false);
+  assert.equal(isApplicationSessionActive(undefined, loginAt), false);
 });

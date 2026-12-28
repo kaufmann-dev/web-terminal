@@ -46,9 +46,9 @@ const ATTACH_TIMEOUT_MS = 5000;
 const HEARTBEAT_INTERVAL_MS = 30000;
 const SHUTDOWN_GRACE_MS = 1000;
 const OIDC_TRANSACTION_TTL_MS = 10 * 60 * 1000;
-const SESSION_IDLE_TTL_MS = 24 * 60 * 60 * 1000;
-const SESSION_ABSOLUTE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const WEBSOCKET_ACTIVITY_DEBOUNCE_MS = 15000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// Longer timers overflow and fire at once.
+const MAX_TIMER_MS = 2 ** 31 - 1;
 
 function isValidTerminalSessionId(id) {
   return typeof id === 'string' && TERMINAL_SESSION_ID_PATTERN.test(id);
@@ -231,28 +231,12 @@ function normalizeIssuerUrl(value) {
 }
 
 function getApplicationSessionDeadline(authSession) {
-  if (!authSession || !Number.isFinite(authSession.loginAt)
-    || !Number.isFinite(authSession.lastActivityAt)) {
-    return null;
-  }
-  return Math.min(
-    authSession.lastActivityAt + SESSION_IDLE_TTL_MS,
-    authSession.loginAt + SESSION_ABSOLUTE_TTL_MS,
-  );
+  return Number.isFinite(authSession?.loginAt) ? authSession.loginAt + SESSION_TTL_MS : null;
 }
 
 function isApplicationSessionActive(authSession, now) {
   const deadline = getApplicationSessionDeadline(authSession);
   return Boolean(authSession && authSession.authenticated && deadline !== null && now < deadline);
-}
-
-function applyApplicationSessionDeadline(authSession) {
-  const deadline = getApplicationSessionDeadline(authSession);
-  if (deadline === null || !authSession.cookie) {
-    return null;
-  }
-  authSession.cookie.expires = new Date(deadline);
-  return deadline;
 }
 
 function saveRequestSession(req) {
@@ -346,8 +330,6 @@ function createWebTerminal(options = {}) {
     port: options.port ?? Number(process.env.PORT || 3000),
     uploadLimitMib: String(options.uploadLimitMib ?? (process.env.UPLOAD_LIMIT_MIB || DEFAULT_UPLOAD_LIMIT_MIB)),
     heartbeatIntervalMs: options.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS,
-    websocketActivityDebounceMs:
-      options.websocketActivityDebounceMs ?? WEBSOCKET_ACTIVITY_DEBOUNCE_MS,
     clipboardImageDirectory: options.clipboardImageDirectory
       ?? path.join(
         options.terminalHome
@@ -500,7 +482,6 @@ function createWebTerminal(options = {}) {
     }
     for (const socket of sockets) {
       if (socket.readyState === 0 || socket.readyState === 1) {
-        socket.skipActivityFlush = true;
         socket.close(code, reason);
       }
     }
@@ -510,16 +491,6 @@ function createWebTerminal(options = {}) {
     const loginSessionId = req.sessionID;
     closeLoginSockets(loginSessionId, SOCKET_CLOSE_CODES.AUTH_EXPIRED, 'Authentication expired.');
     req.session.destroy((err) => callback(err));
-  }
-
-  function recordHttpActivity(req) {
-    const activityAt = now();
-    if (!isApplicationSessionActive(req.session, activityAt)) {
-      return false;
-    }
-    req.session.lastActivityAt = activityAt;
-    applyApplicationSessionDeadline(req.session);
-    return true;
   }
 
   app.use((req, res, next) => {
@@ -725,9 +696,8 @@ function createWebTerminal(options = {}) {
       const loginAt = now();
       req.session.authenticated = true;
       req.session.loginAt = loginAt;
-      req.session.lastActivityAt = loginAt;
       req.session.idToken = tokens.id_token;
-      applyApplicationSessionDeadline(req.session);
+      req.session.cookie.expires = new Date(getApplicationSessionDeadline(req.session));
       await saveRequestSession(req);
       return res.redirect('/terminal');
     } catch (err) {
@@ -739,7 +709,7 @@ function createWebTerminal(options = {}) {
   app.get('/csrf-token', requireApiAuth, (req, res) => {
     // A persistent cookie survives iOS dropping session-only cookies while
     // the page is suspended in the background.
-    const expires = new Date(req.session.loginAt + SESSION_ABSOLUTE_TTL_MS);
+    const expires = new Date(getApplicationSessionDeadline(req.session));
     res.json({ csrfToken: generateCsrfToken(req, res, { cookieOptions: { expires } }) });
   });
 
@@ -782,11 +752,9 @@ function createWebTerminal(options = {}) {
         if (!Buffer.isBuffer(req.body) || !req.body.length) {
           return res.status(400).json({ error: 'Record some audio first.' });
         }
-        if (!recordHttpActivity(req)) {
+        if (!isApplicationSessionActive(req.session, now())) {
           return res.status(401).json({ error: 'Authentication required.' });
         }
-        // Persist the submission timestamp now, before the transcription.
-        await saveRequestSession(req);
         req.voiceAbort.signal.throwIfAborted();
         const audio = req.body;
         req.body = undefined;
@@ -918,11 +886,10 @@ function createWebTerminal(options = {}) {
       if (filePreviewType(filePath) !== 'jsonl' || !Buffer.isBuffer(req.body)) {
         return res.status(415).json({ error: 'Send a .jsonl file as application/octet-stream.' });
       }
-      if (!recordHttpActivity(req)) {
+      if (!isApplicationSessionActive(req.session, now())) {
         return res.status(401).json({ error: 'Authentication required.' });
       }
       try {
-        await saveRequestSession(req);
         const version = await workspaceFileStore.replaceFile(filePath, { version: req.query.version, data: req.body });
         return res.json({ version });
       } catch (error) {
@@ -1013,10 +980,10 @@ function createWebTerminal(options = {}) {
         offset: req.query.offset,
         signal: abort.signal,
         onAccepted: async () => {
-          if (!recordHttpActivity(req)) throw new UploadError(401, 'Your login session has expired.');
-          await saveRequestSession(req);
+          const remaining = getApplicationSessionDeadline(req.session) - now();
+          if (remaining <= 0) throw new UploadError(401, 'Your login session has expired.');
           deadlineTimer = setTimeout(() => abort.abort(new UploadError(401, 'Your login session has expired.')),
-            Math.max(0, getApplicationSessionDeadline(req.session) - now()));
+            Math.min(remaining, MAX_TIMER_MS));
           deadlineTimer.unref();
         },
         beforePublish: async () => {
@@ -1067,7 +1034,6 @@ function createWebTerminal(options = {}) {
     }
     try {
       const terminalSession = sessionManager.createSession(currentSession);
-      recordHttpActivity(req);
       return res.status(201).json({ session: terminalSession });
     } catch (err) {
       console.error('Terminal session service error:', err.message);
@@ -1090,7 +1056,6 @@ function createWebTerminal(options = {}) {
       }
       try {
         const imagePath = await clipboardImageStore.save(req.body, contentType);
-        recordHttpActivity(req);
         return res.status(201).json({ path: imagePath });
       } catch (err) {
         if (err instanceof ClipboardImageValidationError
@@ -1114,7 +1079,6 @@ function createWebTerminal(options = {}) {
     if (!sessionManager.updateSession(req.params.id, { name, position })) {
       return res.status(404).json({ error: 'Terminal session not found.' });
     }
-    recordHttpActivity(req);
     return res.json({ sessions: sessionManager.listSessions() });
   });
 
@@ -1132,7 +1096,6 @@ function createWebTerminal(options = {}) {
         if (!(await sessionManager.deleteSession(id))) {
           return res.status(404).json({ error: 'Terminal session not found.' });
         }
-        recordHttpActivity(req);
         return res.status(204).end();
       } catch (err) {
         console.error('Terminal session service error:', err.message);
@@ -1170,7 +1133,6 @@ function createWebTerminal(options = {}) {
 
   app.post('/api/jobs', requireApiAuth, doubleCsrfProtection, jobRoute(async (req, res) => {
     const job = await jobManager.create(req.body);
-    recordHttpActivity(req);
     return res.status(201).json({ job });
   }));
 
@@ -1180,25 +1142,21 @@ function createWebTerminal(options = {}) {
 
   app.patch('/api/jobs/:id', requireApiAuth, doubleCsrfProtection, jobRoute(async (req, res) => {
     const job = await jobManager.update(req.params.id, req.body);
-    recordHttpActivity(req);
     return res.json({ job });
   }));
 
   app.delete('/api/jobs/:id', requireApiAuth, doubleCsrfProtection, jobRoute(async (req, res) => {
     await jobManager.delete(req.params.id);
-    recordHttpActivity(req);
     return res.status(204).end();
   }));
 
   app.post('/api/jobs/:id/runs', requireApiAuth, doubleCsrfProtection, jobRoute(async (req, res) => {
     const run = await jobManager.runNow(req.params.id);
-    recordHttpActivity(req);
     return res.status(202).json({ run });
   }));
 
   app.post('/api/jobs/:id/stop', requireApiAuth, doubleCsrfProtection, jobRoute(async (req, res) => {
     const run = await jobManager.stop(req.params.id);
-    recordHttpActivity(req);
     return res.json({ run });
   }));
 
@@ -1210,7 +1168,6 @@ function createWebTerminal(options = {}) {
 
   const terminalPages = readThemedView('terminal.html', ICON_SPRITE);
   app.get('/terminal', requireAuth, (req, res) => {
-    recordHttpActivity(req);
     // Safari keeps cookies written by scripts for only seven days, so the server renews this one.
     if (THEMES.includes(req.cookies.theme)) {
       res.cookie('theme', req.cookies.theme, {
@@ -1300,73 +1257,15 @@ function createWebTerminal(options = {}) {
     }
   }
 
-  function persistSocketActivity(socket) {
-    if (!socket.activityPending || socket.skipActivityFlush) {
-      return;
-    }
-    const activityAt = socket.authSession.lastActivityAt;
-    socket.activityPending = false;
-    socket.lastActivityPersistedAt = now();
-    sessionStore.get(socket.loginSessionId, (getError, storedSession) => {
-      if (getError || !storedSession || !storedSession.authenticated) {
-        if (socket.readyState === 0 || socket.readyState === 1) {
-          socket.close(SOCKET_CLOSE_CODES.AUTH_EXPIRED, 'Authentication expired.');
-        }
-        return;
-      }
-      storedSession.lastActivityAt = Math.max(
-        storedSession.lastActivityAt || 0,
-        activityAt,
-      );
-      applyApplicationSessionDeadline(storedSession);
-      if ((socket.authSession.lastActivityAt || 0) <= activityAt) {
-        socket.authSession = storedSession;
-      }
-      sessionStore.set(socket.loginSessionId, storedSession, (setError) => {
-        if (setError) {
-          console.error('WebSocket activity persistence error:', setError.message);
-        }
-      });
-    });
-  }
-
   function expireSocketAuthentication(socket) {
-    socket.skipActivityFlush = true;
     sessionStore.destroy(socket.loginSessionId, () => {});
     socket.close(SOCKET_CLOSE_CODES.AUTH_EXPIRED, 'Authentication expired.');
-  }
-
-  function recordSocketActivity(socket, activityAt) {
-    if (!isApplicationSessionActive(socket.authSession, activityAt)) {
-      expireSocketAuthentication(socket);
-      return false;
-    }
-    socket.authSession.lastActivityAt = activityAt;
-    applyApplicationSessionDeadline(socket.authSession);
-    socket.activityPending = true;
-    const elapsed = activityAt - socket.lastActivityPersistedAt;
-    if (!socket.lastActivityPersistedAt || elapsed >= config.websocketActivityDebounceMs) {
-      persistSocketActivity(socket);
-      return true;
-    }
-    if (!socket.activityTimer) {
-      socket.activityTimer = setTimeout(() => {
-        socket.activityTimer = null;
-        persistSocketActivity(socket);
-      }, config.websocketActivityDebounceMs - elapsed);
-      socket.activityTimer.unref();
-    }
-    return true;
   }
 
   function handleTerminalSocket(socket, request, sessionId, loginSessionId, authSession) {
     socket.isAlive = true;
     socket.loginSessionId = loginSessionId;
     socket.authSession = authSession;
-    socket.lastActivityPersistedAt = 0;
-    socket.activityPending = false;
-    socket.activityTimer = null;
-    socket.skipActivityFlush = false;
     trackLoginSocket(loginSessionId, socket);
     socket.on('pong', () => {
       socket.isAlive = true;
@@ -1429,15 +1328,12 @@ function createWebTerminal(options = {}) {
       }
 
       if (message.type === 'input' && typeof message.data === 'string') {
-        const activityAt = now();
-        if (!isApplicationSessionActive(socket.authSession, activityAt)) {
+        if (!isApplicationSessionActive(socket.authSession, now())) {
           expireSocketAuthentication(socket);
           return;
         }
         if (!sessionManager.writeInput(sessionId, socket, message.data)) {
           closeWithProtocolError(socket, 'Terminal is not attached.');
-        } else {
-          recordSocketActivity(socket, activityAt);
         }
         return;
       }
@@ -1445,16 +1341,13 @@ function createWebTerminal(options = {}) {
       if (message.type === 'binary'
         && typeof message.data === 'string'
         && isStrictBase64(message.data)) {
-        const activityAt = now();
-        if (!isApplicationSessionActive(socket.authSession, activityAt)) {
+        if (!isApplicationSessionActive(socket.authSession, now())) {
           expireSocketAuthentication(socket);
           return;
         }
         const data = Buffer.from(message.data, 'base64');
         if (!sessionManager.writeBinary(sessionId, socket, data)) {
           closeWithProtocolError(socket, 'Terminal is not attached.');
-        } else {
-          recordSocketActivity(socket, activityAt);
         }
         return;
       }
@@ -1486,9 +1379,6 @@ function createWebTerminal(options = {}) {
 
     socket.on('close', () => {
       clearTimeout(attachTimer);
-      clearTimeout(socket.activityTimer);
-      socket.activityTimer = null;
-      persistSocketActivity(socket);
       sessionManager.detachClient(sessionId, socket);
     });
   }
@@ -1590,22 +1480,9 @@ function createWebTerminal(options = {}) {
         socket.isAlive = false;
         socket.ping();
         sessionStore.get(socket.loginSessionId, (err, storedSession) => {
-          if (!err && storedSession) {
-            storedSession.lastActivityAt = Math.max(
-              storedSession.lastActivityAt || 0,
-              socket.authSession.lastActivityAt || 0,
-            );
-            applyApplicationSessionDeadline(storedSession);
-          }
-          if (err || !isApplicationSessionActive(storedSession, now())) {
-            socket.skipActivityFlush = true;
-            sessionStore.destroy(socket.loginSessionId, () => {});
-            if (socket.readyState === 0 || socket.readyState === 1) {
-              socket.close(SOCKET_CLOSE_CODES.AUTH_EXPIRED, 'Authentication expired.');
-            }
-          } else {
-            socket.authSession = storedSession;
-          }
+          // A failed read says nothing about the login; the next heartbeat checks again.
+          if (err) console.error('Login session check error:', err.message);
+          else if (!isApplicationSessionActive(storedSession, now())) expireSocketAuthentication(socket);
         });
       }
     }, config.heartbeatIntervalMs);
@@ -1711,8 +1588,7 @@ if (require.main === module) {
 
 module.exports = {
   OIDC_TRANSACTION_TTL_MS,
-  SESSION_ABSOLUTE_TTL_MS,
-  SESSION_IDLE_TTL_MS,
+  SESSION_TTL_MS,
   createTerminalEnvironment,
   createWebTerminal,
   getApplicationSessionDeadline,
