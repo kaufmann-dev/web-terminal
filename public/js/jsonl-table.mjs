@@ -878,7 +878,7 @@ async function load({ force = false } = {}) {
       if (!superseded()) setAlert();
       return;
     }
-    if (Number(response.headers.get('Content-Length')) > maxBytes) {
+    if (Number(response.headers.get('X-File-Size')) > maxBytes) {
       await response.body.cancel();
       throw new Error('This file exceeds the 5 MiB table limit.');
     }

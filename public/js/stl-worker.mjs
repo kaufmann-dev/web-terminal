@@ -6,7 +6,7 @@ const PROGRESS_INTERVAL_MS = 100;
 async function download(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`The server answered with ${response.status}.`);
-  const total = Number(response.headers.get('content-length'));
+  const total = Number(response.headers.get('X-File-Size'));
   const bytes = new Uint8Array(total);
   let loaded = 0;
   let reported = 0;

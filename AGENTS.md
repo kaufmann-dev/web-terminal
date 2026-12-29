@@ -205,6 +205,8 @@ bash scripts/start.sh
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
   The files other than PDFs, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
   File and folder reads require authentication.
+- The deployment's proxy compresses responses and then drops `Content-Length`, despite `no-transform`. Browser code reads
+  a file's size from `X-File-Size`. Check downloads behind a compressing proxy, because a local run does not show it.
 - Close every `FileHandle` on every path. Node ends the whole process, and with it all sessions, when it collects an
   open one. Send files and archives with `sendStream`, because `pipeline` leaves its source open if the browser has left.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.

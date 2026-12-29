@@ -854,13 +854,15 @@ function createWebTerminal(options = {}) {
     const inline = file.type && req.query.download !== '1';
     const filename = encodeFilename(file.name);
     res.set({
-      // no-transform keeps compression from dropping Content-Length and download progress.
+      // no-transform keeps our own compression from dropping Content-Length and download progress. A proxy may still
+      // do that, so scripts read the size of the whole file from X-File-Size.
       'Cache-Control': 'no-store, no-transform',
       'Content-Type': inline ? file.type : 'application/octet-stream',
       'Content-Length': String(file.size),
       'Accept-Ranges': 'bytes',
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${filename}`,
       'X-Content-Type-Options': 'nosniff',
+      'X-File-Size': String(file.size),
       'X-File-Version': file.version,
     });
     // Workspace files are untrusted: a sandboxed document has an opaque origin and cannot run

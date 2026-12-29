@@ -674,6 +674,7 @@ test('file content is served inline only as inert types and otherwise as an atta
     "attachment; filename*=UTF-8''caf%C3%A9%20%281%29%27s.txt");
   assert.equal(download.headers.get('content-encoding'), null);
   assert.equal(download.headers.get('content-length'), String(Buffer.byteLength(text)));
+  assert.equal(download.headers.get('x-file-size'), String(Buffer.byteLength(text)));
   assert.equal(await download.text(), text);
 
   const range = (value) => fetch(contentUrl(base, directory, 'project', 'image.png'),
@@ -682,6 +683,7 @@ test('file content is served inline only as inert types and otherwise as an atta
   assert.equal(partial.status, 206);
   assert.equal(partial.headers.get('content-range'), 'bytes 1-3/6');
   assert.equal(partial.headers.get('content-length'), '3');
+  assert.equal(partial.headers.get('x-file-size'), '6', 'the size of the whole file');
   assert.deepEqual(Buffer.from(await partial.arrayBuffer()), png.subarray(1, 4));
   const unsatisfiable = await range('bytes=10-');
   assert.equal(unsatisfiable.status, 416);
