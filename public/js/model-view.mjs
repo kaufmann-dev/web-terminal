@@ -48,6 +48,16 @@ export function fittedDistance(aspect) {
   return (RADIUS * MARGIN) / Math.sin(narrower);
 }
 
+// Draws only as deep as the model reaches, which keeps the depth precise. The depth counts along the line of sight and
+// not to the middle of the model, which is farther away when the camera looks past it: the front would be cut off.
+export function fitDepth(camera) {
+  const sight = camera.getWorldDirection(camera.position.clone());
+  const depth = -camera.position.dot(sight);
+  camera.near = Math.max(depth - RADIUS * MARGIN, RADIUS / 1000);
+  camera.far = Math.max(depth + RADIUS * MARGIN, camera.near * 2);
+  camera.updateProjectionMatrix();
+}
+
 // A part that is most of the model, such as the bone around implants, stays gray. The others repeat the colors in
 // lighter and darker tones.
 export function partColors(three, parts) {
@@ -215,10 +225,7 @@ export function createModelView({ document, url, name }) {
 
     function draw() {
       frame = 0;
-      const distance = camera.position.length();
-      camera.near = Math.max(distance - RADIUS * MARGIN, RADIUS / 1000);
-      camera.far = distance + RADIUS * MARGIN;
-      camera.updateProjectionMatrix();
+      fitDepth(camera);
       renderer.render(scene, camera);
       zoomReset.textContent = `${Math.round((fitted / controls.getDistance()) * 100)}%`;
     }
