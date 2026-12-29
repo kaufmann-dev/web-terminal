@@ -11,6 +11,7 @@ const { MAX_VOICE_BYTES, MAX_VOICE_DURATION_MS, VoiceError, createTranscriptionS
 const http = require('http');
 const path = require('path');
 const { pipeline } = require('stream');
+const { RecentFolders } = require('./recent-folders');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
 const { renderPreviewPage } = require('./file-preview');
@@ -380,6 +381,10 @@ function createWebTerminal(options = {}) {
     terminalEnvironment,
     terminalWorkdir: config.terminalWorkdir,
     bashRcPath: path.join(__dirname, 'scripts', 'terminal.bashrc'),
+  });
+  const recentFolders = options.recentFolders || new RecentFolders({
+    filePath: path.join(config.terminalHome, '.local', 'state', 'web-terminal', 'recent-folders.json'),
+    home: config.terminalHome,
   });
   const jobManager = options.jobManager || new ScheduledJobManager({
     stateDirectory: config.jobStateDirectory,
@@ -1038,14 +1043,29 @@ function createWebTerminal(options = {}) {
     res.json({ sessions: sessionManager.listSessions() });
   });
 
-  app.post('/api/terminal-sessions', requireApiAuth, doubleCsrfProtection, (req, res) => {
-    const { currentSession } = req.body ?? {};
+  app.get('/api/recent-folders', requireApiAuth, async (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ folders: await recentFolders.list() });
+  });
+
+  app.post('/api/terminal-sessions', requireApiAuth, doubleCsrfProtection, async (req, res) => {
+    const { currentSession, directory } = req.body ?? {};
     if (currentSession !== undefined && !isValidTerminalSessionId(currentSession)) {
       return res.status(400).json({ error: 'Invalid terminal session ID.' });
     }
+    let chosen;
+    if (directory !== undefined) {
+      try {
+        chosen = await workspaceFileStore.enterableDirectory(directory);
+      } catch (error) {
+        const failure = uploadError(error);
+        const message = failure.status === 403 ? 'The server does not have permission to open this folder.' : failure.message;
+        return res.status(failure.status).json({ error: message });
+      }
+    }
     try {
-      const terminalSession = sessionManager.createSession(currentSession);
-      return res.status(201).json({ session: terminalSession });
+      const { id, directory: startedIn } = sessionManager.createSession(currentSession, chosen);
+      recentFolders.add(startedIn);
+      return res.status(201).json({ session: { id } });
     } catch (err) {
       console.error('Terminal session service error:', err.message);
       return res.status(503).json({ error: 'Terminal session service unavailable.' });
@@ -1402,6 +1422,7 @@ function createWebTerminal(options = {}) {
     sessionStore.initialize();
     await clipboardImageStore.initialize();
     await jobManager.initialize();
+    await recentFolders.initialize();
     openidClient = suppliedOpenidClient || await import('openid-client');
     oidcConfiguration = await openidClient.discovery(
       new URL(config.oidcIssuerUrl),

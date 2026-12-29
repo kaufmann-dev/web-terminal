@@ -28,25 +28,25 @@ left off: your shells keep running when you close the tab.
 
 ## Everyday Use
 
-| Task                   | How                                                                  |
-| ---------------------- | -------------------------------------------------------------------- |
-| Start a shell          | **New session** in the sidebar; it opens in the current folder       |
-| Rename or move a shell | Pencil button on the open session; clear the name to undo            |
-| Copy                   | Select text; it is copied automatically                              |
-| Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                              |
-| Open a link            | Click it in the terminal                                             |
-| Dictate                | **Dictate**, speak, stop, then press Enter yourself                  |
-| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab               |
-| See an agent's results | **Previews**, or click the link in the terminal                      |
-| Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                   |
-| Search                 | `Ctrl+K` in **Files** and in tables                                  |
-| Upload                 | Drop files on the terminal or on **Files**                           |
-| Show hidden files      | Eye button in **Files**                                              |
-| Edit a table           | Open the `.jsonl` file, then **Edit**; every change is saved at once |
-| Schedule a command     | **Scheduled jobs** → **New job**                                     |
-| Sign in to GitHub      | `gh auth login`                                                      |
-| Install tools          | `brew install`, `npm install --global`, or `uv tool install`         |
-| Open an X11 app        | Start it with `xwfb-run`                                             |
+| Task                   | How                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| Start a shell          | **New session** opens it in the current folder; the folder button beside it lets you choose |
+| Rename or move a shell | Pencil button on the open session; clear the name to undo                                   |
+| Copy                   | Select text; it is copied automatically                                                     |
+| Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                                                     |
+| Open a link            | Click it in the terminal                                                                    |
+| Dictate                | **Dictate**, speak, stop, then press Enter yourself                                         |
+| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab                                      |
+| See an agent's results | **Previews**, or click the link in the terminal                                             |
+| Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                                          |
+| Search                 | `Ctrl+K` in **Files** and in tables                                                         |
+| Upload                 | Drop files on the terminal or on **Files**                                                  |
+| Show hidden files      | Eye button in **Files**                                                                     |
+| Edit a table           | Open the `.jsonl` file, then **Edit**; every change is saved at once                        |
+| Schedule a command     | **Scheduled jobs** → **New job**                                                            |
+| Sign in to GitHub      | `gh auth login`                                                                             |
+| Install tools          | `brew install`, `npm install --global`, or `uv tool install`                                |
+| Open an X11 app        | Start it with `xwfb-run`                                                                    |
 
 ## Good to Know
 

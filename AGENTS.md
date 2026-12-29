@@ -235,6 +235,10 @@ bash scripts/start.sh
 - The Files dialog opens in the active terminal's working directory, else in `TERMINAL_WORKDIR`. It
   omits symlinks from lists, shows hidden entries only while the eye button is on, and lists
   folders before files, each sorted by name by default or newest-first while the sort toggle is on.
+- The Files and New session dialogs show the same folder browser, `public/js/folder-browser.mjs`, from the template in
+  `views/terminal.html`. Change it there and never copy it. The New session dialog, `public/js/session-folder.mjs`, opens
+  in the home folder and lists folders only, below the ones in which sessions were started last. `recent-folders.js`
+  keeps those in `$TERMINAL_HOME/.local/state/web-terminal/recent-folders.json`.
 - Dialogs close with Close, Escape, or an outside click, except that an outside click never closes a
   job being created or edited. Show errors next to the action and no routine success messages.
 - Ctrl+K focuses the search field of the topmost dialog or the table, through `bindSearchShortcut`. Never take it
@@ -338,8 +342,9 @@ bash scripts/start.sh
   UID/GID 1000.
 - Keep `TERMINAL_WORKDIR` defaulted to `/code` and `TERMINAL_HOME` defaulted to the effective work
   directory. Both must be absolute, directory creation must remain idempotent, and new PTY
-  sessions must start with the managed terminal Bash configuration in the active session's working
-  directory, or in `TERMINAL_WORKDIR` when no session is open or that directory cannot be entered.
+  sessions must start with the managed terminal Bash configuration in the folder chosen in the New session dialog, else
+  in the active session's working directory, or in `TERMINAL_WORKDIR` when no session is open or that directory cannot
+  be entered. A chosen folder that cannot be entered is an error, not a reason to start elsewhere.
 - The terminal PATH must put `$TERMINAL_HOME/.local/bin` first and `/app/node_modules/.bin` second,
   include `/usr/local/bin`, and preserve the image PATH so pinned CLIs, user scripts, locally installed
   image commands, and native distribution packages are callable.

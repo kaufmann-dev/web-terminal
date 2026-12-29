@@ -18,6 +18,7 @@
     { decodeOsc52ClipboardWrite, keepSelectionWhileHovering },
     { VoiceRecorder, bindVoiceControls },
     { bindFileExplorer },
+    { bindSessionFolder },
     { createFileViewer, fileName, previewItems },
     { filePathFromUrl },
     { bindSearchShortcut, dialogSearch, isPlainClick },
@@ -34,6 +35,7 @@
     import('/static/js/terminal-clipboard.mjs'),
     import('/static/js/voice-recorder.mjs'),
     import('/static/js/file-explorer.mjs'),
+    import('/static/js/session-folder.mjs'),
     import('/static/js/file-viewer.mjs'),
     import('/static/js/workspace-file-urls.mjs'),
     import('/static/js/dialogs.mjs'),
@@ -52,6 +54,7 @@
   const sidebarToggle = document.getElementById('sidebar-toggle');
   const sidebarBackdrop = document.getElementById('sidebar-backdrop');
   const createSessionBtn = document.getElementById('create-session-btn');
+  const chooseFolderBtn = document.getElementById('choose-folder-btn');
   const mobileSessionLabel = document.getElementById('mobile-session-label');
   const sessionError = document.getElementById('session-error');
   const previewsButton = document.getElementById('previews-open');
@@ -133,6 +136,13 @@
     isMobile: () => mobileLayoutQuery.matches,
     onAuthExpired: () => { window.location.href = '/'; },
     openViewer: (options) => viewer.open(options),
+  });
+  bindSessionFolder({
+    document,
+    apiRequest,
+    startSession,
+    closeSidebar: () => setSidebarOpen(false),
+    isMobile: () => mobileLayoutQuery.matches,
   });
   const scheduledJobs = bindScheduledJobs({
     document,
@@ -1358,11 +1368,11 @@
     }
   }
 
-  function postSession() {
+  function postSession(directory) {
     return apiRequest('/api/terminal-sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrfToken },
-      body: JSON.stringify({ currentSession: activeSessionId ?? undefined }),
+      body: JSON.stringify({ currentSession: activeSessionId ?? undefined, directory }),
     });
   }
 
@@ -1406,25 +1416,29 @@
     }, labelRefreshDelayMs);
   }
 
-  async function createSession() {
-    mutationInProgress = true;
-    createSessionBtn.disabled = true;
-    terminalPlaceholderCreate.disabled = true;
-    setSessionError('');
+  function setSessionsBusy(busy) {
+    mutationInProgress = busy;
+    for (const button of [createSessionBtn, chooseFolderBtn, terminalPlaceholderCreate]) button.disabled = busy;
     renderSessions();
-
-    try {
-      const data = await postSession();
-      await refreshSessions({ preferredSession: data.session.id });
-    } catch (err) {
-      setSessionError(err.message);
-    } finally {
-      mutationInProgress = false;
-      createSessionBtn.disabled = false;
-      terminalPlaceholderCreate.disabled = false;
-      renderSessions();
-    }
   }
+
+  // Resolves once the session exists, and shows it after that. Without a folder it starts where the active one is.
+  async function startSession(directory) {
+    setSessionError('');
+    setSessionsBusy(true);
+    let id;
+    try {
+      ({ session: { id } } = await postSession(directory));
+    } catch (err) {
+      setSessionsBusy(false);
+      throw err;
+    }
+    refreshSessions({ preferredSession: id })
+      .catch((err) => setSessionError(err.message))
+      .finally(() => setSessionsBusy(false));
+  }
+
+  const createSession = () => startSession().catch((err) => setSessionError(err.message));
 
   // Changes run one after another, so that quick clicks on an arrow each move by one more place.
   function changeSession(id, createChange) {
@@ -1453,10 +1467,8 @@
       return;
     }
 
-    mutationInProgress = true;
-    createSessionBtn.disabled = true;
     setSessionError('');
-    renderSessions();
+    setSessionsBusy(true);
 
     try {
       await apiRequest(`/api/terminal-sessions/${encodeURIComponent(session.id)}`, {
@@ -1472,9 +1484,7 @@
       setSessionError(err.message);
       await refreshSessions().catch(() => {});
     } finally {
-      mutationInProgress = false;
-      createSessionBtn.disabled = false;
-      renderSessions();
+      setSessionsBusy(false);
     }
   }
 
@@ -1513,6 +1523,7 @@
       }
       uploads.enable(await apiRequest('/api/uploads'));
       scheduledJobs.enable();
+      chooseFolderBtn.disabled = false;
 
       apiRequest('/api/voice').then((config) => {
         voice.config = config;

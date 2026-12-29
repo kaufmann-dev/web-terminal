@@ -1,6 +1,6 @@
-import { closeOnOutsideClick, isPlainClick } from './dialogs.mjs';
-import { icon, PREVIEW_ICONS } from './icons.mjs';
-import { fileContentUrl, fileKind, fileOpenUrl } from './workspace-file-urls.mjs';
+import { closeOnOutsideClick } from './dialogs.mjs';
+import { createFolderBrowser, formatBytes, settledSoon } from './folder-browser.mjs';
+import { icon } from './icons.mjs';
 
 // A transfer with no upload progress or response for this long is treated as a lost connection.
 const STALL_MS = 30_000;
@@ -210,72 +210,6 @@ export class UploadQueue {
   }
 }
 
-export function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes || 0)} B`;
-  const units = ['KiB', 'MiB', 'GiB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value < 100 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
-
-export function breadcrumbSegments(directory) {
-  const segments = [{ label: '/', path: '/' }];
-  let accumulated = '';
-  for (const part of directory.split('/').filter(Boolean)) {
-    accumulated = `${accumulated}/${part}`;
-    segments.push({ label: part, path: accumulated });
-  }
-  return segments;
-}
-
-export function parentDirectory(directory) {
-  if (!directory || directory === '/') return null;
-  return directory.slice(0, directory.lastIndexOf('/')) || '/';
-}
-
-export function filterEntries(entries, query = '') {
-  const needle = query.trim().toLowerCase();
-  return needle
-    ? entries.filter((entry) => entry.name.toLowerCase().includes(needle))
-    : entries;
-}
-
-export function isHidden(entry) {
-  return entry.name.startsWith('.');
-}
-
-export function folderName(directory) {
-  return directory.split('/').filter(Boolean).pop() || 'root';
-}
-
-export function folderArchiveUrl(path, { includeHidden = false } = {}) {
-  return `/api/files/archive?${new URLSearchParams({ path, ...(includeHidden ? { hidden: '1' } : {}) })}`;
-}
-
-export function sortEntries(entries, sortBy = 'name') {
-  const compare = sortBy === 'modified'
-    ? (a, b) => (b.modified - a.modified) || a.name.localeCompare(b.name)
-    : (a, b) => a.name.localeCompare(b.name);
-  return [...entries].sort(compare);
-}
-
-export function formatModified(ms, now = Date.now(), locale = undefined) {
-  const date = new Date(ms);
-  const today = new Date(now);
-  if (date.getFullYear() === today.getFullYear()
-    && date.getMonth() === today.getMonth()
-    && date.getDate() === today.getDate()) {
-    return date.toLocaleTimeString(locale, { timeStyle: 'short' });
-  }
-  const options = { month: 'short', day: 'numeric' };
-  if (date.getFullYear() !== today.getFullYear()) options.year = 'numeric';
-  return date.toLocaleDateString(locale, options);
-}
-
 export function uploadableItems(items) {
   return items.filter((item) => item.status !== 'saved' && !item.tooLarge);
 }
@@ -308,10 +242,6 @@ export function selectionSummary(items, destination, running = false) {
   return destination ? `${files} → ${destination}` : files;
 }
 
-// A folder that loads faster than this shows no loading state, and the dialog opens with its list.
-const LOADING_DELAY_MS = 150;
-const OPEN_WAIT_MS = 200;
-
 export function bindFileExplorer({
   document, apiRequest, getActiveSessionId, getCsrfToken, closeSidebar, isMobile, onAuthExpired, openViewer,
 }) {
@@ -320,37 +250,15 @@ export function bindFileExplorer({
   const opener = get('upload-open');
   const progress = get('upload-progress');
   const picker = get('upload-files');
-  const pathInput = get('upload-directory');
-  const folders = get('upload-folders');
-  const breadcrumbs = get('upload-breadcrumbs');
-  const locationBar = get('upload-location');
-  const editPath = get('upload-edit-path');
-  const toggleSort = get('upload-toggle-sort');
-  const toggleHidden = get('upload-toggle-hidden');
-  const pathEditor = get('upload-path-editor');
-  const filter = get('upload-folder-filter');
   const fileList = get('upload-file-list');
   const error = get('upload-error');
   const summary = get('upload-summary');
   const footer = get('upload-footer');
   const submit = get('upload-submit');
   const cancel = get('upload-cancel');
-  const fields = get('upload-destination-fields');
   const choose = get('upload-choose');
-  const downloadFolder = get('upload-download-folder');
   const workspace = document.querySelector('.terminal-workspace');
-  let destination = null;
-  let directories = [];
-  let files = [];
-  let browsing = false;
-  // The current list stays on screen until the new one arrives or loading takes noticeably long.
-  let loading = false;
-  let browseSequence = 0;
-  let editingPath = false;
   let configured = false;
-  // Dotfiles are hidden and entries sort by name by default; both choices last until the page reloads.
-  let showHidden = false;
-  let sortBy = 'name';
   const setError = (message = '') => {
     error.textContent = message;
     error.hidden = !message;
@@ -368,169 +276,9 @@ export function bindFileExplorer({
     return node;
   };
 
-  function renderLocation() {
-    locationBar.hidden = editingPath;
-    pathEditor.hidden = !editingPath;
-    breadcrumbs.replaceChildren();
-    if (!destination) {
-      breadcrumbs.append(element('span', browsing ? 'Loading…' : 'No folder selected', 'upload-breadcrumb-placeholder'));
-      return;
-    }
-    const segments = breadcrumbSegments(destination);
-    segments.forEach((segment, index) => {
-      // The root crumb is itself a slash, so the first folder follows it directly.
-      if (index > 1) {
-        const separator = element('span', '/', 'upload-breadcrumb-separator');
-        separator.setAttribute('aria-hidden', 'true');
-        breadcrumbs.append(separator);
-      }
-      if (index === segments.length - 1) {
-        const current = element('span', segment.label, 'upload-breadcrumb-current');
-        current.setAttribute('aria-current', 'location');
-        breadcrumbs.append(current);
-      } else {
-        const crumb = button(segment.label, () => browse(segment.path, { focusFolders: true }), 'upload-breadcrumb');
-        crumb.title = segment.path;
-        breadcrumbs.append(crumb);
-      }
-    });
-    breadcrumbs.scrollLeft = breadcrumbs.scrollWidth;
-    markClippedBreadcrumbs();
-  }
-
-  function markClippedBreadcrumbs() {
-    breadcrumbs.classList.toggle('upload-breadcrumbs-clipped', breadcrumbs.scrollLeft > 0);
-  }
-
-  // The ZIP holds what the list shows: hidden entries only while they are shown.
-  function setArchiveLink(link, path) {
-    const name = folderName(path);
-    const label = `Download ${name} as ZIP${showHidden ? ', including hidden files' : ''}`;
-    link.href = folderArchiveUrl(path, { includeHidden: showHidden });
-    link.download = `${name}.zip`;
-    link.title = label;
-    link.setAttribute('aria-label', label);
-    link.removeAttribute('aria-disabled');
-  }
-
-  // Folders, and files with a view of their own, have an icon in the accent color.
-  function fillRow(row, iconName, label, { size, modified, opens = false } = {}) {
-    row.classList.add('files-row');
-    if (opens) row.dataset.opens = iconName;
-    const text = element('span', '', 'files-text');
-    text.append(element('span', label, 'files-name'));
-    if (modified !== undefined) {
-      const details = element('span', '', 'files-details');
-      if (size !== undefined) details.append(element('span', formatBytes(size), 'files-size'));
-      const date = element('span', formatModified(modified), 'files-date');
-      date.title = new Date(modified).toLocaleString();
-      details.append(date);
-      text.append(details);
-    }
-    row.append(icon(iconName), text);
-    return row;
-  }
-
-  function folderRow(label, target, iconName, { modified } = {}) {
-    const entry = element('div', '', 'files-entry');
-    const row = fillRow(button('', () => browse(target, { focusFolders: true })), iconName, label, { modified, opens: true });
-    row.title = target;
-    entry.append(row);
-    return entry;
-  }
-
-  function folderEntry({ name, modified }) {
-    const target = `${destination.replace(/\/$/, '')}/${name}`;
-    const entry = folderRow(name, target, 'folder', { modified });
-    const download = element('a', '', 'icon-button');
-    setArchiveLink(download, target);
-    download.append(icon('download'));
-    entry.append(download);
-    return entry;
-  }
-
-  function parentEntry(parent) {
-    const entry = folderRow('..', parent, 'corner-left-up');
-    entry.firstElementChild.setAttribute('aria-label', 'Parent folder');
-    return entry;
-  }
-
-  function renderFolderDownload() {
-    if (destination) {
-      setArchiveLink(downloadFolder, destination);
-    } else {
-      for (const name of ['href', 'download']) downloadFolder.removeAttribute(name);
-      downloadFolder.setAttribute('aria-disabled', 'true');
-    }
-  }
-
-  // The viewer steps through the files as listed.
-  function fileEntry(file, index, listed) {
-    const pathOf = ({ name }) => `${destination.replace(/\/$/, '')}/${name}`;
-    const filePath = pathOf(file);
-    const entry = element('div', '', 'files-entry');
-    const link = element('a');
-    link.href = fileOpenUrl(filePath);
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.title = filePath;
-    link.addEventListener('click', (event) => {
-      if (!isPlainClick(event)) return;
-      event.preventDefault();
-      openViewer({ items: listed.map((entry) => ({ name: entry.name, size: entry.size, path: pathOf(entry) })), index });
-    });
-    const ownIcon = PREVIEW_ICONS[fileKind(file.name)];
-    fillRow(link, ownIcon ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(ownIcon) });
-    const download = element('a', '', 'icon-button');
-    download.href = fileContentUrl(filePath, { download: true });
-    download.download = file.name;
-    download.title = 'Download';
-    download.setAttribute('aria-label', `Download ${file.name}`);
-    download.append(icon('download'));
-    entry.append(link, download);
-    return entry;
-  }
-
-  function renderSortToggle() {
-    const byTime = sortBy === 'modified';
-    toggleSort.setAttribute('aria-pressed', String(byTime));
-    toggleSort.title = byTime ? 'Sorted by newest first — click to sort by name' : 'Sort by newest first';
-  }
-
-  function renderHiddenToggle() {
-    const hiddenCount = [...directories, ...files].filter(isHidden).length;
-    const label = showHidden ? 'Hide hidden files'
-      : hiddenCount ? `Show hidden files (${hiddenCount} here)` : 'Show hidden files';
-    toggleHidden.setAttribute('aria-pressed', String(showHidden));
-    toggleHidden.setAttribute('aria-label', label);
-    toggleHidden.title = label;
-  }
-
-  function renderEntries() {
-    const listedFolders = showHidden ? directories : directories.filter((folder) => !isHidden(folder));
-    const listedFiles = showHidden ? files : files.filter((file) => !isHidden(file));
-    const hiddenCount = directories.length + files.length - listedFolders.length - listedFiles.length;
-    folders.replaceChildren();
-    folders.setAttribute('aria-busy', String(browsing));
-    renderSortToggle();
-    renderHiddenToggle();
-    renderFolderDownload();
-    if (loading) {
-      folders.append(element('p', 'Loading…', 'files-note'));
-      return;
-    }
-    if (!destination) return;
-    const parent = parentDirectory(destination);
-    const visibleFolders = sortEntries(filterEntries(listedFolders, filter.value), sortBy);
-    const visibleFiles = sortEntries(filterEntries(listedFiles, filter.value), sortBy);
-    folders.append(...(parent ? [parentEntry(parent)] : []), ...visibleFolders.map(folderEntry), ...visibleFiles.map(fileEntry));
-    if (!listedFolders.length && !listedFiles.length) {
-      folders.append(element('p', hiddenCount
-        ? `Only hidden items here (${hiddenCount}).` : 'This folder is empty.', 'files-note'));
-    } else if (!visibleFolders.length && !visibleFiles.length) {
-      folders.append(element('p', 'Nothing matches the filter.', 'files-note'));
-    }
-  }
+  const browser = createFolderBrowser({
+    document, slot: get('upload-browser'), apiRequest, setError, openFiles: openViewer, onChange: () => queue.render(),
+  });
 
   function renderFiles() {
     fileList.replaceChildren();
@@ -562,7 +310,7 @@ export function bindFileExplorer({
       if (!queue.running) {
         if (['error', 'cancelled'].includes(item.status) && !item.tooLarge) {
           const retry = button('Retry', () => upload([item]), 'button button-small');
-          retry.disabled = !destination || browsing || editingPath;
+          retry.disabled = !browser.settled;
           retry.setAttribute('aria-label', `Retry ${item.name}`);
           main.append(retry);
         }
@@ -592,10 +340,10 @@ export function bindFileExplorer({
   }
 
   function render() {
-    fields.disabled = queue.running;
+    browser.setDisabled(queue.running);
     choose.disabled = queue.running;
     const uploadable = uploadableItems(queue.items).length;
-    submit.disabled = queue.running || browsing || editingPath || !destination || !uploadable;
+    submit.disabled = queue.running || !browser.settled || !uploadable;
     submit.textContent = queue.running ? 'Uploading…'
       : uploadable ? `Upload ${uploadable} file${uploadable === 1 ? '' : 's'}` : 'Upload';
     cancel.hidden = !queue.running;
@@ -606,7 +354,7 @@ export function bindFileExplorer({
     opener.setAttribute('aria-label', queue.running ? `Files, uploading ${percent}%` : 'Files');
     // Without files there is nothing to upload, and the list gets the room.
     footer.hidden = !queue.items.length;
-    summary.textContent = selectionSummary(queue.items, destination, queue.running);
+    summary.textContent = selectionSummary(queue.items, browser.directory, queue.running);
     renderFiles();
   }
 
@@ -619,88 +367,28 @@ export function bindFileExplorer({
     render,
   });
 
-  async function browse(path = '', { sessionId, focusFolders = false, refresh = false } = {}) {
-    const sequence = ++browseSequence;
-    browsing = true;
-    loading = false;
-    setError();
-    renderLocation();
-    renderEntries();
-    queue.render();
-    const loadingTimer = setTimeout(() => {
-      if (refresh || sequence !== browseSequence) return;
-      loading = true;
-      renderEntries();
-    }, LOADING_DELAY_MS);
-    let succeeded = false;
-    try {
-      const location = new URLSearchParams(sessionId ? { session: sessionId } : { path });
-      const data = await apiRequest(`/api/files?${location}`);
-      if (sequence !== browseSequence) return;
-      destination = data.directory;
-      directories = data.directories;
-      files = data.files;
-      filter.value = '';
-      succeeded = true;
-    } catch (failure) {
-      if (sequence !== browseSequence) return;
-      setError(failure.message);
-    } finally {
-      clearTimeout(loadingTimer);
-      if (sequence === browseSequence) {
-        browsing = false;
-        loading = false;
-        if (succeeded) editingPath = false;
-        renderLocation();
-        renderEntries();
-        queue.render();
-        if (succeeded && focusFolders) {
-          (folders.querySelector('button') || editPath).focus({ preventScroll: true });
-        }
-      }
-    }
-  }
-
   async function upload(items) {
-    const target = destination;
+    const target = browser.directory;
     await queue.run(target, items);
     // Show the saved files unless the user has moved to another folder meanwhile.
-    if (destination === target && !browsing) browse(target, { refresh: true });
-  }
-
-  function setEditingPath(editing) {
-    editingPath = editing;
-    renderLocation();
-    queue.render();
-    if (editing) {
-      pathInput.value = destination || '';
-      pathInput.focus({ preventScroll: true });
-      pathInput.select();
-    } else {
-      editPath.focus({ preventScroll: true });
-    }
+    if (browser.directory === target && !browser.browsing) browser.browse(target, { refresh: true });
   }
 
   async function open(files = []) {
     if (!configured) return;
     closeSidebar();
-    const loaded = dialog.open || queue.running ? null : browse('', { sessionId: getActiveSessionId() });
+    const loaded = dialog.open || queue.running ? null : browser.browse('', { sessionId: getActiveSessionId() });
     queue.add(files);
-    if (loaded) await Promise.race([loaded, new Promise((resolve) => { setTimeout(resolve, OPEN_WAIT_MS); })]);
+    if (loaded) await settledSoon(loaded);
     if (dialog.open) return;
     dialog.showModal();
-    // The breadcrumbs can only scroll to the current folder once they are visible.
-    renderLocation();
+    browser.shown();
   }
   opener.addEventListener('click', () => open());
   get('upload-close').addEventListener('click', () => dialog.close());
   closeOnOutsideClick(dialog);
   dialog.addEventListener('close', () => {
-    if (editingPath) {
-      editingPath = false;
-      renderLocation();
-      queue.render();
-    }
+    browser.stopEditingPath();
     (isMobile() ? get('sidebar-toggle') : opener).focus({ preventScroll: true });
   });
   choose.addEventListener('click', () => picker.click());
@@ -708,28 +396,7 @@ export function bindFileExplorer({
     queue.add(picker.files);
     picker.value = '';
   });
-  editPath.addEventListener('click', () => setEditingPath(true));
-  breadcrumbs.addEventListener('scroll', markClippedBreadcrumbs, { passive: true });
-  pathInput.addEventListener('keydown', (event) => {
-    // Cancelling the keydown keeps the dialog open; Escape only leaves path editing.
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    setEditingPath(false);
-  });
-  filter.addEventListener('input', renderEntries);
-  toggleSort.addEventListener('click', () => {
-    sortBy = sortBy === 'modified' ? 'name' : 'modified';
-    renderEntries();
-  });
-  toggleHidden.addEventListener('click', () => {
-    showHidden = !showHidden;
-    renderEntries();
-  });
-  get('upload-path-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!queue.running && editingPath) browse(pathInput.value, { focusFolders: true });
-  });
-  submit.addEventListener('click', () => { if (destination && !editingPath) upload(); });
+  submit.addEventListener('click', () => { if (browser.settled) upload(); });
   cancel.addEventListener('click', () => queue.cancel());
 
   let dragDepth = 0;
@@ -776,8 +443,6 @@ export function bindFileExplorer({
   });
   window.addEventListener('pagehide', () => queue.cancel());
   window.addEventListener('beforeunload', () => queue.cancel());
-  renderLocation();
-  renderEntries();
   queue.render();
   return {
     enable(config) {

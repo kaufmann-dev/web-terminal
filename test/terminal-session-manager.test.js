@@ -159,6 +159,10 @@ test('starts a session in the folder of the current one, else in the work direct
   manager.createSession(id);
   const workdir = process.cwd();
   assert.deepEqual(directories, [workdir, directory, workdir, workdir, workdir]);
+
+  current = workdir;
+  assert.equal(manager.createSession(id, directory).directory, directory);
+  assert.equal(directories.at(-1), directory, 'a chosen folder comes first');
   await manager.shutdown();
 });
 

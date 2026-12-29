@@ -233,10 +233,10 @@ class TerminalSessionManager {
     return this.readForeground(session.ptyProcess.pid)?.directory ?? null;
   }
 
-  // The new shell starts where the given session is. That folder may be deleted or unreadable by now,
-  // and a shell that cannot enter its folder exits at once.
-  createSession(currentSessionId) {
-    let cwd = this.getSessionDirectory(currentSessionId) ?? this.terminalWorkdir;
+  // The new shell starts in the given folder, or else where the given session is. That folder may be deleted or
+  // unreadable by now, and a shell that cannot enter its folder exits at once.
+  createSession(currentSessionId, directory) {
+    let cwd = directory ?? this.getSessionDirectory(currentSessionId) ?? this.terminalWorkdir;
     try {
       fs.accessSync(cwd, fs.constants.X_OK);
     } catch {
@@ -363,7 +363,7 @@ class TerminalSessionManager {
     }));
 
     this.sessions.set(id, session);
-    return { id };
+    return { id, directory: cwd };
   }
 
   async attachClient(id, socket, loginSessionId, cols, rows) {

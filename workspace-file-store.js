@@ -190,6 +190,17 @@ class WorkspaceFileStore {
     }
   }
 
+  // The real path of a folder in which a shell can start.
+  async enterableDirectory(value) {
+    const target = await this.openDirectory(value);
+    try {
+      await fs.access(target.anchoredPath, constants.X_OK);
+      return target.directory;
+    } finally {
+      await target.handle.close();
+    }
+  }
+
   async list(value) {
     const target = await this.openDirectory(value);
     try {

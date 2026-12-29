@@ -18,7 +18,7 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
     formatModified,
     parentDirectory,
     sortEntries,
-  } = await import('../public/js/file-explorer.mjs');
+  } = await import('../public/js/folder-browser.mjs');
   const { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } = await import('../public/js/workspace-file-urls.mjs');
 
   assert.equal(formatBytes(0), '0 B');
@@ -116,31 +116,44 @@ test('upload summaries describe the selection, progress, and results', async () 
   assert.deepEqual(uploadableItems([item('saved'), tooLarge, retryable]), [retryable]);
 });
 
-test('files dialog markup puts the folder listing first and keeps a single path bar', () => {
+test('both folder dialogs show the same browser, with a single path bar', async () => {
   const view = fs.readFileSync(path.join(projectRoot, 'views', 'terminal.html'), 'utf8');
-  const dialog = view.slice(view.indexOf('<dialog id="upload-dialog"'), view.indexOf('</dialog>'));
-  for (const id of [
-    'upload-error', 'upload-choose', 'upload-files', 'upload-file-list', 'upload-path-form',
-    'upload-destination-fields', 'upload-location', 'upload-breadcrumbs', 'upload-edit-path',
-    'upload-path-editor', 'upload-toggle-sort', 'upload-toggle-hidden', 'upload-download-folder', 'upload-directory', 'upload-folder-filter', 'upload-folders',
-    'upload-limit', 'upload-footer', 'upload-summary', 'upload-cancel', 'upload-submit',
-  ]) {
-    assert.match(dialog, new RegExp(`id="${id}"`), id);
+  const part = (start, end) => view.slice(view.indexOf(start), view.indexOf(end, view.indexOf(start)));
+  const template = part('<template id="folder-browser"', '</template>');
+  const files = part('<dialog id="upload-dialog"', '</dialog>');
+  const chooser = part('<dialog id="folder-dialog"', '</dialog>');
+  // The module finds its parts by these classes.
+  for (const name of ['location', 'breadcrumbs', 'edit-path', 'path-editor', 'toggle-sort', 'toggle-hidden', 'download-folder', 'list']) {
+    assert.match(template, new RegExp(`class="(?:[^"]* )?files-${name}(?: [^"]*)?"`), name);
   }
-  assert.ok(dialog.indexOf('id="upload-folders"') < dialog.indexOf('id="upload-choose"'));
   // The current-folder download is the toolbar's last control, above the rows' download column.
-  const tools = dialog.slice(dialog.indexOf('class="files-tools"'), dialog.indexOf('id="upload-folders"'));
-  const order = ['upload-folder-filter', 'upload-toggle-sort', 'upload-toggle-hidden', 'upload-download-folder']
-    .map((id) => tools.indexOf(`id="${id}"`));
+  const tools = template.slice(template.indexOf('class="files-tools"'), template.indexOf('class="files-list"'));
+  const order = ['type="search"', 'files-toggle-sort', 'files-toggle-hidden', 'class="divider"', 'files-download-folder'].map((name) => tools.indexOf(name));
   assert.ok(order[0] > 0);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
-  assert.match(tools, /<button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
-  assert.match(tools, /<a id="upload-download-folder" class="icon-button" aria-disabled="true"/);
-  assert.match(dialog, /<h2 id="upload-title">Files<\/h2>/);
+  assert.match(tools, /files-toggle-sort" type="button" aria-pressed="false"[\s\S]*#icon-arrow-down-a-z[\s\S]*#icon-clock-arrow-down/);
+  assert.match(tools, /files-download-folder" aria-disabled="true"/);
+  assert.match(template, /<div class="files-path-editor" hidden>\s*<input [^>]*enterkeyhint="go"/);
+  assert.doesNotMatch(template.slice(template.indexOf('>') + 1), / id="/, 'a template that is used twice has no ids');
+
+  for (const dialog of [files, chooser]) {
+    assert.match(dialog, /class="app-dialog files-dialog"/);
+    assert.doesNotMatch(dialog, /files-(?:location|tools|list)/);
+  }
+  assert.ok(files.indexOf('id="upload-browser"') < files.indexOf('id="upload-choose"'));
+  assert.match(files, /<h2 id="upload-title">Files<\/h2>/);
+  assert.match(files, /<button id="upload-submit" class="button button-primary"/);
+  assert.match(chooser, /<h2 id="folder-title">New session<\/h2>/);
+  assert.match(chooser, /<button id="folder-open" class="button button-primary /);
   assert.match(view, /<button id="upload-open"[^>]* disabled>[\s\S]*?<span>Files<\/span>\s*<span id="upload-progress"[^>]* hidden><\/span>\s*<\/button>/);
-  assert.match(dialog, /<div id="upload-path-editor" class="files-path-editor" hidden>/);
-  assert.match(dialog, /id="upload-directory"[^>]*enterkeyhint="go"/);
-  assert.match(dialog, /<button id="upload-submit" class="button button-primary"/);
+  assert.match(view, /id="create-session-btn"[\s\S]*?<\/button>\s*<button id="choose-folder-btn"[^>]*aria-label="New session in another folder"/);
+});
+
+test('paths in the home folder are shortened', async () => {
+  const { shortPath } = await import('../public/js/session-folder.mjs');
+  assert.deepEqual(['/code', '/code/projects/a', '/codec', '/', '/tmp'].map((value) => shortPath(value, '/code')),
+    ['~', '~/projects/a', '/codec', '/', '/tmp']);
+  assert.equal(shortPath('/code', null), '/code');
 });
 
 test('files and job dialogs share one dialog structure and component set', () => {

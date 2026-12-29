@@ -509,6 +509,10 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .sidebar-footer { display: flex; }
 .sidebar-footer .sidebar-button { width: auto; flex: 1 1 auto; }
 
+.session-create { display: flex; flex: 0 0 auto; gap: 4px; }
+.session-create > :first-child { min-width: 0; flex: 1; }
+.session-create > :last-child { width: var(--control); padding: 0; }
+
 .session-list {
   flex: 1;
   min-height: 104px;
@@ -796,9 +800,10 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .viewer-footer { justify-content: center; padding-bottom: 12px; }
 .viewer-position { min-width: 72px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; text-align: center; }
 
-/* Files dialog. It keeps its height, so that it does not move between folders. */
-.upload-dialog { height: min(720px, calc(100dvh - 32px)); }
-.upload-dialog .app-dialog-body { display: flex; flex-direction: column; gap: 12px; }
+/* The folder browser of the Files and New session dialogs. They keep their height, so that they do not move between
+   folders. */
+.files-dialog { height: min(720px, calc(100dvh - 32px)); }
+.files-dialog .app-dialog-body { display: flex; flex-direction: column; gap: 12px; }
 .files-browser { display: flex; min-height: 260px; flex: 1; flex-direction: column; }
 .files-browser fieldset { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 8px; }
 .files-location,
@@ -809,18 +814,18 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .files-location,
 .files-tools { padding-right: 4px; }
 .files-tools .search-field { margin-right: 4px; }
-.upload-breadcrumbs { display: flex; min-width: 0; flex: 1; align-items: center; gap: 2px; margin-left: -8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.upload-breadcrumbs::-webkit-scrollbar { display: none; }
-.upload-breadcrumbs-clipped { mask-image: linear-gradient(to right, transparent, #000 32px); }
-.upload-breadcrumb { min-height: var(--control-small); flex: 0 0 auto; padding: 0 8px; background: transparent; color: var(--muted-foreground); border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation; }
-.upload-breadcrumb:focus-visible { outline-offset: -2px; }
-.upload-breadcrumb-separator { color: var(--muted-foreground); }
-.upload-breadcrumb-current { flex: 0 0 auto; padding: 0 8px; font-weight: 600; }
-.upload-breadcrumb-placeholder { padding: 0 8px; color: var(--muted-foreground); }
-.upload-toggle-sort:not([aria-pressed="true"]) .upload-sort-time,
-.upload-toggle-sort[aria-pressed="true"] .upload-sort-name,
-.upload-toggle-hidden:not([aria-pressed="true"]) .upload-hidden-shown,
-.upload-toggle-hidden[aria-pressed="true"] .upload-hidden-off { display: none; }
+.files-breadcrumbs { display: flex; min-width: 0; flex: 1; align-items: center; gap: 2px; margin-left: -8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.files-breadcrumbs::-webkit-scrollbar { display: none; }
+.files-breadcrumbs-clipped { mask-image: linear-gradient(to right, transparent, #000 32px); }
+.files-breadcrumb { min-height: var(--control-small); flex: 0 0 auto; padding: 0 8px; background: transparent; color: var(--muted-foreground); border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation; }
+.files-breadcrumb:focus-visible { outline-offset: -2px; }
+.files-breadcrumb-separator { color: var(--muted-foreground); }
+.files-breadcrumb-current { flex: 0 0 auto; padding: 0 8px; font-weight: 600; }
+.files-breadcrumb-placeholder { padding: 0 8px; color: var(--muted-foreground); }
+.files-toggle-sort:not([aria-pressed="true"]) .files-sort-time,
+.files-toggle-sort[aria-pressed="true"] .files-sort-name,
+.files-toggle-hidden:not([aria-pressed="true"]) .files-hidden-shown,
+.files-toggle-hidden[aria-pressed="true"] .files-hidden-off { display: none; }
 
 .files-list { min-height: 0; flex: 1; padding: 4px; background: var(--background); border-radius: var(--radius-card); overflow-y: auto; overscroll-behavior: contain; }
 .files-note { margin: 0; padding: 10px 12px; color: var(--muted-foreground); }
@@ -834,6 +839,12 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .files-name { min-width: 0; flex: 1; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .files-details { display: flex; flex: 0 0 auto; gap: 12px; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .files-date { min-width: 88px; text-align: end; }
+.files-path { flex: 0 1 auto; min-width: 0; }
+.files-path > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files-heading { margin: 0; padding: 8px 12px 4px; color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.files-dialog .app-dialog-actions { min-width: 0; }
+.app-dialog-actions .files-open-session { min-width: 0; flex-shrink: 1; }
+.files-open-session > span { overflow: hidden; text-overflow: ellipsis; }
 
 .files-upload { flex: 0 0 auto; }
 .upload-dropzone { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; gap: 10px; padding-block: 8px; cursor: pointer; touch-action: manipulation; }
@@ -910,8 +921,8 @@ option { background: var(--popover); color: var(--popover-foreground); }
   .viewer-row:hover,
   .jobs-item:hover,
   .jobs-disclosure:hover,
-  .upload-breadcrumb:hover { background: var(--muted); }
-  .upload-breadcrumb:hover { color: var(--foreground); }
+  .files-breadcrumb:hover { background: var(--muted); }
+  .files-breadcrumb:hover { color: var(--foreground); }
   .dialog-close:hover:not(:disabled) { background: var(--accent); }
   .jobs-item[data-enabled="false"]:hover .status-badge:not([data-tone="running"]) { color: var(--foreground); }
   .upload-dropzone:hover:not(:disabled, [data-dragging]) { color: var(--foreground); border-color: var(--muted-foreground); }

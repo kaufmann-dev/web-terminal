@@ -65,10 +65,15 @@
 
     <aside id="session-sidebar" class="session-sidebar" aria-label="Terminal sessions">
       <h1 class="sr-only">Terminal</h1>
-      <button id="create-session-btn" class="button button-soft session-create" type="button">
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
-        <span>New session</span>
-      </button>
+      <div class="session-create">
+        <button id="create-session-btn" class="button button-soft" type="button" title="New session in the folder of this one">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+          <span>New session</span>
+        </button>
+        <button id="choose-folder-btn" class="button button-soft" type="button" aria-label="New session in another folder" title="New session in another folder" disabled>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-folder"></use></svg>
+        </button>
+      </div>
       <p id="session-error" class="session-error" role="alert" hidden></p>
       <div id="session-list" class="session-list" role="list" aria-label="Terminal sessions"></div>
       <div class="sidebar-actions">
@@ -134,7 +139,44 @@
     </section>
 
   </main>
-  <dialog id="upload-dialog" class="app-dialog upload-dialog" aria-labelledby="upload-title">
+  <!-- The folder browser of both dialogs -->
+  <template id="folder-browser">
+    <form class="files-browser">
+      <fieldset>
+        <legend class="sr-only">Folder</legend>
+        <div class="files-location">
+          <nav class="files-breadcrumbs" aria-label="Current folder"></nav>
+          <button class="icon-button files-edit-path" type="button" aria-label="Type a folder path" title="Type a folder path">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
+          </button>
+        </div>
+        <div class="files-path-editor" hidden>
+          <input aria-label="Folder path" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Folder path">
+          <button class="button" type="submit">Go</button>
+        </div>
+        <div class="files-tools">
+          <label class="search-field">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
+            <input type="search" aria-label="Filter this folder" placeholder="Filter this folder" title="Filter this folder (Ctrl+K)" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </label>
+          <button class="icon-button files-toggle-sort" type="button" aria-pressed="false" aria-label="Sort by newest first" title="Sort by newest first">
+            <svg class="icon files-sort-name" aria-hidden="true" focusable="false"><use href="#icon-arrow-down-a-z"></use></svg>
+            <svg class="icon files-sort-time" aria-hidden="true" focusable="false"><use href="#icon-clock-arrow-down"></use></svg>
+          </button>
+          <button class="icon-button files-toggle-hidden" type="button" aria-pressed="false" aria-label="Show hidden files" title="Show hidden files">
+            <svg class="icon files-hidden-shown" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
+            <svg class="icon files-hidden-off" aria-hidden="true" focusable="false"><use href="#icon-eye-off"></use></svg>
+          </button>
+          <span class="divider"></span>
+          <a class="icon-button files-download-folder" aria-disabled="true" aria-label="Download this folder as ZIP" title="Download this folder as ZIP">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
+          </a>
+        </div>
+        <div class="files-list" aria-label="Folder contents"></div>
+      </fieldset>
+    </form>
+  </template>
+  <dialog id="upload-dialog" class="app-dialog files-dialog" aria-labelledby="upload-title">
     <div class="app-dialog-header">
       <h2 id="upload-title">Files</h2>
       <button id="upload-close" class="icon-button dialog-close" type="button" aria-label="Close" title="Close" autofocus>
@@ -143,40 +185,7 @@
     </div>
     <div class="app-dialog-body">
       <p id="upload-error" class="app-dialog-error" role="alert" hidden></p>
-      <form id="upload-path-form" class="files-browser">
-        <fieldset id="upload-destination-fields">
-          <legend class="sr-only">Folder</legend>
-          <div id="upload-location" class="files-location">
-            <nav id="upload-breadcrumbs" class="upload-breadcrumbs" aria-label="Current folder"></nav>
-            <button id="upload-edit-path" class="icon-button" type="button" aria-label="Type a folder path" title="Type a folder path">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-pencil"></use></svg>
-            </button>
-          </div>
-          <div id="upload-path-editor" class="files-path-editor" hidden>
-            <input id="upload-directory" aria-label="Folder path" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Folder path">
-            <button class="button" type="submit">Go</button>
-          </div>
-          <div class="files-tools">
-            <label class="search-field">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
-              <input id="upload-folder-filter" type="search" aria-label="Filter this folder" placeholder="Filter this folder" title="Filter this folder (Ctrl+K)" autocomplete="off" autocapitalize="none" spellcheck="false">
-            </label>
-            <button id="upload-toggle-sort" class="icon-button upload-toggle-sort" type="button" aria-pressed="false" aria-label="Sort by newest first" title="Sort by newest first">
-              <svg class="icon upload-sort-name" aria-hidden="true" focusable="false"><use href="#icon-arrow-down-a-z"></use></svg>
-              <svg class="icon upload-sort-time" aria-hidden="true" focusable="false"><use href="#icon-clock-arrow-down"></use></svg>
-            </button>
-            <button id="upload-toggle-hidden" class="icon-button upload-toggle-hidden" type="button" aria-pressed="false" aria-label="Show hidden files" title="Show hidden files">
-              <svg class="icon upload-hidden-shown" aria-hidden="true" focusable="false"><use href="#icon-eye"></use></svg>
-              <svg class="icon upload-hidden-off" aria-hidden="true" focusable="false"><use href="#icon-eye-off"></use></svg>
-            </button>
-            <span class="divider"></span>
-            <a id="upload-download-folder" class="icon-button" aria-disabled="true" aria-label="Download this folder as ZIP" title="Download this folder as ZIP">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
-            </a>
-          </div>
-          <div id="upload-folders" class="files-list" aria-label="Folder contents"></div>
-        </fieldset>
-      </form>
+      <div id="upload-browser"></div>
       <section class="files-upload" aria-label="Upload to this folder">
         <button id="upload-choose" class="dashed-panel upload-dropzone" type="button">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-upload"></use></svg>
@@ -191,6 +200,23 @@
       <div class="app-dialog-actions">
         <button id="upload-cancel" class="button" type="button" hidden>Cancel remaining</button>
         <button id="upload-submit" class="button button-primary" type="button" disabled>Upload</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="folder-dialog" class="app-dialog files-dialog" aria-labelledby="folder-title">
+    <div class="app-dialog-header">
+      <h2 id="folder-title">New session</h2>
+      <button id="folder-close" class="icon-button dialog-close" type="button" aria-label="Close" title="Close" autofocus>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg>
+      </button>
+    </div>
+    <div class="app-dialog-body">
+      <p id="folder-error" class="app-dialog-error" role="alert" hidden></p>
+      <div id="folder-choice"></div>
+    </div>
+    <div class="app-dialog-footer">
+      <div class="app-dialog-actions">
+        <button id="folder-open" class="button button-primary files-open-session" type="button" disabled><span>Open</span></button>
       </div>
     </div>
   </dialog>

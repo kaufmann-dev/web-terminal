@@ -1,5 +1,5 @@
 import { closeOnOutsideClick } from './dialogs.mjs';
-import { formatBytes, isHidden } from './file-explorer.mjs';
+import { formatBytes, isHidden } from './folder-browser.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { createImageView } from './image-view.mjs';
 import { createModelView } from './model-view.mjs';

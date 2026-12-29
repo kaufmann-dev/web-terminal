@@ -114,6 +114,7 @@ function oidcServiceOptions(overrides = {}) {
     loginDatabasePath: ':memory:',
     openidClient: createFakeOpenidClient(),
     clipboardImageStore: { initialize: async () => {} },
+    recentFolders: { initialize: async () => {}, add: () => {}, list: async () => [] },
     jobManager: { initialize: async () => {}, shutdown: async () => {}, list: () => [] },
     ...overrides,
   };

@@ -263,12 +263,15 @@ test('a login ends 30 days after sign-in, however much it is used', async (t) =>
 test('terminal sessions are created, listed, changed and deleted through the API', async (t) => {
   const ids = new Set();
   const currentSessions = [];
+  const directories = [];
+  const recent = [];
   const sessionManager = {
     listSessions: () => [...ids].map((id) => ({ id, label: '~', program: 'bash', directory: '~' })),
-    createSession: (currentSession) => {
+    createSession: (currentSession, directory) => {
       currentSessions.push(currentSession);
+      directories.push(directory);
       ids.add('0a1b2c3d');
-      return { id: '0a1b2c3d' };
+      return { id: '0a1b2c3d', directory: directory ?? '/current' };
     },
     updateSession: (id) => ids.has(id),
     deleteSession: async (id) => ids.delete(id),
@@ -278,6 +281,7 @@ test('terminal sessions are created, listed, changed and deleted through the API
   const { baseUrl } = await startService(t, {
     openidClient,
     sessionManager,
+    recentFolders: { initialize: async () => {}, add: (folder) => recent.unshift(folder), list: async () => recent },
   });
   const { cookies, csrfToken } = await authenticate(baseUrl, openidClient);
 
@@ -298,7 +302,26 @@ test('terminal sessions are created, listed, changed and deleted through the API
   });
   assert.equal((await createFrom('0a1b2c3d')).status, 201);
   assert.equal((await createFrom('../etc')).status, 400);
-  assert.deepEqual(currentSessions, [undefined, '0a1b2c3d']);
+
+  const createIn = (directory) => fetch(`${baseUrl}/api/terminal-sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrfToken, Cookie: cookieHeader(cookies) },
+    body: JSON.stringify({ currentSession: '0a1b2c3d', directory }),
+  });
+  const started = directories.length;
+  assert.equal((await createIn(__dirname)).status, 201);
+  assert.equal((await createIn('~/test')).status, 201);
+  for (const directory of [`${__dirname}/missing`, __filename, 7, 'a\0b']) {
+    const response = await createIn(directory);
+    assert.equal(response.status, 400, String(directory));
+    assert.ok((await response.json()).error);
+  }
+  assert.deepEqual(directories.slice(started), [__dirname, __dirname], 'no session starts in place of a wrong folder');
+  const recentUrl = `${baseUrl}/api/recent-folders`;
+  assert.equal((await fetch(recentUrl)).status, 401);
+  assert.deepEqual(await (await fetch(recentUrl, { headers: { Cookie: cookieHeader(cookies) } })).json(),
+    { folders: [__dirname, __dirname, '/current', '/current'] });
+  assert.deepEqual(currentSessions, [undefined, '0a1b2c3d', '0a1b2c3d', '0a1b2c3d']);
 
   const pollResponse = await fetch(`${baseUrl}/api/terminal-sessions`, {
     headers: { Cookie: cookieHeader(cookies) },
