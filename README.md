@@ -12,19 +12,19 @@ left off: your shells keep running when you close the tab.
 
 ## Features
 
-| Feature           | What it does                                                                    |
-| ----------------- | ------------------------------------------------------------------------------- |
-| Sessions          | Run several shells at once, labeled by what is running in them                  |
-| Files             | Browse, preview, download, and upload; folders download as ZIP                  |
-| Previews          | See what agents want to show you, such as screenshots, in one place             |
-| Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images |
-| JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                  |
-| STL models        | View `.stl` files in 3D from any side, with standard views and triangle edges   |
-| Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs         |
-| Photos and images | Take a photo or paste an image; its file path is inserted for you               |
-| Scheduled jobs    | Run commands on a schedule and read their output                                |
-| Phone support     | Touch keys for Ctrl, Alt, Shift, Esc, Tab, and arrows                           |
-| Themes            | Dark and light                                                                  |
+| Feature           | What it does                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| Sessions          | Run several shells at once, labeled by what is running in them                                    |
+| Files             | Browse, preview, download, and upload; folders download as ZIP                                    |
+| Previews          | See what agents want to show you, such as screenshots, in one place                               |
+| Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images                   |
+| JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                                    |
+| STL models        | View `.stl` files in 3D from any side, with triangle edges, and show or hide their separate parts |
+| Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs                           |
+| Photos and images | Take a photo or paste an image; its file path is inserted for you                                 |
+| Scheduled jobs    | Run commands on a schedule and read their output                                                  |
+| Phone support     | Touch keys for Ctrl, Alt, Shift, Esc, Tab, and arrows                                             |
+| Themes            | Dark and light                                                                                    |
 
 ## Everyday Use
 

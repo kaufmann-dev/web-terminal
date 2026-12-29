@@ -168,6 +168,7 @@ textarea {
 .icon-button[aria-pressed="true"] { background: var(--muted); color: var(--foreground); }
 .button:disabled,
 .icon-button:is(:disabled, [aria-disabled="true"]) { opacity: 0.5; cursor: default; }
+.model-parts-actions .button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 a.icon-button[aria-disabled="true"] { pointer-events: none; }
 
 /* A short line between groups of buttons that do different things */
@@ -788,10 +789,25 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .model-view { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 .model-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-bottom: 8px; }
 .model-directions { display: flex; gap: 4px; }
-.model-space { position: relative; min-height: 0; flex: 1; border-radius: var(--radius-card); overflow: hidden; }
+.model-body { display: flex; min-height: 0; flex: 1; gap: 12px; }
+.model-tools [aria-pressed="true"].button { background: var(--selected); color: var(--selected-foreground); }
+.model-space { position: relative; min-width: 0; min-height: 0; flex: 1; border-radius: var(--radius-card); overflow: hidden; }
 .model-space canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .model-space canvas:active { cursor: grabbing; }
 .model-status { position: absolute; inset: 0; display: grid; place-content: center; color: var(--muted-foreground); font-variant-numeric: tabular-nums; pointer-events: none; }
+.model-parts { display: flex; width: 256px; max-height: 100%; flex: 0 0 auto; flex-direction: column; align-self: flex-start; gap: 4px; padding: 8px; background: var(--background); border-radius: var(--radius-card); }
+.model-parts-actions { display: flex; gap: 4px; }
+.model-parts-actions .button { flex: 1; }
+.model-parts-list { display: grid; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.model-part { position: relative; display: block; padding: 4px; background: var(--selected); border: 0; border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.model-part canvas { display: block; width: 100%; height: auto; }
+.model-part .icon { position: absolute; right: 6px; bottom: 6px; color: var(--muted-foreground); }
+.model-part[aria-pressed="true"] .icon { display: none; }
+.model-part[aria-pressed="false"] { background: transparent; }
+.model-part[aria-pressed="false"] canvas { filter: grayscale(1); opacity: 0.35; }
+.model-part.is-marked { box-shadow: inset 0 0 0 2px var(--foreground); }
+.model-part:focus-visible { outline-offset: -2px; }
+.model-parts-faint { display: flex; min-height: var(--control); align-items: center; gap: 12px; padding: 0 4px; cursor: pointer; }
 .viewer-note { margin: 0 0 12px; color: var(--muted-foreground); }
 .viewer-stage[data-kind="page"] .viewer-note { margin-inline: var(--gutter); }
 .viewer-card { display: flex; max-width: 360px; flex-direction: column; align-items: center; gap: 16px; margin: auto; text-align: center; }
@@ -1270,6 +1286,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .model-tools .zoom-tools .icon-button { display: none; }
   .model-directions { flex: 1 0 100%; }
   .model-directions .button { flex: 1 0 auto; padding: 0 4px; }
+  .model-body { flex-direction: column; gap: 8px; }
+  .model-parts { width: auto; max-height: 50%; align-self: stretch; }
+  .model-parts-list { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

@@ -1,4 +1,5 @@
 import { icon } from './icons.mjs';
+import { createPartsList } from './model-parts.mjs';
 
 const VENDOR = '/vendor/three';
 // Every model is drawn at this size, whatever its unit, so that the distances below suit all of them.
@@ -11,6 +12,13 @@ const BUTTON_STEP = 1.25;
 const WHEEL_ZOOM_SPEED = 3;
 const MAX_PIXEL_RATIO = 2;
 const MODEL_COLOR = 0xaeb6b8;
+const PART_COLORS = [0x4c9be8, 0xf2994a, 0x4cb782, 0xe573a8, 0xe8c547, 0x9b7be8, 0x3fc1c1, 0xe5645c];
+const FAINT_OPACITY = 0.16;
+const PICTURE_SIZE = { width: 144, height: 112 };
+// The list of parts opens by itself where it leaves enough room for the model.
+const MIN_WIDTH_WITH_LIST = 640;
+const MAX_CLICK_MOVE_PX = 6;
+const POINTED_MS = 700;
 
 // From where the camera looks at the model. Up is Z, as in CAD programs and slicers, and the front faces -Y. Left and
 // right are those of someone who looks at the front. The views from the top and bottom are a little off the axis, so that
@@ -38,6 +46,19 @@ export function fittedDistance(aspect) {
   const vertical = (FIELD_OF_VIEW * Math.PI) / 360;
   const narrower = Math.min(vertical, Math.atan(Math.tan(vertical) * aspect));
   return (RADIUS * MARGIN) / Math.sin(narrower);
+}
+
+// A part that is most of the model, such as the bone around implants, stays gray. The others repeat the colors in
+// lighter and darker tones.
+export function partColors(three, parts) {
+  const triangles = parts.reduce((sum, { count }) => sum + count, 0);
+  const gray = parts[0].count >= triangles / 2 ? 1 : 0;
+  return parts.map((_, index) => {
+    if (index < gray) return new three.Color(MODEL_COLOR);
+    const tone = Math.floor((index - gray) / PART_COLORS.length) % 3;
+    const color = new three.Color(PART_COLORS[(index - gray) % PART_COLORS.length]);
+    return tone ? color.lerp(new three.Color(tone === 1 ? 0xffffff : 0x000000), 0.45) : color;
+  });
 }
 
 // Draws the edges of the triangles on the shaded surface. The wireframe of Three.js would need a list of all edges, which
@@ -89,6 +110,8 @@ export function createModelView({ document, url, name }) {
   const edgesToggle = iconButton('grid-3x3', 'Show triangle edges');
   edgesToggle.title = 'Show triangle edges (zoom in on fine models)';
   edgesToggle.setAttribute('aria-pressed', 'false');
+  const partsToggle = button('button button-small', 'Show the parts');
+  partsToggle.hidden = true;
   const status = element('span', 'model-status', 'Loading…');
   status.setAttribute('role', 'status');
   const zoomOut = iconButton('minus', 'Zoom out');
@@ -98,9 +121,11 @@ export function createModelView({ document, url, name }) {
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', `3D model ${name}`);
   const space = element('div', 'model-space', canvas, status);
+  const body = element('div', 'model-body', space);
   const root = element('div', 'model-view',
-    element('div', 'model-tools', element('div', 'model-directions', ...views), edgesToggle, element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
-    space);
+    element('div', 'model-tools', element('div', 'model-directions', ...views), partsToggle, edgesToggle,
+      element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
+    body);
 
   function readModel() {
     const worker = new window.Worker(new URL('./stl-worker.mjs', import.meta.url), { type: 'module' });
@@ -135,15 +160,36 @@ export function createModelView({ document, url, name }) {
     }
   }
 
-  function show({ three, OrbitControls }, renderer, { positions, radius }) {
+  function show({ three, OrbitControls }, renderer, { positions, radius, parts }) {
     const edges = { value: 0 };
-    const geometry = new three.BufferGeometry();
-    geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
-    geometry.boundingSphere = new three.Sphere(new three.Vector3(), radius);
-    const material = new three.MeshLambertMaterial({ color: MODEL_COLOR, flatShading: true, side: three.DoubleSide });
-    addEdges(material, edges);
-    const mesh = new three.Mesh(geometry, material);
-    mesh.scale.setScalar(RADIUS / radius);
+    const corners = new three.BufferAttribute(positions, 3);
+    const scale = RADIUS / radius;
+    const disposables = [];
+    const keep = (disposable) => {
+      disposables.push(disposable);
+      return disposable;
+    };
+    const lambert = (color, options) => keep(new three.MeshLambertMaterial({ color, flatShading: true, side: three.DoubleSide, ...options }));
+    // Writes only the depth of a faint part, so that nothing of its inside shows through its surface.
+    const depth = keep(new three.MeshBasicMaterial({ colorWrite: false, transparent: true, side: three.DoubleSide }));
+    const colors = partColors(three, parts);
+    const model = new three.Group();
+    model.scale.setScalar(scale);
+    // All parts draw from the same corners in the graphics memory.
+    const meshes = parts.map(({ start, count }, index) => {
+      const geometry = keep(new three.BufferGeometry());
+      geometry.setAttribute('position', corners);
+      geometry.setDrawRange(start * 3, count * 3);
+      geometry.boundingSphere = new three.Sphere(new three.Vector3(), radius);
+      const solid = lambert(colors[index]);
+      addEdges(solid, edges);
+      const mesh = new three.Mesh(geometry, solid);
+      const depthMesh = new three.Mesh(geometry, depth);
+      depthMesh.visible = false;
+      depthMesh.renderOrder = 1;
+      model.add(mesh, depthMesh);
+      return { mesh, depthMesh, solid, faint: lambert(colors[index], { transparent: true, opacity: FAINT_OPACITY, depthWrite: false }), shown: true };
+    });
 
     const camera = new three.PerspectiveCamera(FIELD_OF_VIEW);
     // The controls read this once.
@@ -155,7 +201,7 @@ export function createModelView({ document, url, name }) {
     const sky = new three.HemisphereLight(0xffffff, 0x8a8f90, 1.1);
     sky.position.set(0, 0, 1);
     const scene = new three.Scene();
-    scene.add(mesh, camera, sky);
+    scene.add(model, camera, sky);
 
     // A pinch follows the fingers, but a notch of the wheel would hardly zoom at the same speed.
     canvas.addEventListener('wheel', () => { controls.zoomSpeed = WHEEL_ZOOM_SPEED; }, { capture: true, passive: true, signal });
@@ -207,6 +253,115 @@ export function createModelView({ document, url, name }) {
       draw();
     }
 
+    // A small picture of each part, which tells them apart in the list.
+    function takePictures() {
+      const { width, height } = PICTURE_SIZE;
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      const pictures = parts.map((part, index) => {
+        meshes.forEach(({ mesh }, other) => { mesh.visible = other === index; });
+        const center = new three.Vector3(...part.center).multiplyScalar(scale);
+        const size = part.radius * scale;
+        // The box around a part has corners that the part does not reach.
+        const distance = fittedDistance(camera.aspect) * (size / RADIUS) * 0.9;
+        camera.position.set(...START).setLength(distance).add(center);
+        camera.lookAt(center);
+        camera.near = Math.max(distance - size * MARGIN, distance / 1000);
+        camera.far = distance + size * MARGIN;
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+        const picture = element('canvas');
+        Object.assign(picture, PICTURE_SIZE);
+        picture.getContext('2d').drawImage(canvas, 0, 0);
+        return picture;
+      });
+      for (const { mesh } of meshes) mesh.visible = true;
+      return pictures;
+    }
+
+    function pointAt(index) {
+      meshes.forEach(({ solid }, other) => {
+        solid.emissive.copy(colors[other]).multiplyScalar(other === index ? 0.45 : 0);
+      });
+      requestDraw();
+    }
+
+    // The part under a point of the canvas, or -1. Draws only this pixel, with the number of each part as its color:
+    // a search through all triangles would take long for large files.
+    let pickers = null;
+    function partAt(x, y) {
+      pickers ??= {
+        target: keep(new three.WebGLRenderTarget(1, 1)),
+        materials: meshes.map((_, index) => {
+          const material = keep(new three.MeshBasicMaterial({ side: three.DoubleSide }));
+          material.color.setRGB((index + 1) / 255, 0, 0);
+          return material;
+        }),
+      };
+      const before = meshes.map(({ mesh, depthMesh }) => [mesh.visible, mesh.material, depthMesh.visible]);
+      meshes.forEach(({ mesh, depthMesh, shown }, index) => {
+        mesh.visible = shown;
+        mesh.material = pickers.materials[index];
+        depthMesh.visible = false;
+      });
+      camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, x, y, 1, 1);
+      renderer.setRenderTarget(pickers.target);
+      renderer.render(scene, camera);
+      const pixel = new Uint8Array(4);
+      renderer.readRenderTargetPixels(pickers.target, 0, 0, 1, 1, pixel);
+      renderer.setRenderTarget(null);
+      camera.clearViewOffset();
+      meshes.forEach(({ mesh, depthMesh }, index) => { [mesh.visible, mesh.material, depthMesh.visible] = before[index]; });
+      return pixel[0] - 1;
+    }
+
+    function showParts() {
+      const list = createPartsList({
+        document,
+        pictures: takePictures(),
+        onPoint: pointAt,
+        onChange(shown, faint) {
+          meshes.forEach((part, index) => {
+            part.shown = shown.has(index);
+            part.mesh.visible = part.shown || faint;
+            part.mesh.material = part.shown ? part.solid : part.faint;
+            // Faint parts lie over the others, each after its own depth.
+            part.mesh.renderOrder = part.shown ? 0 : 2;
+            part.depthMesh.visible = !part.shown && faint;
+          });
+          requestDraw();
+        },
+      });
+      const setOpen = (open) => {
+        list.element.hidden = !open;
+        partsToggle.setAttribute('aria-pressed', String(open));
+      };
+      body.append(list.element);
+      partsToggle.append(icon('layers'), `${parts.length} parts`);
+      partsToggle.hidden = false;
+      partsToggle.addEventListener('click', () => setOpen(list.element.hidden));
+      setOpen(root.clientWidth >= MIN_WIDTH_WITH_LIST);
+
+      // A click, not the end of turning the model, marks the part under it.
+      let pressed = null;
+      let timer = 0;
+      canvas.addEventListener('pointerdown', ({ isPrimary, button: pressedButton, offsetX, offsetY }) => {
+        pressed = isPrimary && !pressedButton ? [offsetX, offsetY] : null;
+      }, { signal });
+      canvas.addEventListener('pointerup', ({ offsetX, offsetY }) => {
+        if (!pressed || Math.hypot(offsetX - pressed[0], offsetY - pressed[1]) > MAX_CLICK_MOVE_PX) return;
+        pressed = null;
+        const part = partAt(offsetX, offsetY);
+        if (part >= 0) setOpen(true);
+        list.mark(part);
+        pointAt(part);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => { if (!signal.aborted) pointAt(-1); }, POINTED_MS);
+      }, { signal });
+    }
+
+    if (parts.length > 1) showParts();
     controls.addEventListener('change', requestDraw);
     canvas.addEventListener('webglcontextrestored', requestDraw, { signal });
     zoomOut.addEventListener('click', () => controls.dollyOut(1 / BUTTON_STEP));
@@ -223,13 +378,12 @@ export function createModelView({ document, url, name }) {
     const resized = new window.ResizeObserver(resize);
     resized.observe(space);
     status.textContent = '';
-    for (const control of [...views, edgesToggle, zoomOut, zoomReset, zoomIn]) control.disabled = false;
+    for (const control of [...views, partsToggle, edgesToggle, zoomOut, zoomReset, zoomIn]) control.disabled = false;
     signal.addEventListener('abort', () => {
       window.cancelAnimationFrame(frame);
       resized.disconnect();
       controls.dispose();
-      geometry.dispose();
-      material.dispose();
+      for (const disposable of disposables) disposable.dispose();
     });
   }
 

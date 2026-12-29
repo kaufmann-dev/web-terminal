@@ -1,3 +1,4 @@
+import { splitParts } from './stl-parts.mjs';
 import { readStl } from './stl-reader.mjs';
 
 const PROGRESS_INTERVAL_MS = 100;
@@ -27,7 +28,7 @@ async function download(url) {
 self.addEventListener('message', async ({ data: url }) => {
   try {
     const { positions, radius } = readStl(await download(url));
-    self.postMessage({ model: { positions, radius } }, [positions.buffer]);
+    self.postMessage({ model: { positions, radius, parts: splitParts(positions) } }, [positions.buffer]);
   } catch (error) {
     self.postMessage({ failure: error.code ?? 'failed' });
   }

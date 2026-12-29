@@ -141,6 +141,10 @@ bash scripts/start.sh
   edges in the shader: `material.wireframe` builds a huge index on the main thread and turns flat shading off.
   `destroy` must release the WebGL context, because browsers keep only a few and every file gets its own. The content
   route treats STL files like any other file.
+- STL files name no parts, so `public/js/stl-parts.mjs` finds them in the worker: triangles that share corners belong
+  together, and small pieces inside a part count to it. It reorders the triangles within the same memory, and all parts
+  draw from that one buffer. `public/js/model-parts.mjs` lists them by picture instead of name. A click finds its part by
+  drawing one pixel, because a search through millions of triangles is slow.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
   identified by name, size, and modification time, so uploads resume after a reload, logout, or
