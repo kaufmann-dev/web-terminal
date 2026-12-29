@@ -161,6 +161,7 @@ test('WebSocket upgrades require authentication and exact same-origin', async (t
   const logout = await logoutResponse.json();
   const logoutUrl = new URL(logout.redirect);
   assert.equal(logoutUrl.origin + logoutUrl.pathname, 'https://identity.example/logout');
+  assert.equal(logoutResponse.headers.get('clear-site-data'), '"cache"', 'opened files do not stay in the browser');
   assert.equal(logoutUrl.searchParams.get('id_token_hint'), 'logout-id-token');
   assert.equal(logoutUrl.searchParams.get('post_logout_redirect_uri'), `${publicOrigin}/`);
   assert.equal((await getStoredSessions(service.sessionStore)).length, 0);
