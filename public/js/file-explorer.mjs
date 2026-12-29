@@ -1,6 +1,6 @@
 import { closeOnOutsideClick, isPlainClick } from './dialogs.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
-import { fileContentUrl, fileOpenUrl, filePreviewType } from './workspace-file-urls.mjs';
+import { fileContentUrl, fileKind, fileOpenUrl } from './workspace-file-urls.mjs';
 
 // A transfer with no upload progress or response for this long is treated as a lost connection.
 const STALL_MS = 30_000;
@@ -474,13 +474,13 @@ export function bindFileExplorer({
     link.target = '_blank';
     link.rel = 'noopener';
     link.title = filePath;
-    const preview = filePreviewType(file.name);
     link.addEventListener('click', (event) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
       openViewer({ items: listed.map((entry) => ({ name: entry.name, size: entry.size, path: pathOf(entry) })), index });
     });
-    fillRow(link, PREVIEW_ICONS[preview] ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(preview) });
+    const ownIcon = PREVIEW_ICONS[fileKind(file.name)];
+    fillRow(link, ownIcon ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(ownIcon) });
     const download = element('a', '', 'icon-button');
     download.href = fileContentUrl(filePath, { download: true });
     download.download = file.name;

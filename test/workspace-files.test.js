@@ -622,6 +622,7 @@ test('file content is served inline only as inert types and otherwise as an atta
   await fs.writeFile(path.join(directory, 'project', 'drawing.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
   await fs.writeFile(path.join(directory, 'project', 'page.html'), '<script>alert(1)</script>');
   await fs.writeFile(path.join(directory, 'project', 'doc.pdf'), '%PDF-1.7');
+  await fs.writeFile(path.join(directory, 'project', 'model.stl'), Buffer.alloc(84));
   await fs.writeFile(path.join(directory, 'project', 'data.bin'), png);
   await fs.writeFile(path.join(directory, 'project', "café (1)'s.txt"), text);
   await fs.writeFile(path.join(directory, 'project', 'empty'), '');
@@ -658,6 +659,10 @@ test('file content is served inline only as inert types and otherwise as an atta
   assert.equal(pdf.headers.get('content-type'), 'application/pdf');
   assert.match(pdf.headers.get('content-disposition'), /^inline;/);
   assert.doesNotMatch(pdf.headers.get('content-security-policy'), /sandbox/);
+
+  const model = await get('model.stl');
+  assert.equal(model.headers.get('content-type'), 'application/octet-stream');
+  assert.match(model.headers.get('content-disposition'), /^attachment;/);
 
   const binary = await get('data.bin');
   assert.equal(binary.headers.get('content-type'), 'application/octet-stream');
@@ -855,6 +860,20 @@ test('PDF.js and its data are served to signed-in users only', async (t) => {
     assert.equal((await fetch(url, { redirect: 'manual' })).status, 302, name);
   }
   assert.equal((await fetch(`${base}/vendor/pdfjs/wasm/%2e%2e/package.json`, { headers })).status, 404);
+});
+
+test('Three.js is served to signed-in users only, and its controls find it', async (t) => {
+  const { base, headers } = await serviceFixture(t);
+  for (const name of ['three.module.js', 'three.core.js', 'OrbitControls.js']) {
+    const url = `${base}/vendor/three/${name}`;
+    const response = await fetch(url, { headers });
+    assert.equal(response.status, 200, name);
+    assert.match(response.headers.get('content-type'), /^text\/javascript/, name);
+    const imports = [...(await response.text()).matchAll(/^(?:import|export|\}).* from '([^']+)';/gm)].map(([, source]) => source);
+    const expected = { 'three.module.js': './three.core.js', 'OrbitControls.js': './three.module.js' }[name];
+    assert.deepEqual([...new Set(imports)], expected ? [expected] : [], name);
+    assert.equal((await fetch(url, { redirect: 'manual' })).status, 302, name);
+  }
 });
 
 test('Markdown preview renders math and Mermaid diagrams without scripts', async (t) => {

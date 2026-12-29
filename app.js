@@ -594,6 +594,17 @@ function createWebTerminal(options = {}) {
     app.use(`/vendor/pdfjs/${name}`, requireAuth, express.static(path.join(pdfjsDirectory, source), { index: false, redirect: false }));
   }
 
+  // The controls import Three.js by its package name, which only an inline import map could resolve in the browser.
+  const threeDirectory = path.dirname(require.resolve('three'));
+  const threeImport = "from 'three';";
+  const orbitControls = fs.readFileSync(path.join(threeDirectory, '../examples/jsm/controls/OrbitControls.js'), 'utf8');
+  if (!orbitControls.includes(threeImport)) throw new Error('The controls of Three.js import it in an unknown way.');
+  const servedOrbitControls = orbitControls.replace(threeImport, "from './three.module.js';");
+  for (const name of ['three.module.js', 'three.core.js']) {
+    app.get(`/vendor/three/${name}`, requireAuth, (req, res) => res.sendFile(path.join(threeDirectory, name)));
+  }
+  app.get('/vendor/three/OrbitControls.js', requireAuth, (req, res) => res.type('js').send(servedOrbitControls));
+
   app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });

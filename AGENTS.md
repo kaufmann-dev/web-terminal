@@ -135,6 +135,12 @@ bash scripts/start.sh
   `public/js/pdf-view.mjs`; a new tab keeps the browser's own view, which prints. Use the legacy build, because the
   other one needs very recent browsers. Load it with the first PDF only. Workspace PDFs are untrusted: never enable
   its scripting, forms, or editors, and allow WebAssembly only in the worker, through the policy of its file.
+- Show STL files in the viewer with the exact `three` dependency, in `public/js/model-view.mjs`; load it with the first
+  model only. `public/js/stl-reader.mjs` reads them in a worker into the file's own buffer and leaves out the stored
+  normals, because files reach 100 MB and phones have little memory. Draw only when something changes. Draw triangle
+  edges in the shader: `material.wireframe` builds a huge index on the main thread and turns flat shading off.
+  `destroy` must release the WebGL context, because browsers keep only a few and every file gets its own. The content
+  route treats STL files like any other file.
 - Uploads go to `/api/uploads` one file at a time in chunks of at most 8 MiB, each file limited by
   `UPLOAD_LIMIT_MIB`. Partial files are `.web-terminal-upload-*.part` in the destination folder,
   identified by name, size, and modification time, so uploads resume after a reload, logout, or
@@ -212,8 +218,8 @@ bash scripts/start.sh
   `$TERMINAL_HOME/.local/state/web-terminal/logins` that holds only hashes of the session IDs. PTY sessions are
   process-local. Do not configure multiple application replicas without replacing that design.
 - Serve only the pinned xterm browser module, fit and web-links addons, stylesheet, the KaTeX stylesheet and its
-  woff2 fonts, PDF.js with its data files, the control icons, and self-hosted font files through explicit same-origin
-  vendor routes. Use xterm's DOM renderer with a line height of `1` so adjacent block-character rows remain
+  woff2 fonts, PDF.js with its data files, Three.js with its orbit controls, the control icons, and self-hosted
+  font files through explicit same-origin vendor routes. Use xterm's DOM renderer with a line height of `1` so adjacent block-character rows remain
   continuous. Do not copy package artifacts into the repository or add a bundler.
 - At widths of 720px or less, the key toolbar stays usable while the software keyboard is open:
   `100dvh` layout that does not shrink with the keyboard, 44px rows, and controls that fire exactly

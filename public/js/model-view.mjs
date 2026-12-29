@@ -1,0 +1,246 @@
+import { icon } from './icons.mjs';
+
+const VENDOR = '/vendor/three';
+// Every model is drawn at this size, whatever its unit, so that the distances below suit all of them.
+const RADIUS = 100;
+const FIELD_OF_VIEW = 35;
+const MARGIN = 1.05;
+const MIN_DISTANCE = RADIUS / 50;
+const MAX_FITTED_DISTANCES = 4;
+const BUTTON_STEP = 1.25;
+const WHEEL_ZOOM_SPEED = 3;
+const MAX_PIXEL_RATIO = 2;
+const MODEL_COLOR = 0xaeb6b8;
+
+// From where the camera looks at the model. Up is Z, as in CAD programs and slicers, and the front faces -Y. The top
+// view is a little off the axis, so that the front is at its bottom.
+const START = [0.6, -1, 0.5];
+const VIEWS = { Front: [0, -1, 0], Side: [1, 0, 0], Top: [0, -0.0001, 1] };
+
+let library = null;
+
+// Three.js is large, so it loads with the first model.
+function loadLibrary() {
+  library ??= Promise.all([import(`${VENDOR}/three.module.js`), import(`${VENDOR}/OrbitControls.js`)])
+    .then(([three, { OrbitControls }]) => ({ three, OrbitControls }))
+    .catch((error) => {
+      library = null;
+      throw error;
+    });
+  return library;
+}
+
+// The distance from which a sphere around the model fills the narrower side of the view.
+export function fittedDistance(aspect) {
+  const vertical = (FIELD_OF_VIEW * Math.PI) / 360;
+  const narrower = Math.min(vertical, Math.atan(Math.tan(vertical) * aspect));
+  return (RADIUS * MARGIN) / Math.sin(narrower);
+}
+
+// Draws the edges of the triangles on the shaded surface. The wireframe of Three.js would need a list of all edges, which
+// takes long to build for large files, and it cannot shade flat triangles. Where triangles are only a few pixels
+// large, the edges fade, because they would cover everything.
+function addEdges(material, visible) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.edges = visible;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCorner;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vCorner = vec3(equal(ivec3(gl_VertexID % 3), ivec3(0, 1, 2)));`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCorner;\nuniform float edges;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        vec3 pixel = fwidth(vCorner);
+        vec3 inside = smoothstep(vec3(0.0), pixel * 1.3, vCorner);
+        float edge = 1.0 - min(inside.x, min(inside.y, inside.z));
+        edge *= 1.0 - smoothstep(0.15, 0.5, max(pixel.x, max(pixel.y, pixel.z)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.02), edge * edges * 0.8);`);
+  };
+}
+
+// A 3D model that is turned, moved, and zoomed with the mouse or fingers. `loaded` rejects with a code if it cannot be
+// shown, and `destroy` ends the download and frees the graphics memory.
+export function createModelView({ document, url, name }) {
+  const window = document.defaultView;
+  const closed = new AbortController();
+  const { signal } = closed;
+
+  const element = (tag, className, ...children) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+  };
+  const button = (className, title, ...children) => {
+    const node = element('button', className, ...children);
+    Object.assign(node, { type: 'button', title, disabled: true });
+    return node;
+  };
+  const iconButton = (iconName, label) => {
+    const node = button('icon-button', label, icon(iconName));
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+
+  const views = Object.keys(VIEWS).map((label) => button('button button-small', `${label} view`, label));
+  const edgesToggle = iconButton('grid-3x3', 'Show triangle edges');
+  edgesToggle.title = 'Show triangle edges (zoom in on fine models)';
+  edgesToggle.setAttribute('aria-pressed', 'false');
+  const status = element('span', 'model-status', 'Loading…');
+  status.setAttribute('role', 'status');
+  const zoomOut = iconButton('minus', 'Zoom out');
+  const zoomReset = button('button zoom-level', 'Reset view', '100%');
+  const zoomIn = iconButton('plus', 'Zoom in');
+  const canvas = element('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `3D model ${name}`);
+  const space = element('div', 'model-space', canvas, status);
+  const root = element('div', 'model-view',
+    element('div', 'model-tools', ...views, edgesToggle, element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
+    space);
+
+  function readModel() {
+    const worker = new window.Worker(new URL('./stl-worker.mjs', import.meta.url), { type: 'module' });
+    signal.addEventListener('abort', () => worker.terminate());
+    return new Promise((resolve, reject) => {
+      const fail = (code) => reject(Object.assign(new Error('The model could not be read.'), { code }));
+      worker.addEventListener('error', () => fail('failed'));
+      worker.addEventListener('message', ({ data }) => {
+        if (data.progress) {
+          status.textContent = `Loading… ${Math.round(data.progress * 100)}%`;
+          return;
+        }
+        worker.terminate();
+        if (data.model) resolve(data.model);
+        else fail(data.failure);
+      });
+      worker.postMessage(new URL(url, window.location.href).href);
+    });
+  }
+
+  function createRenderer(three) {
+    try {
+      const renderer = new three.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      // Browsers keep only a few of these contexts, and every file gets its own.
+      signal.addEventListener('abort', () => {
+        renderer.dispose();
+        renderer.forceContextLoss();
+      });
+      return renderer;
+    } catch (cause) {
+      throw Object.assign(new Error('WebGL is not available.', { cause }), { code: 'unsupported' });
+    }
+  }
+
+  function show({ three, OrbitControls }, renderer, { positions, radius }) {
+    const edges = { value: 0 };
+    const geometry = new three.BufferGeometry();
+    geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
+    geometry.boundingSphere = new three.Sphere(new three.Vector3(), radius);
+    const material = new three.MeshLambertMaterial({ color: MODEL_COLOR, flatShading: true, side: three.DoubleSide });
+    addEdges(material, edges);
+    const mesh = new three.Mesh(geometry, material);
+    mesh.scale.setScalar(RADIUS / radius);
+
+    const camera = new three.PerspectiveCamera(FIELD_OF_VIEW);
+    // The controls read this once.
+    camera.up.set(0, 0, 1);
+    // This light moves with the camera, so that the visible side is never dark.
+    const light = new three.DirectionalLight(0xffffff, 2.4);
+    light.position.set(-0.5, 0.8, 1);
+    camera.add(light, light.target);
+    const sky = new three.HemisphereLight(0xffffff, 0x8a8f90, 1.1);
+    sky.position.set(0, 0, 1);
+    const scene = new three.Scene();
+    scene.add(mesh, camera, sky);
+
+    // A pinch follows the fingers, but a notch of the wheel would hardly zoom at the same speed.
+    canvas.addEventListener('wheel', () => { controls.zoomSpeed = WHEEL_ZOOM_SPEED; }, { capture: true, passive: true, signal });
+    canvas.addEventListener('pointerdown', () => { controls.zoomSpeed = 1; }, { capture: true, signal });
+    const controls = new OrbitControls(camera, canvas);
+    controls.zoomToCursor = true;
+    controls.minDistance = MIN_DISTANCE;
+
+    let frame = 0;
+    let fitted = 0;
+
+    function draw() {
+      frame = 0;
+      const distance = camera.position.length();
+      camera.near = Math.max(distance - RADIUS * MARGIN, RADIUS / 1000);
+      camera.far = distance + RADIUS * MARGIN;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      zoomReset.textContent = `${Math.round((fitted / controls.getDistance()) * 100)}%`;
+    }
+    // Nothing is drawn while nothing changes.
+    const requestDraw = () => { frame ||= window.requestAnimationFrame(draw); };
+
+    function lookFrom(direction) {
+      controls.target.set(0, 0, 0);
+      camera.position.set(...direction).setLength(fitted);
+      controls.update();
+      requestDraw();
+    }
+
+    // Keeps the zoom in relation to the fitted view.
+    function resize() {
+      const { clientWidth: width, clientHeight: height } = space;
+      if (!width || !height) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      const before = fitted;
+      fitted = fittedDistance(camera.aspect);
+      controls.maxDistance = fitted * MAX_FITTED_DISTANCES;
+      if (!before) {
+        lookFrom(START);
+        return;
+      }
+      camera.position.sub(controls.target).multiplyScalar(fitted / before).add(controls.target);
+      controls.update();
+      // Setting the size has cleared the canvas.
+      window.cancelAnimationFrame(frame);
+      draw();
+    }
+
+    controls.addEventListener('change', requestDraw);
+    canvas.addEventListener('webglcontextrestored', requestDraw, { signal });
+    zoomOut.addEventListener('click', () => controls.dollyOut(1 / BUTTON_STEP));
+    zoomIn.addEventListener('click', () => controls.dollyIn(1 / BUTTON_STEP));
+    zoomReset.addEventListener('click', () => lookFrom(START));
+    views.forEach((view) => view.addEventListener('click', () => lookFrom(VIEWS[view.textContent])));
+    edgesToggle.addEventListener('click', () => {
+      edges.value = edges.value ? 0 : 1;
+      edgesToggle.setAttribute('aria-pressed', String(Boolean(edges.value)));
+      requestDraw();
+    });
+
+    // Also reports the first size.
+    const resized = new window.ResizeObserver(resize);
+    resized.observe(space);
+    status.textContent = '';
+    for (const control of [...views, edgesToggle, zoomOut, zoomReset, zoomIn]) control.disabled = false;
+    signal.addEventListener('abort', () => {
+      window.cancelAnimationFrame(frame);
+      resized.disconnect();
+      controls.dispose();
+      geometry.dispose();
+      material.dispose();
+    });
+  }
+
+  async function load() {
+    const reading = readModel();
+    // Its failure is handled below, once the library is there.
+    reading.catch(() => {});
+    const loadedLibrary = await loadLibrary();
+    signal.throwIfAborted();
+    const renderer = createRenderer(loadedLibrary.three);
+    const model = await reading;
+    signal.throwIfAborted();
+    show(loadedLibrary, renderer, model);
+  }
+
+  return { element: root, loaded: load(), destroy: () => closed.abort() };
+}

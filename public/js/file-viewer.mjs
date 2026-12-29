@@ -2,6 +2,7 @@ import { closeOnOutsideClick } from './dialogs.mjs';
 import { formatBytes, isHidden } from './file-explorer.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { createImageView } from './image-view.mjs';
+import { createModelView } from './model-view.mjs';
 import { createPdfView } from './pdf-view.mjs';
 import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
 
@@ -10,6 +11,11 @@ const MAX_TEXT_BYTES = 512 * 1024;
 const LOADING_DELAY_MS = 150;
 const MIN_SWIPE_PX = 48;
 const PAN_STEP_PX = 80;
+const MODEL_FAILURES = {
+  damaged: 'This STL file is damaged.',
+  empty: 'This STL file contains no model.',
+  unsupported: 'Your browser cannot show 3D models.',
+};
 // Thumbnails are the files themselves, so larger images get an icon.
 const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 
@@ -29,7 +35,9 @@ function failureMessage(status) {
 }
 
 // Shows files of any type in one dialog and steps through a list of them.
-export function createFileViewer({ document, onAuthExpired, imageView = createImageView, pdfView = createPdfView }) {
+export function createFileViewer({
+  document, onAuthExpired, imageView = createImageView, pdfView = createPdfView, modelView = createModelView,
+}) {
   const window = document.defaultView;
   const get = (id) => document.getElementById(id);
   const dialog = get('viewer-dialog');
@@ -55,6 +63,7 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
   let request = null;
   let image = null;
   let pdf = null;
+  let model = null;
 
   const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -69,6 +78,8 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
     zoom.tools.hidden = true;
     pdf?.destroy();
     pdf = null;
+    model?.destroy();
+    model = null;
     // Stops playback and scripts.
     stage.replaceChildren();
   }
@@ -162,6 +173,15 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
     });
   }
 
+  function placeModel() {
+    const view = modelView({ document, url: fileContentUrl(path), name: fileName(path) });
+    place('page', view.element);
+    model = view;
+    view.loaded.catch(({ code }) => {
+      if (model === view) placeDownload(MODEL_FAILURES[code] ?? 'This model could not be shown.');
+    });
+  }
+
   function placeText(bytes, size) {
     const text = element('pre', 'code-block viewer-text', new TextDecoder().decode(bytes, { stream: true }));
     text.tabIndex = 0;
@@ -181,7 +201,8 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
     // A table can be changed only in a tab, so its link says so.
     editLink.href = fileOpenUrl(path);
     editLink.hidden = kind !== 'jsonl' || showSource;
-    openLink.hidden = !editLink.hidden;
+    // A tab would only download a model.
+    openLink.hidden = !editLink.hidden || kind === 'model';
   }
 
   // Asks for the start of the file first: that tells whether it is still there, its size, and its type.
@@ -221,6 +242,7 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
       else if (kind === 'video' || kind === 'audio') placeMedia(kind);
       else if (kind && filePreviewType(path)) placeFrame(kind);
       else if (kind === 'pdf') placePdf();
+      else if (kind === 'model') placeModel();
       else {
         current.abort();
         placeDownload(`This file cannot be shown here · ${formatBytes(size)}`);
@@ -247,7 +269,7 @@ export function createFileViewer({ document, onAuthExpired, imageView = createIm
 
   function thumbnail({ name, size }, url) {
     const frame = element('span', 'viewer-thumbnail');
-    const placeholder = () => frame.replaceChildren(icon(PREVIEW_ICONS[filePreviewType(name)] ?? 'file'));
+    const placeholder = () => frame.replaceChildren(icon(PREVIEW_ICONS[fileKind(name)] ?? 'file'));
     if (fileKind(name) !== 'image' || size > MAX_THUMBNAIL_BYTES) {
       placeholder();
       return frame;

@@ -284,6 +284,48 @@ test('a PDF gets its own view, which ends with it, or a card if it cannot be sho
   assert.deepEqual(views.map((view) => view.destroyed), [1, 1, 1, 1]);
 });
 
+test('a model gets its own view, which ends with it, or a card if it cannot be shown', async (t) => {
+  const views = [];
+  const modelView = ({ url, name }) => {
+    const view = { url, name, element: new FakeElement('div'), destroyed: 0, destroy: () => { view.destroyed += 1; } };
+    view.loaded = new Promise((_resolve, reject) => { view.fail = (code) => reject(Object.assign(new Error('x'), { code })); });
+    views.push(view);
+    return view;
+  };
+  const { viewer, requests, settle, get } = await createViewer(t,
+    (name) => file(name === 'note.txt' ? 'text/plain' : 'application/octet-stream'), { modelView });
+  viewer.open({ items: list('a.stl', 'b.STL', 'note.txt'), index: 0 });
+  await settle();
+  assert.deepEqual([views[0].url, views[0].name], ['/api/files/content/p/a.stl', 'a.stl']);
+  assert.deepEqual(requests[0], ['/api/files/content/p/a.stl', 'bytes=0-0'], 'the view loads the file itself');
+  assert.deepEqual(get('stage').children, [views[0].element]);
+  assert.deepEqual([get('open').hidden, get('source').hidden], [true, true]);
+
+  get('dialog').emit('keydown', { key: 'ArrowRight' });
+  await settle();
+  assert.equal(views[0].destroyed, 1);
+  views[0].fail('damaged');
+  await settle();
+  assert.deepEqual(get('stage').children, [views[1].element], 'a late failure is ignored');
+  get('next').emit('click');
+  await settle();
+  assert.equal(get('open').hidden, false);
+
+  for (const [code, message] of [['damaged', /damaged/], ['empty', /no model/], ['unsupported', /browser/], ['failed', /could not be shown/]]) {
+    viewer.open({ items: list('a.stl'), index: 0 });
+    await settle();
+    views.at(-1).fail(code);
+    await settle();
+    const [, text, download] = get('stage').children[0].children;
+    assert.match(text.textContent, message);
+    assert.equal(download.download, 'a.stl');
+  }
+  viewer.open({ items: list('a.stl'), index: 0 });
+  await settle();
+  get('close').emit('click');
+  assert.ok(views.every((view) => view.destroyed === 1));
+});
+
 test('an answer for a file that is no longer shown is ignored', async (t) => {
   let release;
   const slow = new Promise((resolve) => { release = resolve; });

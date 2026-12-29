@@ -1,7 +1,7 @@
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 // Files with a view of their own also have their own icon.
-export const PREVIEW_ICONS = { markdown: 'file-text', html: 'file-code', jsonl: 'file-spreadsheet' };
+export const PREVIEW_ICONS = { markdown: 'file-text', html: 'file-code', jsonl: 'file-spreadsheet', model: 'box' };
 
 // Draws an icon from the sprite the server puts in the page.
 export function icon(name, className = '') {

@@ -36,8 +36,9 @@ export function filePreviewType(path) {
   return /\.jsonl$/i.test(path) ? 'jsonl' : null;
 }
 
-// What the extension says about a file: a view, 'image', 'audio', 'video', 'pdf', or null.
+// What the extension says about a file: a view, 'image', 'audio', 'video', 'pdf', 'model', or null.
 export function fileKind(path) {
+  if (/\.stl$/i.test(path)) return 'model';
   const type = inlineFileType(path);
   if (type === 'application/pdf') return 'pdf';
   return type ? type.split('/')[0] : filePreviewType(path);

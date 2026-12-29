@@ -58,10 +58,10 @@ test('files dialog helpers format sizes, dates, breadcrumbs, parents, filters, a
   assert.equal(fileOpenUrl('/code/budget.jsonl'), '/api/files/content/code/budget.jsonl?view=jsonl');
   assert.equal(fileOpenUrl('/code/budget.jsonl.txt'), fileContentUrl('/code/budget.jsonl.txt'));
   assert.equal(fileOpenUrl('/code/page.html'), '/api/files/content/code/page.html?view=html');
-  assert.deepEqual(['a.md', 'a.Markdown', 'a.JSONL', 'a.HTM', 'a.json', 'md', 'a.jsonl.txt'].map(filePreviewType),
-    ['markdown', 'markdown', 'jsonl', 'html', null, null, null]);
-  assert.deepEqual(['/a/b.PNG', 'b.svg', 'b.mov', 'b.opus', 'b.pdf', 'b.md', 'b.html', 'b.jsonl', 'b.txt', '/a.png/b', '/a/.png'].map(fileKind),
-    ['image', 'image', 'video', 'audio', 'pdf', 'markdown', 'html', 'jsonl', null, null, null]);
+  assert.deepEqual(['a.md', 'a.Markdown', 'a.JSONL', 'a.HTM', 'a.json', 'md', 'a.jsonl.txt', 'a.stl'].map(filePreviewType),
+    ['markdown', 'markdown', 'jsonl', 'html', null, null, null, null]);
+  assert.deepEqual(['/a/b.PNG', 'b.svg', 'b.mov', 'b.opus', 'b.pdf', 'b.md', 'b.html', 'b.jsonl', 'b.stl', 'b.STL', 'b.txt', '/a.png/b', '/a/.png'].map(fileKind),
+    ['image', 'image', 'video', 'audio', 'pdf', 'markdown', 'html', 'jsonl', 'model', 'model', null, null, null]);
 
   const origin = 'https://terminal.example';
   assert.equal(filePathFromUrl(`${origin}${fileOpenUrl('/code/a b/é&#?.MD')}#md-top`, origin), '/code/a b/é&#?.MD');
