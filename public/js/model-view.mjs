@@ -12,10 +12,13 @@ const WHEEL_ZOOM_SPEED = 3;
 const MAX_PIXEL_RATIO = 2;
 const MODEL_COLOR = 0xaeb6b8;
 
-// From where the camera looks at the model. Up is Z, as in CAD programs and slicers, and the front faces -Y. The top
-// view is a little off the axis, so that the front is at its bottom.
+// From where the camera looks at the model. Up is Z, as in CAD programs and slicers, and the front faces -Y. Left and
+// right are those of someone who looks at the front. The views from the top and bottom are a little off the axis, so that
+// the front is at the bottom and top of them.
 const START = [0.6, -1, 0.5];
-const VIEWS = { Front: [0, -1, 0], Side: [1, 0, 0], Top: [0, -0.0001, 1] };
+const VIEWS = {
+  Front: [0, -1, 0], Back: [0, 1, 0], Left: [-1, 0, 0], Right: [1, 0, 0], Top: [0, -0.0001, 1], Bottom: [0, -0.0001, -1],
+};
 
 let library = null;
 
@@ -96,7 +99,7 @@ export function createModelView({ document, url, name }) {
   canvas.setAttribute('aria-label', `3D model ${name}`);
   const space = element('div', 'model-space', canvas, status);
   const root = element('div', 'model-view',
-    element('div', 'model-tools', ...views, edgesToggle, element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
+    element('div', 'model-tools', element('div', 'model-directions', ...views), edgesToggle, element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
     space);
 
   function readModel() {

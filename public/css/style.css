@@ -748,7 +748,7 @@ option { background: var(--popover); color: var(--popover-foreground); }
    continue those of the list. */
 .viewer-list + .viewer-stage[data-kind="page"] { padding: 0; border: 0; }
 /* Without a footer the lower line would lie on the edge of the dialog. */
-.viewer-list[hidden] + .viewer-stage[data-kind="page"] :is(iframe, .viewer-text, .pdf-view, .model-view) { margin-bottom: -2px; }
+.viewer-list[hidden] + .viewer-stage[data-kind="page"] :is(iframe, .viewer-text, .pdf-view) { margin-bottom: -2px; }
 .viewer-stage[data-kind="card"] { touch-action: pan-y pinch-zoom; }
 /* Two fingers zoom the image and not the app. One finger steps through the files, or moves an enlarged image. */
 .viewer-stage[data-kind="image"] { touch-action: pan-y; }
@@ -782,8 +782,9 @@ option { background: var(--popover); color: var(--popover-foreground); }
 .pdf-scroll .textLayer { mix-blend-mode: multiply; }
 .pdf-scroll .textLayer .highlight { --highlight-bg-color: color-mix(in oklab, var(--primary) 25%, transparent); --highlight-selected-bg-color: color-mix(in oklab, var(--primary) 60%, transparent); }
 .model-view { display: flex; min-height: 0; flex: 1; flex-direction: column; }
-.model-tools { display: flex; align-items: center; gap: 4px; padding: 6px var(--gutter) 8px; }
-.model-space { position: relative; min-height: 0; flex: 1; }
+.model-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-bottom: 8px; }
+.model-directions { display: flex; gap: 4px; }
+.model-space { position: relative; min-height: 0; flex: 1; border-radius: var(--radius-card); overflow: hidden; }
 .model-space canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .model-space canvas:active { cursor: grabbing; }
 .model-status { position: absolute; inset: 0; display: grid; place-content: center; color: var(--muted-foreground); font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -1256,6 +1257,8 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   .pdf-tools:has(input:not(:placeholder-shown)) .zoom-tools { display: none; }
   /* Two fingers zoom a model, but only this button brings it back. */
   .model-tools .zoom-tools .icon-button { display: none; }
+  .model-directions { flex: 1 0 100%; }
+  .model-directions .button { flex: 1 0 auto; padding: 0 4px; }
   .app-dialog-actions,
   .app-dialog-actions .button { flex: 1; }
   .upload-dropzone-desktop { display: none; }

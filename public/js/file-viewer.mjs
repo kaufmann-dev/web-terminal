@@ -175,7 +175,7 @@ export function createFileViewer({
 
   function placeModel() {
     const view = modelView({ document, url: fileContentUrl(path), name: fileName(path) });
-    place('page', view.element);
+    place('model', view.element);
     model = view;
     view.loaded.catch(({ code }) => {
       if (model === view) placeDownload(MODEL_FAILURES[code] ?? 'This model could not be shown.');
