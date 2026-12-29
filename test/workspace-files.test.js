@@ -642,7 +642,7 @@ test('file content is served inline only as inert types and otherwise as an atta
   assert.equal(image.headers.get('content-type'), 'image/png');
   assert.equal(image.headers.get('content-disposition'), "inline; filename*=UTF-8''image.png");
   assert.equal(image.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(image.headers.get('cache-control'), 'no-store, no-transform');
+  assert.equal(image.headers.get('cache-control'), 'private, no-cache, no-transform');
   assert.match(image.headers.get('content-security-policy'), /^sandbox; default-src 'none'/);
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
 
@@ -689,6 +689,28 @@ test('file content is served inline only as inert types and otherwise as an atta
   assert.equal(unsatisfiable.status, 416);
   assert.equal(unsatisfiable.headers.get('content-range'), 'bytes */6');
   assert.equal(image.headers.get('accept-ranges'), 'bytes');
+
+  // Browsers keep files and ask whether they are still the same.
+  assert.equal(download.headers.get('cache-control'), 'no-store, no-transform');
+  const etag = image.headers.get('etag');
+  const ask = (extra, cookie = headers.Cookie) => fetch(contentUrl(base, directory, 'project', 'image.png'), { headers: { Cookie: cookie, ...extra } });
+  // Not with fetch, which adds a header that asks for the whole file again.
+  const unchanged = await new Promise((resolve, reject) => {
+    http.get(contentUrl(base, directory, 'project', 'image.png'), { headers: { Cookie: headers.Cookie, 'If-None-Match': etag } },
+      (response) => resolve(response.resume())).on('error', reject);
+  });
+  assert.equal(unchanged.statusCode, 304);
+  assert.equal(unchanged.headers.etag, etag);
+  assert.match(unchanged.headers['content-security-policy'], /^sandbox;/);
+  assert.equal((await ask({ 'If-None-Match': etag }, '')).status, 401);
+  assert.equal((await ask({ Range: 'bytes=1-3', 'If-Range': etag })).status, 206);
+  await fs.writeFile(path.join(directory, 'project', 'image.png'), Buffer.concat([png, png]));
+  const changed = await ask({ 'If-None-Match': etag });
+  assert.equal(changed.status, 200);
+  assert.notEqual(changed.headers.get('etag'), etag);
+  const whole = await ask({ Range: 'bytes=1-3', 'If-Range': etag });
+  assert.equal(whole.status, 200, 'a part of the new file does not fit those of the old one');
+  assert.equal((await whole.arrayBuffer()).byteLength, 12);
 
   const empty = await get('empty');
   assert.equal(empty.status, 200);
@@ -804,7 +826,7 @@ test('HTML files open as pages that are cut off from the app and the network', a
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(page.headers.get('cache-control'), 'no-store, no-transform');
+  assert.equal(page.headers.get('cache-control'), 'private, no-cache, no-transform');
   assert.equal(page.headers.get('content-security-policy'), [
     'sandbox allow-scripts allow-forms', "default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval'",
     "style-src 'unsafe-inline'", 'img-src data: blob:', 'media-src data: blob:', 'font-src data:',

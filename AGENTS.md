@@ -207,6 +207,10 @@ bash scripts/start.sh
   File and folder reads require authentication.
 - The deployment's proxy compresses responses and then drops `Content-Length`, despite `no-transform`. Browser code reads
   a file's size from `X-File-Size`. Check downloads behind a compressing proxy, because a local run does not show it.
+- Browsers keep files from the content route, but ask before each use whether they still have the same `ETag`, which also
+  checks the login. Never let them reuse a file without asking. Downloads are not kept, and logout clears what is with
+  `Clear-Site-Data`. The viewer's request for the first byte must stay out of the cache: browsers would then ask for the
+  rest as a part, which the proxy does not compress.
 - Close every `FileHandle` on every path. Node ends the whole process, and with it all sessions, when it collects an
   open one. Send files and archives with `sendStream`, because `pipeline` leaves its source open if the browser has left.
 - Keep Express configured for exactly one trusted proxy hop. Do not use unrestricted `trust proxy`.

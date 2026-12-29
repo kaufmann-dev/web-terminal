@@ -866,7 +866,7 @@ async function load({ force = false } = {}) {
   const superseded = () => sequence !== loadSequence
     || (!force && (editor || saving || dialog.open || revision !== startRevision));
   try {
-    const [response] = await Promise.all([fetch(contentUrl, { cache: 'no-store' }), doc ? null : loadFonts()]);
+    const [response] = await Promise.all([fetch(contentUrl, { cache: 'no-cache' }), doc ? null : loadFonts()]);
     if (!response.ok) {
       throw response.status === 401 ? new Error(SIGN_IN_AGAIN)
         : new Error(response.status === 403 ? 'The server does not have permission to read this file.'

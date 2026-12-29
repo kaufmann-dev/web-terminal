@@ -219,6 +219,8 @@ export function createFileViewer({
     try {
       response = await fetch(fileContentUrl(path), {
         headers: { Range: `bytes=0-${kind ? 0 : MAX_TEXT_BYTES - 1}` },
+        // A kept first byte would make browsers ask for the rest as a part, which proxies do not compress.
+        cache: kind ? 'no-store' : 'default',
         signal: current.signal,
       });
       if (!kind && response.ok && response.headers.get('content-type')?.startsWith('text/plain')) {

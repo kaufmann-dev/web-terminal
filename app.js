@@ -853,12 +853,14 @@ function createWebTerminal(options = {}) {
     }
     const inline = file.type && req.query.download !== '1';
     const filename = encodeFilename(file.name);
+    const etag = `"${file.version}"`;
     res.set({
+      // Browsers keep files, but ask before each use whether they are still the same. That also checks the login.
       // no-transform keeps our own compression from dropping Content-Length and download progress. A proxy may still
       // do that, so scripts read the size of the whole file from X-File-Size.
-      'Cache-Control': 'no-store, no-transform',
+      'Cache-Control': `${req.query.download === '1' ? 'no-store' : 'private, no-cache'}, no-transform`,
+      ETag: etag,
       'Content-Type': inline ? file.type : 'application/octet-stream',
-      'Content-Length': String(file.size),
       'Accept-Ranges': 'bytes',
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${filename}`,
       'X-Content-Type-Options': 'nosniff',
@@ -873,8 +875,14 @@ function createWebTerminal(options = {}) {
       res.set('Content-Security-Policy', preview ? HTML_CSP
         : "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'");
     }
-    // Browsers seek in audio and video with single byte ranges.
-    const ranges = req.range(file.size);
+    if (req.fresh) {
+      await file.handle.close();
+      return res.status(304).end();
+    }
+    res.set('Content-Length', String(file.size));
+    // Browsers seek in audio and video with single byte ranges. A part of a changed file does not fit the parts that
+    // the browser has.
+    const ranges = [undefined, etag].includes(req.get('If-Range')) ? req.range(file.size) : undefined;
     let start = 0;
     let end = file.size - 1;
     if (ranges === -1) {
@@ -1231,6 +1239,8 @@ function createWebTerminal(options = {}) {
       };
       res.clearCookie('terminal.sid', cookieOptions);
       res.clearCookie('terminal.csrf', cookieOptions);
+      // Browsers keep opened files, which are nobody else's business.
+      res.set('Clear-Site-Data', '"cache"');
       return res.json({ success: true, redirect: logoutUrl.href });
     });
   });
