@@ -6,7 +6,7 @@ const { icons } = require('@iconify-json/lucide/icons.json');
 // them by reference, so they need no request and no exception in a Content-Security-Policy.
 const ICON_NAMES = [
   'arrow-down', 'arrow-down-a-z', 'arrow-left', 'arrow-up', 'box', 'calendar', 'calendar-clock', 'camera', 'chevron-down',
-  'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'code', 'corner-left-up', 'download',
+  'chevron-left', 'chevron-right', 'chevron-up', 'clock-arrow-down', 'code', 'corner-left-up', 'cuboid', 'download',
   'ellipsis-vertical', 'external-link', 'eye', 'eye-off', 'file', 'file-code', 'file-spreadsheet', 'file-text', 'folder',
   'funnel', 'gallery-horizontal-end', 'grid-3x3', 'layers', 'log-out', 'menu', 'mic', 'minus', 'moon', 'pencil', 'plus', 'redo-2', 'rotate-ccw-clock', 'search', 'square', 'sun', 'undo-2', 'upload', 'wrap-text', 'x',
 ];

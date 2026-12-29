@@ -53,8 +53,13 @@ export function fittedDistance(aspect) {
 export function fitDepth(camera) {
   const sight = camera.getWorldDirection(camera.position.clone());
   const depth = -camera.position.dot(sight);
-  camera.near = Math.max(depth - RADIUS * MARGIN, RADIUS / 1000);
-  camera.far = Math.max(depth + RADIUS * MARGIN, camera.near * 2);
+  camera.near = depth - RADIUS * MARGIN;
+  camera.far = depth + RADIUS * MARGIN;
+  // An orthographic camera also shows what lies behind it.
+  if (!camera.isOrthographicCamera) {
+    camera.near = Math.max(camera.near, RADIUS / 1000);
+    camera.far = Math.max(camera.far, camera.near * 2);
+  }
   camera.updateProjectionMatrix();
 }
 
@@ -120,6 +125,9 @@ export function createModelView({ document, url, name }) {
   const edgesToggle = iconButton('grid-3x3', 'Show triangle edges');
   edgesToggle.title = 'Show triangle edges (zoom in on fine models)';
   edgesToggle.setAttribute('aria-pressed', 'false');
+  const orthographicToggle = iconButton('cuboid', 'Orthographic view');
+  orthographicToggle.title = 'Orthographic view (without perspective)';
+  orthographicToggle.setAttribute('aria-pressed', 'false');
   const partsToggle = button('button button-small', 'Show the parts');
   partsToggle.hidden = true;
   const status = element('span', 'model-status', 'Loading…');
@@ -133,7 +141,7 @@ export function createModelView({ document, url, name }) {
   const space = element('div', 'model-space', canvas, status);
   const body = element('div', 'model-body', space);
   const root = element('div', 'model-view',
-    element('div', 'model-tools', element('div', 'model-directions', ...views), partsToggle, edgesToggle,
+    element('div', 'model-tools', element('div', 'model-directions', ...views), partsToggle, orthographicToggle, edgesToggle,
       element('div', 'zoom-tools', zoomOut, zoomReset, zoomIn)),
     body);
 
@@ -201,9 +209,11 @@ export function createModelView({ document, url, name }) {
       return { mesh, depthMesh, solid, faint: lambert(colors[index], { transparent: true, opacity: FAINT_OPACITY, depthWrite: false }), shown: true };
     });
 
-    const camera = new three.PerspectiveCamera(FIELD_OF_VIEW);
+    const perspective = new three.PerspectiveCamera(FIELD_OF_VIEW);
+    const orthographic = new three.OrthographicCamera();
     // The controls read this once.
-    camera.up.set(0, 0, 1);
+    for (const { up } of [perspective, orthographic]) up.set(0, 0, 1);
+    let camera = perspective;
     // This light moves with the camera, so that the visible side is never dark.
     const light = new three.DirectionalLight(0xffffff, 2.4);
     light.position.set(-0.5, 0.8, 1);
@@ -211,7 +221,7 @@ export function createModelView({ document, url, name }) {
     const sky = new three.HemisphereLight(0xffffff, 0x8a8f90, 1.1);
     sky.position.set(0, 0, 1);
     const scene = new three.Scene();
-    scene.add(model, camera, sky);
+    scene.add(model, perspective, orthographic, sky);
 
     // A pinch follows the fingers, but a notch of the wheel would hardly zoom at the same speed.
     canvas.addEventListener('wheel', () => { controls.zoomSpeed = WHEEL_ZOOM_SPEED; }, { capture: true, passive: true, signal });
@@ -223,19 +233,39 @@ export function createModelView({ document, url, name }) {
     let frame = 0;
     let fitted = 0;
 
+    // The perspective camera zooms by its distance. The orthographic one stays at the fitted distance.
+    const getZoom = () => (camera === orthographic ? camera.zoom : fitted / controls.getDistance());
+    function setZoom(zoom) {
+      if (camera === orthographic) camera.zoom = zoom;
+      camera.position.sub(controls.target).setLength(camera === orthographic ? fitted : fitted / zoom).add(controls.target);
+      controls.update();
+    }
+
     function draw() {
       frame = 0;
       fitDepth(camera);
       renderer.render(scene, camera);
-      zoomReset.textContent = `${Math.round((fitted / controls.getDistance()) * 100)}%`;
+      zoomReset.textContent = `${Math.round(getZoom() * 100)}%`;
     }
     // Nothing is drawn while nothing changes.
     const requestDraw = () => { frame ||= window.requestAnimationFrame(draw); };
 
     function lookFrom(direction) {
       controls.target.set(0, 0, 0);
-      camera.position.set(...direction).setLength(fitted);
-      controls.update();
+      camera.position.set(...direction);
+      setZoom(1);
+      requestDraw();
+    }
+
+    // What lies at the point around which the model turns keeps its size.
+    function setOrthographic(on) {
+      const zoom = getZoom();
+      const next = on ? orthographic : perspective;
+      next.position.copy(camera.position);
+      next.add(light, light.target);
+      camera = next;
+      controls.object = next;
+      setZoom(zoom);
       requestDraw();
     }
 
@@ -245,16 +275,20 @@ export function createModelView({ document, url, name }) {
       if (!width || !height) return;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
       renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      const before = fitted;
-      fitted = fittedDistance(camera.aspect);
+      const zoom = fitted && getZoom();
+      const aspect = width / height;
+      fitted = fittedDistance(aspect);
       controls.maxDistance = fitted * MAX_FITTED_DISTANCES;
-      if (!before) {
+      controls.minZoom = 1 / MAX_FITTED_DISTANCES;
+      controls.maxZoom = fitted / MIN_DISTANCE;
+      perspective.aspect = aspect;
+      const top = fitted * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
+      Object.assign(orthographic, { left: -top * aspect, right: top * aspect, top, bottom: -top });
+      if (!zoom) {
         lookFrom(START);
         return;
       }
-      camera.position.sub(controls.target).multiplyScalar(fitted / before).add(controls.target);
-      controls.update();
+      setZoom(zoom);
       // Setting the size has cleared the canvas.
       window.cancelAnimationFrame(frame);
       draw();
@@ -375,6 +409,11 @@ export function createModelView({ document, url, name }) {
     zoomIn.addEventListener('click', () => controls.dollyIn(1 / BUTTON_STEP));
     zoomReset.addEventListener('click', () => lookFrom(START));
     views.forEach((view) => view.addEventListener('click', () => lookFrom(VIEWS[view.textContent])));
+    orthographicToggle.addEventListener('click', () => {
+      const on = camera !== orthographic;
+      setOrthographic(on);
+      orthographicToggle.setAttribute('aria-pressed', String(on));
+    });
     edgesToggle.addEventListener('click', () => {
       edges.value = edges.value ? 0 : 1;
       edgesToggle.setAttribute('aria-pressed', String(Boolean(edges.value)));
@@ -385,7 +424,7 @@ export function createModelView({ document, url, name }) {
     const resized = new window.ResizeObserver(resize);
     resized.observe(space);
     status.textContent = '';
-    for (const control of [...views, partsToggle, edgesToggle, zoomOut, zoomReset, zoomIn]) control.disabled = false;
+    for (const control of [...views, partsToggle, orthographicToggle, edgesToggle, zoomOut, zoomReset, zoomIn]) control.disabled = false;
     signal.addEventListener('abort', () => {
       window.cancelAnimationFrame(frame);
       resized.disconnect();
