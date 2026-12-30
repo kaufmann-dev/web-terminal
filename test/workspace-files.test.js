@@ -124,7 +124,10 @@ test('the path of a file lists its folder and names the file', async (t) => {
     const listing = await store.list(target);
     assert.equal(listing.directory, project, target);
     assert.equal(listing.file, 'c2.log', target);
-    assert.ok(listing.files.some(({ name }) => name === 'c2.log'), target);
+    const { version } = listing.files.find(({ name }) => name === 'c2.log');
+    const opened = await store.openFile(path.join(project, 'c2.log'));
+    await opened.handle.close();
+    assert.equal(version, opened.version, 'lists and files name versions alike');
   }
   assert.equal((await store.list('project')).file, undefined);
   await assert.rejects(store.list('project/c2.log/child'), { code: 'ENOTDIR' });

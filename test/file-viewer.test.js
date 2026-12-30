@@ -36,6 +36,10 @@ class FakeElement {
 
   closest() { return null; }
 
+  before(node) { this.preceding = node; }
+
+  matches() { return false; }
+
   contains(node) { return this.children.includes(node); }
 
   scrollIntoView() {}
@@ -76,23 +80,28 @@ async function createViewer(t, responses, options = {}) {
     images.push(image);
     return image;
   };
-  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; }, imageView, ...options });
+  let check;
+  const watch = (_document, _dialog, action) => {
+    check = action;
+    return () => {};
+  };
+  const viewer = createFileViewer({ document, onAuthExpired: () => { expired += 1; }, imageView, watch, ...options });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
-  return { viewer, images, requests, settle, get: (id) => elements[`viewer-${id}`], expired: () => expired };
+  return { viewer, images, requests, settle, check: () => check(), get: (id) => elements[`viewer-${id}`], expired: () => expired };
 }
 
-const file = (type, body = 'x', size = body.length) => new Response(body,
-  { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes 0-${body.length - 1}/${size}` } });
+const file = (type, body = 'x', size = body.length, version = '1') => new Response(body, { status: 206,
+  headers: { 'Content-Type': type, 'Content-Range': `bytes 0-${body.length - 1}/${size}`, 'X-File-Version': version } });
 const list = (...names) => names.map((name) => ({ name, path: `/p/${name}` }));
 
 test('previews are listed in the order they were added, without hidden files', async () => {
   const { fileName, previewItems } = await import('../public/js/file-viewer.mjs');
   assert.equal(fileName('/tmp/a/b.png'), 'b.png');
   assert.deepEqual(previewItems({ directory: '/tmp/p', files: [
-    { name: 'c.png', modified: 1, size: 3 }, { name: 'b.png', modified: 2, size: 2 }, { name: '.x', modified: 0 }, { name: 'a.png', modified: 2, size: 1 },
+    { name: 'c.png', modified: 1, size: 3, version: 'v3' }, { name: 'b.png', modified: 2, size: 2 }, { name: '.x', modified: 0 }, { name: 'a.png', modified: 2, size: 1 },
   ] }), [
-    { name: 'c.png', size: 3, path: '/tmp/p/c.png' }, { name: 'a.png', size: 1, path: '/tmp/p/a.png' },
-    { name: 'b.png', size: 2, path: '/tmp/p/b.png' },
+    { name: 'c.png', size: 3, version: 'v3', path: '/tmp/p/c.png' }, { name: 'a.png', size: 1, version: undefined, path: '/tmp/p/a.png' },
+    { name: 'b.png', size: 2, version: undefined, path: '/tmp/p/b.png' },
   ]);
 });
 
@@ -121,7 +130,7 @@ test('the viewer steps with buttons, arrow keys, and swipes and stops at both en
   assert.equal(get('dialog').open, true);
   const shown = () => [get('title').textContent, get('position').textContent];
   assert.deepEqual(shown(), ['b.png', '2 of 3']);
-  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png');
+  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png?version=1');
 
   get('next').emit('click');
   get('next').emit('click');
@@ -200,7 +209,7 @@ test('the viewer shows every type of file in its own way', async (t) => {
 
   const [video] = await show('a.mp4');
   assert.equal(video.tag, 'video');
-  assert.equal(video.src, '/api/files/content/p/a.mp4#t=0.001');
+  assert.equal(video.src, '/api/files/content/p/a.mp4?version=1#t=0.001');
   video.emit('error');
   assert.equal(get('stage').children[0].children[2].download, 'a.mp4');
   const [table] = await show('a.jsonl');
@@ -338,5 +347,95 @@ test('an answer for a file that is no longer shown is ignored', async (t) => {
   await settle();
   release();
   await settle();
-  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png');
+  assert.equal(get('stage').children[0].url, '/api/files/content/p/b.png?version=1');
+});
+
+test('changed text is replaced where it stands, and its end is followed', async (t) => {
+  let answer = file('text/plain', 'one\n');
+  const { viewer, settle, check, get } = await createViewer(t, () => answer.clone());
+  viewer.open({ items: list('a.log'), index: 0 });
+  await settle();
+  const [text] = get('stage').children;
+  Object.assign(text, { scrollHeight: 100, clientHeight: 40, scrollTop: 60 });
+  await check();
+  assert.deepEqual(text.children, [], 'an unchanged file is left alone');
+
+  answer = file('text/plain', 'one\ntwo\n', undefined, '2');
+  await check();
+  assert.deepEqual(get('stage').children, [text]);
+  assert.deepEqual(text.children, ['two\n'], 'added text leaves the rest and its selection alone');
+  assert.equal(text.scrollTop, 100);
+  text.scrollTop = 10;
+  answer = file('text/plain', 'one\ntwo\nthree\n', 600 * 1024, '3');
+  await check();
+  assert.equal(text.scrollTop, 10);
+  assert.match(text.preceding.textContent, /first 512 KiB of 600/);
+  answer = file('text/plain', 'new', undefined, '4');
+  await check();
+  assert.deepEqual([text.textContent, text.scrollTop, text.preceding.hidden], ['new', 10, true]);
+  assert.equal(get('changed').hidden, true);
+
+  answer = new Response('', { status: 502 });
+  await check();
+  assert.equal(get('changed').hidden, true, 'a restarting server says nothing about the file');
+  answer = new Response('{}', { status: 400 });
+  await check();
+  assert.deepEqual([get('changed').hidden, get('reload').hidden, text.textContent], [false, true, 'new']);
+  answer = file('text/plain', 'back', undefined, '5');
+  await check();
+  assert.deepEqual([get('changed').hidden, text.textContent], [true, 'back']);
+  answer = new Response(null, { status: 416, headers: { 'X-File-Version': '6' } });
+  await check();
+  assert.equal(get('stage').children[0].textContent, 'This file is empty.');
+  answer = file('text/plain', 'again', undefined, '7');
+  await check();
+  assert.equal(get('stage').children[0].textContent, 'again');
+});
+
+test('other changed files are reloaded only on request, and the table looks after itself', async (t) => {
+  let version = '1';
+  const { viewer, images, requests, settle, check, get } = await createViewer(t, () => file('image/png', 'x', 1, version));
+  viewer.open({ items: list('a.png', 'b.jsonl'), index: 0 });
+  await settle();
+  version = '2';
+  await check();
+  assert.deepEqual([get('changed').hidden, get('reload').hidden, images.length], [false, false, 1]);
+  get('reload').emit('click');
+  await settle();
+  assert.equal(get('changed').hidden, true);
+  assert.equal(get('stage').children[0].url, '/api/files/content/p/a.png?version=2');
+  await check();
+  assert.equal(get('changed').hidden, true);
+
+  get('next').emit('click');
+  await settle();
+  const asked = requests.length;
+  version = '3';
+  await check();
+  assert.equal(requests.length, asked);
+});
+
+test('the list follows its folder and keeps the open file', async (t) => {
+  const { viewer, images, settle, check, get } = await createViewer(t, () => file('image/png'));
+  let listed = list('a.png', 'b.png');
+  viewer.open({ items: listed, index: 1, listItems: async () => [...listed] });
+  await settle();
+  const [, open] = get('list').children;
+  const names = () => get('list').children.map((row) => row.title);
+  listed = list('0.png', 'a.png', 'b.png', 'c.png');
+  await check();
+  assert.deepEqual(names(), ['0.png', 'a.png', 'b.png', 'c.png']);
+  assert.equal(get('list').children[2], open, 'unchanged rows stay');
+  assert.equal(get('position').textContent, '3 of 4');
+  assert.equal(images.length, 1);
+
+  listed = list('a.png', 'c.png');
+  await check();
+  assert.deepEqual(names(), ['a.png', 'c.png', 'b.png']);
+  assert.equal(open.attributes['aria-current'], 'true');
+  get('list').children[0].emit('click');
+  await settle();
+  await check();
+  assert.deepEqual(names(), ['a.png', 'c.png']);
+  assert.equal(get('title').textContent, 'a.png');
 });

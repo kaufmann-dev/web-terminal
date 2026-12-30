@@ -129,6 +129,11 @@ bash scripts/start.sh
   720px a list of all files stands beside the open one; its thumbnails are the image files themselves, loaded
   lazily and only up to 5 MiB.
   A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
+- An open folder, the viewer's list, and the open file are checked every three seconds through `checkWhileOpen` in
+  `public/js/dialogs.mjs`, only in the topmost dialog of a visible page. The viewer compares `X-File-Version`: it
+  replaces changed text at once and follows its end, but offers **Reload** for everything else, because reloading would
+  lose the zoom, the page, or the playback position. A framed table checks its file itself. Redrawn lists keep their
+  scroll position and focus, and never change while a row is pressed.
 - Images and PDFs zoom alike: with buttons, Ctrl and the wheel, and two fingers. `public/js/image-view.mjs` does it for
   images, whose buttons are in the viewer's header, and shares its wheel handling with `pdf-view.mjs`.
 - Show PDFs in the viewer with the exact `pdfjs-dist` dependency and its `PDFViewer` component, in
@@ -212,7 +217,8 @@ bash scripts/start.sh
 - The deployment's proxy compresses responses and then drops `Content-Length`, despite `no-transform`. Browser code reads
   a file's size from `X-File-Size`. Check downloads behind a compressing proxy, because a local run does not show it.
 - Browsers keep files from the content route, but ask before each use whether they still have the same `ETag`, which also
-  checks the login. Never let them reuse a file without asking. Downloads are not kept, and logout clears what is with
+  checks the login. Never let them reuse a file without asking. Pictures still in the page are reused without asking, so
+  give images and media the `version` that `fileContentUrl` adds to the address. Downloads are not kept, and logout clears what is with
   `Clear-Site-Data`. The viewer's request for the first byte must stay out of the cache: browsers would then ask for the
   rest as a part, which the proxy does not compress.
 - Close every `FileHandle` on every path. Node ends the whole process, and with it all sessions, when it collects an

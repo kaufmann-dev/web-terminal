@@ -1,10 +1,11 @@
-import { isPlainClick } from './dialogs.mjs';
+import { checkWhileOpen, isPlainClick } from './dialogs.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { fileContentUrl, fileKind, fileOpenUrl } from './workspace-file-urls.mjs';
 
 // A folder that loads faster than this shows no loading state, and a dialog opens with its list.
 const LOADING_DELAY_MS = 150;
 const OPEN_WAIT_MS = 200;
+const CHECK_TIMEOUT_MS = 30_000;
 
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes || 0)} B`;
@@ -105,6 +106,8 @@ export function createFolderBrowser({
   let loading = false;
   let browseSequence = 0;
   let editingPath = false;
+  // Whether the shown folder has disappeared since it was opened.
+  let missing = false;
   // Dotfiles are hidden and entries sort by name by default; both choices last until the page reloads.
   let showHidden = false;
   let sortBy = 'name';
@@ -217,9 +220,11 @@ export function createFolderBrowser({
 
   const pathOf = ({ name }) => `${directory.replace(/\/$/, '')}/${name}`;
 
-  // The viewer steps through the files as listed.
+  // The viewer steps through the files as listed, and asks for them again to notice changes.
   function openListed(listed, index) {
-    openFiles({ items: listed.map((item) => ({ name: item.name, size: item.size, path: pathOf(item) })), index });
+    const itemsOf = (shown) => shown.map((item) => (
+      { name: item.name, size: item.size, version: item.version, path: pathOf(item) }));
+    openFiles({ items: itemsOf(listed), index, listItems: async () => itemsOf(visible((await requestFolder()).files)) });
   }
 
   function fileEntry(file, index, listed) {
@@ -300,11 +305,54 @@ export function createFolderBrowser({
     openListed(shown, index);
   }
 
+  // The content of the shown folder as it is now.
+  async function requestFolder() {
+    const data = await apiRequest(`/api/files?${new URLSearchParams({ path: directory })}`,
+      { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+    if (data.directory !== directory) throw new Error('The folder was replaced.');
+    return data;
+  }
+
+  const rowKey = (node) => node.getAttribute('href') ?? node.title;
+
+  // Redraws the list if the folder has changed, and keeps the filter, the scroll position, and the focus.
+  async function check() {
+    if (!directory || browsing || fields.disabled) return;
+    const sequence = browseSequence;
+    let data;
+    try {
+      data = await requestFolder();
+    } catch (failure) {
+      if (sequence !== browseSequence || failure.status !== 400) return;
+      missing = true;
+      setError('This folder no longer exists.');
+      return;
+    }
+    if (sequence !== browseSequence) return;
+    if (missing) setError();
+    missing = false;
+    const listedFiles = openFiles ? data.files : [];
+    // A row that is replaced while it is pressed would miss its click.
+    if (JSON.stringify([data.directories, listedFiles]) === JSON.stringify([directories, files])
+      || list.matches(':active')) return;
+    directories = data.directories;
+    files = listedFiles;
+    const { scrollTop } = list;
+    const focused = list.contains(document.activeElement) ? rowKey(document.activeElement) : null;
+    renderEntries();
+    list.scrollTop = scrollTop;
+    if (focused !== null) {
+      ([...list.querySelectorAll('a, button')].find((node) => rowKey(node) === focused) ?? editPath)
+        .focus({ preventScroll: true });
+    }
+  }
+
   // Resolves to the folder that is shown then, or to nothing if it failed or another one was opened meanwhile.
   async function browse(path = '', { sessionId, focusFolders = false, refresh = false } = {}) {
     const sequence = ++browseSequence;
     browsing = true;
     loading = false;
+    missing = false;
     setError();
     renderLocation();
     renderEntries();
@@ -386,6 +434,7 @@ export function createFolderBrowser({
   });
   renderLocation();
   renderEntries();
+  const startChecking = checkWhileOpen(document, form.closest('dialog'), check);
 
   return {
     browse,
@@ -395,8 +444,11 @@ export function createFolderBrowser({
     // Whether the shown folder is the one that an action beside the browser is for.
     get settled() { return Boolean(directory) && !browsing && !editingPath; },
     setDisabled(disabled) { fields.disabled = disabled; },
-    // The breadcrumbs can only scroll to the current folder once they are visible.
-    shown: renderLocation,
+    // To be called when the dialog has opened: the breadcrumbs can only scroll to the current folder once visible.
+    shown() {
+      renderLocation();
+      startChecking();
+    },
     stopEditingPath() {
       if (!editingPath) return;
       editingPath = false;

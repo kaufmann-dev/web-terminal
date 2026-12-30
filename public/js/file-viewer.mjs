@@ -1,4 +1,4 @@
-import { closeOnOutsideClick } from './dialogs.mjs';
+import { checkWhileOpen, closeOnOutsideClick } from './dialogs.mjs';
 import { formatBytes, isHidden } from './folder-browser.mjs';
 import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { createImageView } from './image-view.mjs';
@@ -9,6 +9,9 @@ import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType
 const MAX_TEXT_BYTES = 512 * 1024;
 // A file that arrives faster than this replaces the previous one without a loading note.
 const LOADING_DELAY_MS = 150;
+const CHECK_TIMEOUT_MS = 30_000;
+// This close to its end, a text follows the lines that are added to it.
+const FOLLOW_PX = 24;
 const MIN_SWIPE_PX = 48;
 const PAN_STEP_PX = 80;
 const MODEL_FAILURES = {
@@ -25,8 +28,11 @@ export const fileName = (path) => path.slice(path.lastIndexOf('/') + 1);
 export function previewItems({ directory, files }) {
   return files.filter((file) => !isHidden(file))
     .sort((a, b) => a.modified - b.modified || a.name.localeCompare(b.name))
-    .map(({ name, size }) => ({ name, size, path: `${directory}/${name}` }));
+    .map(({ name, size, version }) => ({ name, size, version, path: `${directory}/${name}` }));
 }
+
+// The server's answers for a file that is missing or may not be read. Others come from a server that is restarting.
+const isUnavailable = (status) => status === 400 || status === 403;
 
 function failureMessage(status) {
   if (status === 400 || status === 404) return 'This file is unavailable. It may have been moved or deleted.';
@@ -37,6 +43,7 @@ function failureMessage(status) {
 // Shows files of any type in one dialog and steps through a list of them.
 export function createFileViewer({
   document, onAuthExpired, imageView = createImageView, pdfView = createPdfView, modelView = createModelView,
+  watch = checkWhileOpen,
 }) {
   const window = document.defaultView;
   const get = (id) => document.getElementById(id);
@@ -52,15 +59,26 @@ export function createFileViewer({
   const download = get('viewer-download');
   const openLink = get('viewer-open');
   const editLink = get('viewer-edit');
+  const changed = get('viewer-changed');
+  const changedText = get('viewer-changed-text');
+  const reload = get('viewer-reload');
   const zoom = {
     tools: get('viewer-zoom'), zoomOut: get('viewer-zoom-out'), level: get('viewer-zoom-level'), zoomIn: get('viewer-zoom-in'),
   };
   let items = [];
   let index = 0;
+  // Asks for the items again, if they come from a folder.
+  let listItems = null;
+  // The rows of the list by the item they show, so that unchanged ones stay when the list changes.
+  let rows = new Map();
   // Differs from the item's path after a link inside a Markdown file was followed.
   let path = '';
   let showSource = false;
   let request = null;
+  let loaded = false;
+  // The version of the file on the stage: null if the file was unavailable, undefined if it is not known.
+  let version;
+  let text = null;
   let image = null;
   let pdf = null;
   let model = null;
@@ -73,6 +91,7 @@ export function createFileViewer({
   };
 
   function clearStage() {
+    text = null;
     image?.destroy();
     image = null;
     zoom.tools.hidden = true;
@@ -114,7 +133,7 @@ export function createFileViewer({
 
   function placeImage() {
     const view = imageView({
-      document, stage, controls: zoom, url: fileContentUrl(path), name: fileName(path),
+      document, stage, controls: zoom, url: fileContentUrl(path, { version }), name: fileName(path),
       onError: () => placeDownload('Your browser cannot show this image.'),
     });
     place('image', view.element);
@@ -132,7 +151,7 @@ export function createFileViewer({
       if (media.isConnected) placeDownload(`Your browser cannot play this ${kind === 'video' ? 'video' : 'audio file'}.`);
     });
     // iOS shows no picture before playback unless the address names a position.
-    media.src = fileContentUrl(path) + (kind === 'video' ? '#t=0.001' : '');
+    media.src = fileContentUrl(path, { version }) + (kind === 'video' ? '#t=0.001' : '');
     place(kind, media);
   }
 
@@ -151,6 +170,8 @@ export function createFileViewer({
         if (!linked || linked === path || !frame.isConnected) return;
         path = linked;
         frame.title = fileName(path);
+        version = undefined;
+        renderChanged();
         renderHeader();
       });
     }
@@ -182,11 +203,43 @@ export function createFileViewer({
     });
   }
 
+  const cutNote = (size) => `Only the first 512 KiB of ${formatBytes(size)} are shown.`;
+
   function placeText(bytes, size) {
-    const text = element('pre', 'code-block viewer-text', new TextDecoder().decode(bytes, { stream: true }));
-    text.tabIndex = 0;
+    const content = new TextDecoder().decode(bytes, { stream: true });
+    const node = element('pre', 'code-block viewer-text', content);
+    node.tabIndex = 0;
+    const note = size > bytes.byteLength ? element('p', 'viewer-note', cutNote(size)) : null;
+    place('page', ...(note ? [note] : []), node);
+    text = { node, content, note };
+  }
+
+  // Added text leaves the rest alone, and with it a selection. A reader at the end of the text stays there.
+  function updateText(bytes, size) {
+    const content = new TextDecoder().decode(bytes, { stream: true });
+    const { node } = text;
+    const { scrollTop } = node;
+    const added = content.startsWith(text.content);
+    const follow = added && node.scrollHeight - node.clientHeight - scrollTop <= FOLLOW_PX;
+    if (!added) node.textContent = content;
+    else if (content.length > text.content.length) node.append(content.slice(text.content.length));
+    text.content = content;
     const cut = size > bytes.byteLength;
-    place('page', ...(cut ? [element('p', 'viewer-note', `Only the first 512 KiB of ${formatBytes(size)} are shown.`)] : []), text);
+    if (cut && !text.note) {
+      text.note = element('p', 'viewer-note');
+      node.before(text.note);
+    }
+    if (text.note) {
+      text.note.textContent = cut ? cutNote(size) : '';
+      text.note.hidden = !cut;
+    }
+    node.scrollTop = follow ? node.scrollHeight : scrollTop;
+  }
+
+  function renderChanged(message = '', { canReload = false } = {}) {
+    changedText.textContent = message;
+    reload.hidden = !canReload;
+    changed.hidden = !message;
   }
 
   function renderHeader() {
@@ -205,22 +258,25 @@ export function createFileViewer({
     openLink.hidden = !editLink.hidden || kind === 'model';
   }
 
-  // Asks for the start of the file first: that tells whether it is still there, its size, and its type.
-  async function load() {
+  // Asks for the start of the file first: that tells whether it is still there, its size, and its type. With `update` the
+  // shown text stays until the new one takes its place.
+  async function load({ update = false } = {}) {
     request?.abort();
+    loaded = false;
     const current = new AbortController();
     request = current;
     const stale = () => request !== current;
     const kind = showSource ? null : fileKind(path);
     renderHeader();
-    const loadingTimer = setTimeout(() => placeNote('Loading…'), LOADING_DELAY_MS);
+    if (!update) renderChanged();
+    const loadingTimer = update ? null : setTimeout(() => placeNote('Loading…'), LOADING_DELAY_MS);
     let response;
     let bytes;
     try {
       response = await fetch(fileContentUrl(path), {
         headers: { Range: `bytes=0-${kind ? 0 : MAX_TEXT_BYTES - 1}` },
         // A kept first byte would make browsers ask for the rest as a part, which proxies do not compress.
-        cache: kind ? 'no-store' : 'default',
+        cache: kind || update ? 'no-store' : 'default',
         signal: current.signal,
       });
       if (!kind && response.ok && response.headers.get('content-type')?.startsWith('text/plain')) {
@@ -231,6 +287,11 @@ export function createFileViewer({
     }
     clearTimeout(loadingTimer);
     if (stale()) return;
+    loaded = true;
+    // The next check tries again.
+    if (update && !response.ok && ![401, 416].includes(response.status)) return;
+    version = isUnavailable(response.status) ? null : response.headers?.get('X-File-Version') ?? undefined;
+    renderChanged();
     if (response.status === 401) {
       onAuthExpired();
     } else if (response.status === 416) {
@@ -239,7 +300,8 @@ export function createFileViewer({
       placeNote(failureMessage(response.status));
     } else {
       const size = Number(response.headers.get('content-range')?.split('/')[1]) || 0;
-      if (bytes) placeText(bytes, size);
+      if (bytes && update && text) updateText(bytes, size);
+      else if (bytes) placeText(bytes, size);
       else if (kind === 'image') placeImage();
       else if (kind === 'video' || kind === 'audio') placeMedia(kind);
       else if (kind && filePreviewType(path)) placeFrame(kind);
@@ -252,10 +314,75 @@ export function createFileViewer({
     }
   }
 
-  function show(target) {
-    index = target;
-    path = items[index].path;
-    showSource = false;
+  // Text that has changed is replaced at once. Reloading anything else would lose the zoom, the page, or the position
+  // in a video, so that is left to the user.
+  async function checkFile() {
+    if (!loaded) return;
+    const current = request;
+    const checked = path;
+    const empty = stage.dataset.kind === 'note';
+    // The table looks for changes itself.
+    if (!empty && !showSource && fileKind(path) === 'jsonl') return;
+    let response;
+    try {
+      response = await fetch(fileContentUrl(path),
+        { headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+    } catch {
+      return;
+    }
+    if (request !== current || path !== checked) return;
+    if (response.status === 401) {
+      onAuthExpired();
+      return;
+    }
+    const unavailable = isUnavailable(response.status);
+    const found = response.headers.get('X-File-Version');
+    if (!found && !unavailable) return;
+    if (empty) {
+      if (found !== version) await load();
+    } else if (unavailable) {
+      renderChanged('This file is no longer available.');
+    } else {
+      version ??= found;
+      if (found === version) renderChanged();
+      else if (text) await load({ update: true });
+      else renderChanged('This file has changed.', { canReload: true });
+    }
+  }
+
+  async function checkItems() {
+    const source = listItems;
+    if (!source) return;
+    const listed = await source().catch(() => null);
+    // A row that is replaced while it is pressed would miss its click.
+    if (!listed || listItems !== source || list.matches(':active')) return;
+    const open = items[index];
+    let position = listed.findIndex((item) => item.path === open.path);
+    if (position === -1) {
+      // The open file stays in the list until another one is opened.
+      position = Math.min(index, listed.length);
+      listed.splice(position, 0, open);
+    }
+    if (JSON.stringify(listed) === JSON.stringify(items)) return;
+    const focused = items[[...list.children].indexOf(document.activeElement)]?.path;
+    const { scrollTop } = list;
+    items = listed;
+    index = position;
+    renderList();
+    renderPosition();
+    list.scrollTop = scrollTop;
+    if (focused) {
+      const target = items.findIndex((item) => item.path === focused);
+      list.children[target === -1 ? index : target]?.focus({ preventScroll: true });
+    }
+  }
+
+  const startChecking = watch(document, dialog, async () => {
+    await checkItems();
+    await checkFile();
+  });
+
+  function renderPosition() {
     footer.hidden = items.length < 2;
     position.textContent = `${index + 1} of ${items.length}`;
     // Not `disabled`, which would drop the keyboard focus at either end.
@@ -265,6 +392,13 @@ export function createFileViewer({
       if (target === index) row.setAttribute('aria-current', 'true');
       else row.removeAttribute('aria-current');
     });
+  }
+
+  function show(target) {
+    index = target;
+    path = items[index].path;
+    showSource = false;
+    renderPosition();
     list.children[index]?.scrollIntoView({ block: 'nearest' });
     return load();
   }
@@ -289,14 +423,22 @@ export function createFileViewer({
   // Lists all files next to the open one. Phones have no room for it and hide it.
   function renderList() {
     list.hidden = items.length < 2;
-    list.replaceChildren(...(list.hidden ? [] : items.map((item, target) => {
-      const row = element('button', 'viewer-row');
-      row.type = 'button';
-      row.title = item.name;
-      row.append(thumbnail(item, fileContentUrl(item.path)), element('span', 'viewer-row-name', item.name));
-      row.addEventListener('click', () => show(target));
-      return row;
-    })));
+    const previousRows = rows;
+    rows = new Map(list.hidden ? [] : items.map((item) => {
+      const key = JSON.stringify(item);
+      return [key, previousRows.get(key) ?? listRow(item)];
+    }));
+    list.replaceChildren(...rows.values());
+  }
+
+  function listRow(item) {
+    const row = element('button', 'viewer-row');
+    row.type = 'button';
+    row.title = item.name;
+    row.append(thumbnail(item, fileContentUrl(item.path, { version: item.version })),
+      element('span', 'viewer-row-name', item.name));
+    row.addEventListener('click', () => show(items.findIndex(({ path: target }) => target === item.path)));
+    return row;
   }
 
   function step(offset) {
@@ -309,6 +451,11 @@ export function createFileViewer({
   next.addEventListener('click', () => step(1));
   sourceToggle.addEventListener('click', () => {
     showSource = !showSource;
+    load();
+  });
+  reload.addEventListener('click', () => {
+    // The button disappears, and the arrow keys need the focus in the dialog.
+    get('viewer-close').focus({ preventScroll: true });
     load();
   });
   get('viewer-close').addEventListener('click', () => dialog.close());
@@ -347,17 +494,22 @@ export function createFileViewer({
   dialog.addEventListener('close', () => {
     request?.abort();
     request = null;
+    loaded = false;
+    listItems = null;
     clearStage();
+    rows.clear();
     list.replaceChildren();
   });
 
   return {
     open(options) {
       items = options.items;
+      listItems = options.listItems ?? null;
       clearStage();
       renderList();
       if (!dialog.open) dialog.showModal();
       show(options.index);
+      startChecking();
     },
   };
 }

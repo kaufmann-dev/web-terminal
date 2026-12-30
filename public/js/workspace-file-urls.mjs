@@ -44,9 +44,11 @@ export function fileKind(path) {
   return type ? type.split('/')[0] : filePreviewType(path);
 }
 
-export function fileContentUrl(path, { download = false } = {}) {
+// The server ignores `version`. It gives a changed picture an address of its own, because browsers take a picture that
+// is still in the page for the new one without asking.
+export function fileContentUrl(path, { download = false, version = null } = {}) {
   const encoded = path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-  return `${CONTENT_PATH}${encoded}${download ? '?download=1' : ''}`;
+  return `${CONTENT_PATH}${encoded}${download ? '?download=1' : version ? `?version=${version}` : ''}`;
 }
 
 export function fileOpenUrl(path) {

@@ -7,7 +7,7 @@ import { enteredDate, shownText } from './jsonl-dates.mjs';
 import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './jsonl-cells.mjs';
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
-import { bindSearchShortcut, closeOnOutsideClick } from './dialogs.mjs';
+import { bindSearchShortcut, CHECK_INTERVAL_MS, closeOnOutsideClick } from './dialogs.mjs';
 import { icon } from './icons.mjs';
 import { bindTheme } from './theme.mjs';
 
@@ -1063,6 +1063,8 @@ get('more').addEventListener('click', () => {
 get('alert-action').addEventListener('click', () => alertAction());
 
 window.addEventListener('focus', () => load());
+// Nothing can be edited in the file viewer, so the table follows the file there.
+if (readOnly) setInterval(() => { if (!document.hidden) load(); }, CHECK_INTERVAL_MS);
 document.addEventListener('visibilitychange', () => {
   // Phones can suspend the page without a blur event.
   if (document.hidden) finishEditing({ focusInvalid: false });

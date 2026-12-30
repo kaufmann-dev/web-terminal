@@ -226,7 +226,7 @@ class WorkspaceFileStore {
         }))).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
       const [directories, files] = await Promise.all([
         describe('isDirectory'),
-        describe('isFile', (stats) => ({ size: stats.size })),
+        describe('isFile', (stats) => ({ size: stats.size, version: fileVersion(stats) })),
       ]);
       if (file !== undefined && !files.some(({ name }) => name === file)) {
         throw new UploadError(400, 'Choose a folder or a regular file.');

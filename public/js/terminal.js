@@ -1318,7 +1318,8 @@
   async function openPreviews() {
     setSessionError('');
     try {
-      const items = await listPreviews(activePreviews().directory);
+      const { directory } = activePreviews();
+      const items = await listPreviews(directory);
       if (!items.length) {
         await refreshSessions();
         return;
@@ -1326,7 +1327,7 @@
       setSidebarOpen(false);
       // Closing the viewer returns the focus, which the hidden session list cannot take.
       if (mobileLayoutQuery.matches) sidebarToggle.focus({ preventScroll: true });
-      viewer.open({ items, index: items.length - 1 });
+      viewer.open({ items, index: items.length - 1, listItems: () => listPreviews(directory) });
     } catch (err) {
       setSessionError(err.message);
     }
@@ -1340,7 +1341,8 @@
       items = await listPreviews(directory).catch(() => []);
     }
     const index = items.findIndex((item) => item.path === path);
-    viewer.open(index === -1 ? { items: [{ name: fileName(path), path }], index: 0 } : { items, index });
+    viewer.open(index === -1 ? { items: [{ name: fileName(path), path }], index: 0 }
+      : { items, index, listItems: () => listPreviews(directory) });
   }
 
   function renderPreviews() {
