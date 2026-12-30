@@ -115,6 +115,23 @@ test('browsing starts at the workspace, resolves relative paths there, and reach
   assert.equal((await fs.stat(empty.path)).size, 0);
 });
 
+test('the path of a file lists its folder and names the file', async (t) => {
+  const { directory, root, store } = await workspace(t);
+  const project = path.join(directory, 'project');
+  await fs.writeFile(path.join(project, 'c2.log'), 'log');
+  await fs.symlink(path.join(project, 'c2.log'), path.join(root, 'outside', 'link'));
+  for (const target of ['project/c2.log', path.join(project, 'c2.log'), path.join(root, 'outside', 'link')]) {
+    const listing = await store.list(target);
+    assert.equal(listing.directory, project, target);
+    assert.equal(listing.file, 'c2.log', target);
+    assert.ok(listing.files.some(({ name }) => name === 'c2.log'), target);
+  }
+  assert.equal((await store.list('project')).file, undefined);
+  await assert.rejects(store.list('project/c2.log/child'), { code: 'ENOTDIR' });
+  await assert.rejects(store.list('project/missing.log'), { code: 'ENOENT' });
+  await assert.rejects(store.list('/dev/null'), { status: 400 });
+});
+
 test('leading ~ and ~/ resolve against the home directory without affecting literal names', async (t) => {
   const { directory, root, store: defaultStore } = await workspace(t);
   const home = path.join(root, 'home');
@@ -402,6 +419,9 @@ test('upload API enforces authentication, CSRF, MIME type and filename conflicts
   const listing = await fetch(`${base}/api/files?path=project`, { headers });
   assert.equal(listing.status, 200);
   assert.equal(listing.headers.get('cache-control'), 'no-store');
+  const missing = await fetch(`${base}/api/files?path=missing.log`, { headers });
+  assert.equal(missing.status, 400);
+  assert.deepEqual(await missing.json(), { error: 'This path does not exist.' });
   const upload = await apiUpload(base, headers, { directory: 'project', filename: 'file.json', data: '{"test":true}' });
   assert.equal(upload.status, 201);
   assert.equal(upload.headers.get('cache-control'), 'no-store');
@@ -470,7 +490,7 @@ test('file, archive, and upload APIs resolve ~ and ~/ against TERMINAL_HOME', as
 
   const missing = await list('~/missing');
   assert.equal(missing.status, 400);
-  assert.deepEqual(await missing.json(), { error: 'Choose an existing folder.' });
+  assert.deepEqual(await missing.json(), { error: 'This path does not exist.' });
 
   const archive = await fetch(`${base}/api/files/archive?${new URLSearchParams({ path: '~/notes' })}`,
     { headers: { Cookie: headers.Cookie } });

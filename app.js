@@ -809,7 +809,8 @@ function createWebTerminal(options = {}) {
       }
       return res.json(await workspaceFileStore.list(requestedPath));
     } catch (error) {
-      const failure = uploadError(error);
+      const failure = ['ENOENT', 'ENOTDIR'].includes(error.code)
+        ? new UploadError(400, 'This path does not exist.') : uploadError(error);
       return res.status(failure.status).json({ error: failure.message });
     }
   });

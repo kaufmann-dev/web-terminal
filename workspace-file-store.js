@@ -201,8 +201,18 @@ class WorkspaceFileStore {
     }
   }
 
+  // The path of a regular file lists the folder that holds it and names the file.
   async list(value) {
-    const target = await this.openDirectory(value);
+    let target;
+    let file;
+    try {
+      target = await this.openDirectory(value);
+    } catch (error) {
+      if (error.code !== 'ENOTDIR') throw error;
+      const filePath = await fs.realpath(path.resolve(this.directory, this.expandHome(value)));
+      file = path.basename(filePath);
+      target = await this.openDirectory(path.dirname(filePath));
+    }
     try {
       const entries = await fs.readdir(target.anchoredPath, { withFileTypes: true });
       const describe = async (type, details) => (await Promise.all(entries.filter((entry) => entry[type]())
@@ -218,7 +228,10 @@ class WorkspaceFileStore {
         describe('isDirectory'),
         describe('isFile', (stats) => ({ size: stats.size })),
       ]);
-      return { directory: target.directory, directories, files };
+      if (file !== undefined && !files.some(({ name }) => name === file)) {
+        throw new UploadError(400, 'Choose a folder or a regular file.');
+      }
+      return { directory: target.directory, directories, files, file };
     } finally {
       await target.handle.close();
     }

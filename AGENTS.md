@@ -245,6 +245,7 @@ bash scripts/start.sh
 - The Files dialog opens in the active terminal's working directory, else in `TERMINAL_WORKDIR`. It
   omits symlinks from lists, shows hidden entries only while the eye button is on, and lists
   folders before files, each sorted by name by default or newest-first while the sort toggle is on.
+  Typing the path of a file shows its folder and opens it in the viewer; the New session dialog only shows the folder.
 - The Files and New session dialogs show the same folder browser, `public/js/folder-browser.mjs`, from the template in
   `views/terminal.html`. Change it there and never copy it. The New session dialog, `public/js/session-folder.mjs`, opens
   in the home folder and lists folders only, below the ones in which sessions were started last. `recent-folders.js`

@@ -36,7 +36,7 @@ left off: your shells keep running when you close the tab.
 | Paste text or an image | `Ctrl+V` (`Ctrl+Shift+V` for text only)                                                     |
 | Open a link            | Click it in the terminal                                                                    |
 | Dictate                | **Dictate**, speak, stop, then press Enter yourself                                         |
-| Open a file            | **Files**, then click it; `Ctrl`+click opens a new tab                                      |
+| Open a file            | **Files**, then click it or type its path; `Ctrl`+click opens a new tab                     |
 | See an agent's results | **Previews**, or click the link in the terminal                                             |
 | Show a file yourself   | `cp file "$WEB_TERMINAL_PREVIEWS"`                                                          |
 | Search                 | `Ctrl+K` in **Files** and in tables                                                         |

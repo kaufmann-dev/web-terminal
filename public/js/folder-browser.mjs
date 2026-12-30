@@ -198,7 +198,7 @@ export function createFolderBrowser({
   }
 
   function folderEntry({ name, modified }) {
-    const target = `${directory.replace(/\/$/, '')}/${name}`;
+    const target = pathOf({ name });
     const entry = folderRow(name, target, 'folder', { modified });
     if (openFiles) {
       const download = element('a', '', 'icon-button');
@@ -215,9 +215,14 @@ export function createFolderBrowser({
     return entry;
   }
 
+  const pathOf = ({ name }) => `${directory.replace(/\/$/, '')}/${name}`;
+
   // The viewer steps through the files as listed.
+  function openListed(listed, index) {
+    openFiles({ items: listed.map((item) => ({ name: item.name, size: item.size, path: pathOf(item) })), index });
+  }
+
   function fileEntry(file, index, listed) {
-    const pathOf = ({ name }) => `${directory.replace(/\/$/, '')}/${name}`;
     const filePath = pathOf(file);
     const entry = element('div', '', 'files-entry');
     const link = element('a');
@@ -228,7 +233,7 @@ export function createFolderBrowser({
     link.addEventListener('click', (event) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
-      openFiles({ items: listed.map((item) => ({ name: item.name, size: item.size, path: pathOf(item) })), index });
+      openListed(listed, index);
     });
     const ownIcon = PREVIEW_ICONS[fileKind(file.name)];
     fillRow(link, ownIcon ?? 'file', file.name, { size: file.size, modified: file.modified, opens: Boolean(ownIcon) });
@@ -260,9 +265,11 @@ export function createFolderBrowser({
     }
   }
 
+  const listed = (items) => (showHidden ? items : items.filter((item) => !isHidden(item)));
+  const visible = (items) => sortEntries(filterEntries(listed(items), filter.value), sortBy);
+
   function renderEntries() {
     const entries = [...directories, ...files];
-    const listed = (items) => (showHidden ? items : items.filter((item) => !isHidden(item)));
     const listedCount = listed(entries).length;
     const hiddenCount = entries.filter(isHidden).length;
     list.replaceChildren();
@@ -274,7 +281,6 @@ export function createFolderBrowser({
     }
     if (!directory) return;
     const parent = parentDirectory(directory);
-    const visible = (items) => sortEntries(filterEntries(listed(items), filter.value), sortBy);
     const rows = [...visible(directories).map(folderEntry), ...visible(files).map(fileEntry)];
     const leading = leadingRows({ directory, query: filter.value });
     list.append(...leading, ...(parent ? [parentEntry(parent)] : []), ...rows);
@@ -284,6 +290,14 @@ export function createFolderBrowser({
     } else if (!rows.length && !leading.length) {
       list.append(element('p', 'Nothing matches the filter.', 'files-note'));
     }
+  }
+
+  // Opens a file whose path was typed. Its row has the focus first, so that closing the viewer returns there.
+  function openTyped(name) {
+    const shown = visible(files);
+    const index = shown.findIndex((file) => file.name === name);
+    list.querySelectorAll('a.files-row')[index].focus();
+    openListed(shown, index);
   }
 
   // Resolves to the folder that is shown then, or to nothing if it failed or another one was opened meanwhile.
@@ -301,6 +315,7 @@ export function createFolderBrowser({
       renderEntries();
     }, LOADING_DELAY_MS);
     let succeeded = false;
+    let typedFile;
     try {
       const location = new URLSearchParams(sessionId ? { session: sessionId } : { path });
       const data = await apiRequest(`/api/files?${location}`);
@@ -309,6 +324,9 @@ export function createFolderBrowser({
       directories = data.directories;
       files = openFiles ? data.files : [];
       filter.value = '';
+      // Leaving the path editor or closing the dialog while the folder loaded keeps the file closed.
+      if (openFiles && editingPath) typedFile = data.file;
+      if (typedFile && isHidden({ name: typedFile })) showHidden = true;
       succeeded = true;
     } catch (failure) {
       if (sequence !== browseSequence) return undefined;
@@ -322,7 +340,9 @@ export function createFolderBrowser({
         renderLocation();
         renderEntries();
         onChange();
-        if (succeeded && focusFolders) {
+        if (typedFile) {
+          openTyped(typedFile);
+        } else if (succeeded && focusFolders) {
           (list.querySelector('button') || editPath).focus({ preventScroll: true });
         }
       }
