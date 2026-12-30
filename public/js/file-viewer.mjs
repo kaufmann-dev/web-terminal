@@ -17,6 +17,7 @@ const PAN_STEP_PX = 80;
 const MODEL_FAILURES = {
   damaged: 'This STL file is damaged.',
   empty: 'This STL file contains no model.',
+  interrupted: 'The connection was lost while this model was loading.',
   unsupported: 'Your browser cannot show 3D models.',
 };
 // Thumbnails are the files themselves, so larger images get an icon.

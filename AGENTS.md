@@ -142,7 +142,8 @@ bash scripts/start.sh
   its scripting, forms, or editors, and allow WebAssembly only in the worker, through the policy of its file.
 - Show STL files in the viewer with the exact `three` dependency, in `public/js/model-view.mjs`; load it with the first
   model only. `public/js/stl-reader.mjs` reads them in a worker into the file's own buffer and leaves out the stored
-  normals, because files reach 100 MB and phones have little memory. Draw only when something changes. Draw triangle
+  normals, because files reach 100 MB and phones have little memory. Phones also lose the connection during such
+  downloads, so the worker continues them with `Range` and `If-Range`. Draw only when something changes. Draw triangle
   edges in the shader: `material.wireframe` builds a huge index on the main thread and turns flat shading off.
   `destroy` must release the WebGL context, because browsers keep only a few and every file gets its own. The content
   route treats STL files like any other file.
