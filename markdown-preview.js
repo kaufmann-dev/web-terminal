@@ -279,7 +279,7 @@ async function readMarkdownPreview(file, documentPath) {
   const body = frontmatter ? text.slice(frontmatter[0].length) : text;
   const content = (frontmatter ? renderFrontmatter(frontmatter[1]) : '')
     + markdown.render(body, { documentPath, slugger: new GithubSlugger(), renderMermaid });
-  return { content, message: content ? '' : 'This file is empty.', ...actions };
+  return { content, message: content ? '' : 'This file is empty.', edit: true, ...actions };
 }
 
 module.exports = { MARKDOWN_CSP, MAX_MARKDOWN_BYTES, readMarkdownPreview };

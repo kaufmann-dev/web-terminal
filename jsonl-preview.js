@@ -6,21 +6,6 @@ const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const MAX_JSONL_BYTES = 5 * 1024 * 1024;
 
-// The page runs only the application's own scripts: the content route never serves a workspace
-// file with a script type.
-const JSONL_CSP = [
-  'sandbox allow-same-origin allow-scripts allow-downloads allow-modals',
-  "default-src 'none'",
-  "script-src 'self'",
-  "connect-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self'",
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'self'",
-].join('; ');
-
 const HEADER_CONTENT = `<div class="jsonl-find">
         <label class="search-field">
           ${iconMarkup('search')}
@@ -41,7 +26,7 @@ const HEADER_CONTENT = `<div class="jsonl-find">
 // The sandbox blocks form submission, so the column dialog has no form.
 function tableMarkup(documentPath) {
   return `<div id="jsonl" class="jsonl" data-content-url="${escapeHtml(fileContentUrl(documentPath))}" data-max-bytes="${MAX_JSONL_BYTES}">
-      <div id="jsonl-alert" class="jsonl-alert" role="alert" hidden>
+      <div id="jsonl-alert" class="preview-alert" role="alert" hidden>
         <p id="jsonl-alert-text"></p>
         <button id="jsonl-alert-action" class="button button-small" type="button"></button>
       </div>
@@ -96,4 +81,4 @@ async function readJsonlPreview(file, documentPath) {
   return { headerContent: HEADER_CONTENT, content: tableMarkup(documentPath), source: true, download: true };
 }
 
-module.exports = { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview };
+module.exports = { MAX_JSONL_BYTES, readJsonlPreview };

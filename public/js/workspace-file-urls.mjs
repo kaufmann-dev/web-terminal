@@ -57,6 +57,13 @@ export function fileOpenUrl(path) {
   return preview ? `${url}?view=${preview}` : url;
 }
 
+// The page on which a file can be changed, in a tab of its own, or null.
+export function fileEditUrl(path) {
+  const type = filePreviewType(path);
+  if (type === 'markdown') return `${fileContentUrl(path)}?view=edit`;
+  return type === 'jsonl' ? fileOpenUrl(path) : null;
+}
+
 // The file that a link of this app shows, or null for downloads and all other links.
 export function filePathFromUrl(link, origin) {
   if (!URL.canParse(link)) return null;

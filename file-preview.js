@@ -3,9 +3,24 @@
 const path = require('node:path').posix;
 const MarkdownIt = require('markdown-it');
 const { ICON_SPRITE, iconMarkup } = require('./icons');
-const { fileContentUrl } = require('./public/js/workspace-file-urls.mjs');
+const { fileContentUrl, fileEditUrl } = require('./public/js/workspace-file-urls.mjs');
 
 const { escapeHtml } = new MarkdownIt().utils;
+
+// For the pages that change files. They run only the application's own scripts: the content route never serves
+// a workspace file with a script type.
+const EDITOR_CSP = [
+  'sandbox allow-same-origin allow-scripts allow-downloads allow-modals',
+  "default-src 'none'",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join('; ');
 
 // Renders the page around a file preview, with the same header for every type. `content` and
 // `headerContent` are trusted HTML; everything else is escaped.
@@ -13,12 +28,13 @@ const { escapeHtml } = new MarkdownIt().utils;
 // because the viewer shows the rest.
 function renderPreviewPage(documentPath, {
   theme, bodyClass, mainClass, titleTag = 'strong', stylesheets = [],
-  headerContent, content, message, source, download, framed,
+  headerContent, content, message, edit, source, download, framed,
 }) {
   const filename = escapeHtml(path.basename(documentPath));
   const folder = escapeHtml(path.dirname(documentPath));
   const action = (iconName, label, url, attributes = '') => '<a class="button preview-action" href="' + escapeHtml(url)
     + '" title="' + label + '"' + attributes + '>' + iconMarkup(iconName) + '<span>' + label + '</span></a>';
+  const editLink = edit ? action('pencil', 'Edit', fileEditUrl(documentPath)) : '';
   const sourceLink = source ? action('code', 'View source', fileContentUrl(documentPath)) : '';
   const downloadLink = download
     ? action('download', 'Download', fileContentUrl(documentPath, { download: true }), ' download') : '';
@@ -41,7 +57,7 @@ function renderPreviewPage(documentPath, {
         <span>${folder}</span>
       </div>`}
       ${headerContent || ''}
-      ${!framed && (source || download) ? '<nav aria-label="File actions">' + sourceLink + downloadLink + '</nav>' : ''}
+      ${!framed && (edit || source || download) ? '<nav aria-label="File actions">' + editLink + sourceLink + downloadLink + '</nav>' : ''}
     </div>
   </header>`}
   <main class="${mainClass}" aria-label="${filename}">
@@ -53,4 +69,4 @@ function renderPreviewPage(documentPath, {
 `;
 }
 
-module.exports = { escapeHtml, renderPreviewPage };
+module.exports = { EDITOR_CSP, escapeHtml, renderPreviewPage };

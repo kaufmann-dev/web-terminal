@@ -4,7 +4,7 @@ import { icon, PREVIEW_ICONS } from './icons.mjs';
 import { createImageView } from './image-view.mjs';
 import { createModelView } from './model-view.mjs';
 import { createPdfView } from './pdf-view.mjs';
-import { fileContentUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
+import { fileContentUrl, fileEditUrl, fileKind, fileOpenUrl, filePathFromUrl, filePreviewType } from './workspace-file-urls.mjs';
 
 const MAX_TEXT_BYTES = 512 * 1024;
 // A file that arrives faster than this replaces the previous one without a loading note.
@@ -251,12 +251,14 @@ export function createFileViewer({
     sourceToggle.setAttribute('aria-pressed', String(showSource));
     download.href = fileContentUrl(path, { download: true });
     download.download = fileName(path);
-    openLink.href = showSource ? fileContentUrl(path) : fileOpenUrl(path);
-    // A table can be changed only in a tab, so its link says so.
-    editLink.href = fileOpenUrl(path);
-    editLink.hidden = kind !== 'jsonl' || showSource;
-    // A tab would only download a model.
-    openLink.hidden = !editLink.hidden || kind === 'model';
+    const openUrl = showSource ? fileContentUrl(path) : fileOpenUrl(path);
+    openLink.href = openUrl;
+    // Files are changed only in a tab.
+    const editUrl = showSource ? null : fileEditUrl(path);
+    editLink.hidden = !editUrl;
+    if (editUrl) editLink.href = editUrl;
+    // A table is changed on the page that shows it, so one link is enough. A tab would only download a model.
+    openLink.hidden = editUrl === openUrl || kind === 'model';
   }
 
   // Asks for the start of the file first: that tells whether it is still there, its size, and its type. With `update` the

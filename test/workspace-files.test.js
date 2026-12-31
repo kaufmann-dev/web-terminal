@@ -1100,6 +1100,75 @@ test('Markdown preview handles empty, oversized, invalid, and unavailable files'
   assert.equal(growing.handle.fd, -1);
 });
 
+test('the Markdown editor is a page of its own without file content', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const name = 'No&tes".md';
+  await fs.writeFile(path.join(directory, name), '# <b>Private</b>\n');
+  const url = contentUrl(base, directory, name);
+  assert.equal((await fetch(`${url}?view=edit`, { redirect: 'manual' })).status, 302);
+
+  const editor = await fetch(`${url}?view=edit`, { headers });
+  assert.equal(editor.status, 200);
+  assert.equal(editor.headers.get('cache-control'), 'no-store');
+  const policy = editor.headers.get('content-security-policy');
+  assert.match(policy, /^sandbox .*default-src 'none'; script-src 'self'; connect-src 'self';/);
+  assert.doesNotMatch(policy, /unsafe|allow-forms|allow-popups|allow-top-navigation/);
+  const html = await editor.text();
+  assert.doesNotMatch(html, /Private|<form| style="/);
+  assert.match(html, /<h1>No&amp;tes&quot;\.md<\/h1>/);
+  assert.match(html, /data-content-url="\/api\/files\/content\/[^"]+\/No%26tes%22\.md" data-max-bytes="524288"/);
+  assert.match(html, /id="markdown-editor-preview"[^>]+ href="[^"]+No%26tes%22\.md\?view=markdown"/);
+  const script = await (await fetch(`${base}/static/js/markdown-editor.mjs`)).text();
+  for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="markdown-editor-${id}"`), id);
+
+  // The reader leads to the editor, but keeps running no script. Inside the file viewer it has no header.
+  const reader = await fetch(`${url}?view=markdown`, { headers });
+  assert.match(reader.headers.get('content-security-policy'), /script-src 'none'/);
+  assert.match(await reader.text(), /href="[^"]+No%26tes%22\.md\?view=edit" title="Edit"/);
+  const framed = await fetch(`${url}?view=markdown`, { headers: { ...headers, 'Sec-Fetch-Dest': 'iframe' } });
+  assert.doesNotMatch(await framed.text(), /view=edit/);
+
+  const files = [
+    ['empty.md', '', 200, /id="markdown-editor-text"/, true],
+    ['limit.markdown', Buffer.alloc(MAX_MARKDOWN_BYTES, 0x20), 200, /id="markdown-editor-text"/, true],
+    ['too-large.md', Buffer.alloc(MAX_MARKDOWN_BYTES + 1, 0x20), 413, /512 KiB preview limit/, false],
+    ['binary.md', Buffer.from([0x00, 0x41]), 415, /not valid UTF-8/, false],
+    ['table.jsonl', '{}', 415, /Choose a \.md or \.markdown file to edit/, false],
+    ['missing.md', null, 404, /This file is unavailable/, false],
+  ];
+  for (const [file, content, status, message, editable] of files) {
+    if (content !== null) await fs.writeFile(path.join(directory, file), content);
+    const response = await fetch(`${contentUrl(base, directory, file)}?view=edit`, { headers });
+    assert.equal(response.status, status, file);
+    assert.match(await response.text(), message, file);
+    const page = await (await fetch(`${contentUrl(base, directory, file)}?view=markdown`, { headers })).text();
+    assert.equal(page.includes('?view=edit'), editable, file);
+  }
+});
+
+test('Markdown saves replace only the version that was loaded', async (t) => {
+  const { base, headers, directory } = await serviceFixture(t);
+  const file = path.join(directory, 'notes.md');
+  await fs.writeFile(file, '');
+  const url = contentUrl(base, file);
+  const save = (version, body) => fetch(`${url}?${new URLSearchParams({ version })}`, { method: 'PUT', headers, body });
+  // The editor asks for the first byte to learn the version, also of an empty file.
+  const empty = await fetch(url, { headers: { ...headers, Range: 'bytes=0-0' } });
+  assert.equal(empty.status, 416);
+  const version = empty.headers.get('x-file-version');
+  const saved = await save(version, '\uFEFF# Größe\r\n');
+  assert.equal(saved.status, 200);
+  assert.equal(await fs.readFile(file, 'utf8'), '\uFEFF# Größe\r\n');
+  assert.equal((await save(version, '# Lost')).status, 412);
+  const current = (await saved.json()).version;
+  for (const size of [MAX_MARKDOWN_BYTES + 1, MAX_JSONL_BYTES + 1]) {
+    const oversized = await save(current, Buffer.alloc(size, 0x20));
+    assert.equal(oversized.status, 413);
+    assert.match((await oversized.json()).error, /512 KiB limit/);
+  }
+  assert.equal(await fs.readFile(file, 'utf8'), '\uFEFF# Größe\r\n');
+});
+
 test('JSONL preview serves the table page without file content', async (t) => {
   const { base, headers, directory } = await serviceFixture(t);
   const name = 'Bud&get".JSONL';
@@ -1139,7 +1208,7 @@ test('JSONL preview serves the table page without file content', async (t) => {
   for (const [, id] of script.matchAll(/\bget\('([a-z-]+)'\)/g)) assert.match(html, new RegExp(`id="jsonl-${id}"`), id);
   // Every module the page loads is served, and none of them parses file content as HTML.
   const scripts = path.join(__dirname, '..', 'public', 'js');
-  for (const name of (await fs.readdir(scripts)).filter((entry) => /^jsonl-.*\.mjs$/.test(entry))) {
+  for (const name of (await fs.readdir(scripts)).filter((entry) => /^(?:jsonl-.*|markdown-editor|file-saving|line-endings)\.mjs$/.test(entry))) {
     const module = await fetch(`${base}/static/js/${name}`);
     assert.match(module.headers.get('content-type'), /javascript/, name);
     assert.doesNotMatch(await module.text(), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, name);
@@ -1221,8 +1290,8 @@ test('JSONL saves replace only the version that was loaded', async (t) => {
   assert.equal(emptied.status, 200);
   assert.equal((await fs.stat(file)).size, 0);
 
-  await fs.writeFile(path.join(directory, 'notes.md'), '# Notes');
-  assert.equal((await save('x', '# Changed', { target: contentUrl(base, directory, 'notes.md') })).status, 415);
+  await fs.writeFile(path.join(directory, 'notes.txt'), 'Notes');
+  assert.equal((await save('x', 'Changed', { target: contentUrl(base, directory, 'notes.txt') })).status, 415);
   const missing = await save('x', 'x', { target: contentUrl(base, directory, 'missing.jsonl') });
   assert.equal(missing.status, 404);
   assert.match((await missing.json()).error, /This file is unavailable/);

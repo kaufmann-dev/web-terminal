@@ -14,10 +14,11 @@ const { pipeline } = require('stream');
 const { RecentFolders } = require('./recent-folders');
 const { WorkspaceFileStore, UploadError, uploadError, DEFAULT_UPLOAD_LIMIT_MIB,
   UPLOAD_CHUNK_BYTES } = require('./workspace-file-store');
-const { renderPreviewPage } = require('./file-preview');
+const { EDITOR_CSP, renderPreviewPage } = require('./file-preview');
 const { CONTROL_ICONS, ICON_SPRITE } = require('./icons');
-const { MARKDOWN_CSP, readMarkdownPreview } = require('./markdown-preview');
-const { JSONL_CSP, MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-preview');
+const { MARKDOWN_CSP, MAX_MARKDOWN_BYTES, readMarkdownPreview } = require('./markdown-preview');
+const { readMarkdownEditor } = require('./markdown-editor');
+const { MAX_JSONL_BYTES, readJsonlPreview } = require('./jsonl-preview');
 const { filePreviewType } = require('./public/js/workspace-file-urls.mjs');
 const { JobError, ScheduledJobManager } = require('./scheduled-job-manager');
 const { renderErrorPage } = require('./error-page');
@@ -73,7 +74,8 @@ const HTML_CSP = [
   "frame-ancestors 'self'",
 ].join('; ');
 
-// `csp` applies to the pages this app renders. A preview without `read` serves the file itself.
+// `csp` applies to the pages this app renders. A preview without `read` serves the file itself. `type` is the type of
+// file, if the view has another name.
 const PREVIEWS = new Map([
   ['markdown', {
     csp: MARKDOWN_CSP,
@@ -82,8 +84,14 @@ const PREVIEWS = new Map([
     wrongType: 'Choose a .md or .markdown file to preview.',
     unavailable: 'The Markdown preview could not be opened.',
   }],
+  ['edit', {
+    type: 'markdown', csp: EDITOR_CSP, read: readMarkdownEditor,
+    layout: { bodyClass: 'preview-editor', mainClass: 'markdown-editor', titleTag: 'h1' },
+    wrongType: 'Choose a .md or .markdown file to edit.',
+    unavailable: 'The editor could not be opened.',
+  }],
   ['jsonl', {
-    csp: JSONL_CSP, read: readJsonlPreview,
+    csp: EDITOR_CSP, read: readJsonlPreview,
     layout: { bodyClass: 'preview-wide', mainClass: 'jsonl-page', titleTag: 'h1' },
     wrongType: 'Choose a .jsonl file to preview.',
     unavailable: 'The table could not be opened.',
@@ -95,6 +103,13 @@ const PREVIEWS = new Map([
     unavailable: 'The page could not be opened.',
   }],
 ]);
+
+// The files that can be changed in the browser, by type.
+const EDIT_LIMITS = new Map([
+  ['markdown', { bytes: MAX_MARKDOWN_BYTES, error: 'This file exceeds the 512 KiB limit.' }],
+  ['jsonl', { bytes: MAX_JSONL_BYTES, error: 'This file exceeds the 5 MiB limit.' }],
+]);
+const MAX_EDIT_BYTES = Math.max(...[...EDIT_LIMITS.values()].map(({ bytes }) => bytes));
 
 const THEMES = ['dark', 'light'];
 const THEME_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
@@ -826,7 +841,7 @@ function createWebTerminal(options = {}) {
     const filePath = `/${req.params.path.join('/')}`;
     const preview = requestedPreview(req.query);
     res.set('Cache-Control', 'no-store');
-    if (preview && filePreviewType(filePath) !== req.query.view) {
+    if (preview && filePreviewType(filePath) !== (preview.type ?? req.query.view)) {
       return sendPreview(res, filePath, preview, { status: 415, message: preview.wrongType });
     }
     let file;
@@ -904,15 +919,17 @@ function createWebTerminal(options = {}) {
     return sendStream(file.handle.createReadStream({ start, end }), res);
   });
 
-  // Saves an edited table over the version it was loaded from.
+  // Saves an edited file over the version it was loaded from.
   app.put(FILE_CONTENT_ROUTE, requireApiAuth, doubleCsrfProtection,
-    express.raw({ type: 'application/octet-stream', limit: MAX_JSONL_BYTES, inflate: false }),
+    express.raw({ type: 'application/octet-stream', limit: MAX_EDIT_BYTES, inflate: false }),
     async (req, res) => {
       const filePath = `/${req.params.path.join('/')}`;
       res.set('Cache-Control', 'no-store');
-      if (filePreviewType(filePath) !== 'jsonl' || !Buffer.isBuffer(req.body)) {
-        return res.status(415).json({ error: 'Send a .jsonl file as application/octet-stream.' });
+      const limit = EDIT_LIMITS.get(filePreviewType(filePath));
+      if (!limit || !Buffer.isBuffer(req.body)) {
+        return res.status(415).json({ error: 'Send a .jsonl, .md, or .markdown file as application/octet-stream.' });
       }
+      if (req.body.length > limit.bytes) return res.status(413).json({ error: limit.error });
       if (!isApplicationSessionActive(req.session, now())) {
         return res.status(401).json({ error: 'Authentication required.' });
       }
@@ -1265,7 +1282,8 @@ function createWebTerminal(options = {}) {
       });
     }
     if (err.type === 'entity.too.large' && req.route?.path === FILE_CONTENT_ROUTE) {
-      return res.status(413).json({ error: 'This file exceeds the 5 MiB limit.' });
+      const limit = EDIT_LIMITS.get(filePreviewType(req.path));
+      return res.status(413).json({ error: limit?.error ?? 'This file is too large.' });
     }
     if (err && err.type === 'entity.too.large' && req.path === '/api/clipboard-images') {
       return res.status(413).json({ error: 'Clipboard image exceeds the 10 MiB limit.' });

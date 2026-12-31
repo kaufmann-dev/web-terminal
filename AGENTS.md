@@ -128,7 +128,8 @@ bash scripts/start.sh
   keep keys and touches to themselves, so stepping must always work with the footer buttons too. Above
   720px a list of all files stands beside the open one; its thumbnails are the image files themselves, loaded
   lazily and only up to 5 MiB.
-  A framed `.jsonl` table is read-only, because closing the viewer could lose a change; **Edit** opens it in a tab.
+  Nothing is edited in the viewer, because closing it could lose a change; **Edit** opens `.jsonl` tables and Markdown
+  files in a tab.
 - An open folder, the viewer's list, and the open file are checked every three seconds through `checkWhileOpen` in
   `public/js/dialogs.mjs`, only in the topmost dialog of a visible page. The viewer compares `X-File-Version`: it
   replaces changed text at once and follows its end, but offers **Reload** for everything else, because reloading would
@@ -197,23 +198,27 @@ bash scripts/start.sh
   Both plugin packages are ES modules loaded with `import()`. The diagrams'
   `<style>` blocks are the only reason the reader's policy allows inline style elements; it still
   runs no script.
+  On `?view=edit` for the same files, generate the Markdown editor in `markdown-editor.js`, a page without file content
+  that has the table's policy. Keep it apart from the reader, which must never run a script. `public/js/markdown-editor.mjs`
+  saves shortly after typing and never overwrites a file that changed on disk without asking. A textarea knows only `\n`,
+  so `public/js/line-endings.mjs` gives unedited lines their own endings back; a byte order mark is kept too.
   On `?view=jsonl` for `.jsonl` up to 5 MiB, generate a table page without file content whose only
-  scripts are the same-origin `public/js/jsonl-*.mjs`, `icons.mjs`, `theme.mjs`, and `dialogs.mjs`
+  scripts are the same-origin `public/js/jsonl-*.mjs`, `file-saving.mjs`, `icons.mjs`, `theme.mjs`, and `dialogs.mjs`
   modules; its policy keeps `script-src 'self'` and `style-src 'self'` without inline script or style, and it builds
   the DOM with text nodes only.
   Its document model in `public/js/jsonl-document.mjs` keeps each cell's JSON source text, so unedited
   values and lines are written back exactly. Column kinds in `public/js/jsonl-columns.mjs` affect
   display, editors, and filters, never what is stored. Date columns store `YYYY-MM-DD` and show and
   accept `DD.MM.YYYY`, as defined in `public/js/jsonl-dates.mjs`. `PUT /api/files/content/*` is the only route
-  that changes workspace content besides uploads: it replaces existing regular `.jsonl` files,
-  requires authentication and CSRF, refuses a version other than the `X-File-Version` the caller
+  that changes workspace content besides uploads: it replaces existing regular `.jsonl` files up to
+  5 MiB and Markdown files up to 512 KiB, requires authentication and CSRF, refuses a version other than the `X-File-Version` the caller
   loaded, and publishes by atomic rename with the file's mode preserved.
-  Both readers share the page header rendered by `file-preview.js`.
+  The reader, the editor, and the table share the page header rendered by `file-preview.js`.
   Every non-PDF inline response must carry the `sandbox` Content-Security-Policy and `nosniff`.
   Serve workspace HTML as `text/html` only on `?view=html` and only with `HTML_CSP` from `app.js`, which gives it an
   opaque origin and no network. Never add `allow-same-origin`, popups, or top navigation to it, and never drop the
   header for the iframe's `sandbox` attribute, because the page also opens in a tab.
-  The files other than PDFs, the Markdown reader, and the table allow framing by this origin; the app's pages allow none.
+  The files other than PDFs, the Markdown reader and editor, and the table allow framing by this origin; the app's pages allow none.
   File and folder reads require authentication.
 - The deployment's proxy compresses responses and then drops `Content-Length`, despite `no-transform`. Browser code reads
   a file's size from `X-File-Size`. Check downloads behind a compressing proxy, because a local run does not show it.

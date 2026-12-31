@@ -99,6 +99,7 @@ test('every page is served in the theme of its cookie', async (t) => {
   const pages = [
     ['/', false], ['/terminal', true], ['/does-not-exist', true],
     [`${content}/notes.md?view=markdown`, true], [`${content}/table.jsonl?view=jsonl`, true],
+    [`${content}/notes.md?view=edit`, true],
     [`${content}/missing.md?view=markdown`, true],
   ];
   for (const [cookie, theme] of [['light', 'light'], ['dark', 'dark'], ['"><b>', 'dark'], [null, 'dark']]) {

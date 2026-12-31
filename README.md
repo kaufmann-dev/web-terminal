@@ -17,7 +17,7 @@ left off: your shells keep running when you close the tab.
 | Sessions          | Run several shells at once, labeled by what is running in them                                    |
 | Files             | Browse, preview, download, and upload; folders download as ZIP                                    |
 | Previews          | See what agents want to show you, such as screenshots, in one place                               |
-| Markdown reader   | Read and print `.md` files with frontmatter, tables, math, diagrams, and images                   |
+| Markdown          | Read, edit, and print `.md` files with frontmatter, tables, math, diagrams, and images            |
 | JSONL tables      | Edit `.jsonl` files as a table with sorting, filters, and undo                                    |
 | STL models        | View `.stl` files in 3D from any side, with triangle edges, and show or hide their separate parts |
 | Dictation         | Speak into the terminal in over 90 languages, transcribed by ElevenLabs                           |
@@ -43,6 +43,7 @@ left off: your shells keep running when you close the tab.
 | Upload                 | Drop files on the terminal or on **Files**                                                  |
 | Show hidden files      | Eye button in **Files**                                                                     |
 | Edit a table           | Open the `.jsonl` file, then **Edit**; every change is saved at once                        |
+| Edit a Markdown file   | Open the `.md` file, then **Edit**; what you type is saved by itself                        |
 | Schedule a command     | **Scheduled jobs** → **New job**                                                            |
 | Sign in to GitHub      | `gh auth login`                                                                             |
 | Install tools          | `brew install`, `npm install --global`, or `uv tool install`                                |

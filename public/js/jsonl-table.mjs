@@ -8,6 +8,7 @@ import { describeColumn, element, fillCell, loadFonts, naturalWidth } from './js
 import { openEditor } from './jsonl-editor.mjs';
 import { createMenu } from './jsonl-menu.mjs';
 import { bindSearchShortcut, CHECK_INTERVAL_MS, closeOnOutsideClick } from './dialogs.mjs';
+import { createFileSaver, loadError } from './file-saving.mjs';
 import { icon } from './icons.mjs';
 import { bindTheme } from './theme.mjs';
 
@@ -18,12 +19,12 @@ const MAX_MEASURED_CELLS = 20_000;
 const MAX_TITLE = 2000;
 const MIN_RESIZED_WIDTH = 48;
 const FILLER_WIDTH = 40;
-const SIGN_IN_AGAIN = 'Your login session has expired. Sign in again in another tab, then retry.';
 
 const get = (id) => document.getElementById(`jsonl-${id}`);
 const root = document.getElementById('jsonl');
 const { contentUrl } = root.dataset;
 const maxBytes = Number(root.dataset.maxBytes);
+const saveFile = createFileSaver(contentUrl);
 const grid = get('grid');
 const [columnGroup] = grid.getElementsByTagName('colgroup');
 const head = grid.tHead;
@@ -57,7 +58,6 @@ let revision = 0;
 let savedRevision = 0;
 let saving = false;
 let conflict = false;
-let csrfToken = '';
 let loadSequence = 0;
 
 const columns = () => doc.columns.slice(0, MAX_COLUMNS);
@@ -806,27 +806,6 @@ async function copyText(text) {
 
 // Saving and loading
 
-async function responseError(response, fallback) {
-  if (response.status === 401) return new Error(SIGN_IN_AGAIN);
-  const data = await response.json().catch(() => null);
-  return Object.assign(new Error(data?.error || fallback), { status: response.status });
-}
-
-async function sendDocument() {
-  if (!csrfToken) {
-    const response = await fetch('/csrf-token', { cache: 'no-store' });
-    if (!response.ok) throw await responseError(response, 'The changes could not be saved.');
-    ({ csrfToken } = await response.json());
-  }
-  const response = await fetch(`${contentUrl}?${new URLSearchParams({ version })}`, {
-    method: 'PUT',
-    headers: { 'CSRF-Token': csrfToken, 'Content-Type': 'application/octet-stream' },
-    body: new TextEncoder().encode(serializeDocument(doc)),
-  });
-  if (!response.ok) throw await responseError(response, `The changes could not be saved (HTTP ${response.status}).`);
-  ({ version } = await response.json());
-}
-
 async function save() {
   if (saving || conflict) return;
   saving = true;
@@ -834,14 +813,12 @@ async function save() {
   try {
     while (isDirty()) {
       const sending = revision;
-      await sendDocument();
+      version = await saveFile(serializeDocument(doc), version);
       savedRevision = sending;
     }
     setStatus(changeNote ? `${changeNote}. Saved` : 'Saved');
     setAlert();
   } catch (error) {
-    // A new login needs a new token.
-    csrfToken = '';
     if (error.status === 412) {
       conflict = true;
       finishEditing({ discardInvalid: true });
@@ -867,11 +844,7 @@ async function load({ force = false } = {}) {
     || (!force && (editor || saving || dialog.open || revision !== startRevision));
   try {
     const [response] = await Promise.all([fetch(contentUrl, { cache: 'no-cache' }), doc ? null : loadFonts()]);
-    if (!response.ok) {
-      throw response.status === 401 ? new Error(SIGN_IN_AGAIN)
-        : new Error(response.status === 403 ? 'The server does not have permission to read this file.'
-          : 'This file is unavailable. It may have been moved or deleted.');
-    }
+    if (!response.ok) throw loadError(response);
     const loadedVersion = response.headers.get('X-File-Version');
     if (!force && doc && loadedVersion === version) {
       await response.body.cancel();

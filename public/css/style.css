@@ -1073,6 +1073,30 @@ body.preview-framed { --preview-gutter: 24px; --page: var(--card); height: 100dv
 .markdown-prose .katex-display { overflow-x: auto; overflow-y: hidden; }
 .markdown-prose .katex-error { color: var(--destructive) !important; }
 
+/* Markdown editor. The text stands where the reader shows it, but the field reaches the edges of the window. */
+body.preview-editor { display: flex; flex-direction: column; height: 100dvh; }
+.markdown-editor { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.markdown-editor > .preview-message { width: min(var(--prose), 100% - 2 * var(--preview-gutter)); margin: 24px auto; }
+.markdown-editor .preview-alert { padding-inline: max(var(--preview-gutter), (100% - var(--prose)) / 2); }
+.markdown-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  margin: 0;
+  padding: 24px max(var(--preview-gutter), (100% - var(--prose)) / 2) 64px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 14px/1.6 var(--font-code);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  resize: none;
+}
+/* The field is the page, so the cursor is enough to show the focus. */
+.markdown-editor textarea:focus-visible { outline: 0; }
+.markdown-editor-status { flex: 0 0 auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+
 /* JSONL table */
 body.preview-wide {
   --jsonl-row: 32px;
@@ -1096,8 +1120,8 @@ body.preview-wide {
 .jsonl-page,
 .jsonl { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 .jsonl-page > .preview-message { margin: 0; padding: 8px 16px; }
-.jsonl-alert { display: flex; min-height: 48px; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: var(--destructive-tag); color: var(--destructive-tag-foreground); }
-.jsonl-alert p { margin: 0; }
+.preview-alert { display: flex; min-height: 48px; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: var(--destructive-tag); color: var(--destructive-tag-foreground); }
+.preview-alert p { margin: 0; }
 
 /* The table reaches from edge to edge, so its cells and what lies in them are square. The lines are
    transparent, so that they are as visible on filters and hovered rows as on the page. */
@@ -1208,7 +1232,7 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
 .preview-framed .preview-header { background: transparent; }
 .preview-framed.preview-wide .preview-header-inner { min-height: 0; padding: 6px var(--preview-gutter) 4px; }
 .preview-framed .jsonl-find { margin-inline: 0; }
-.preview-framed .jsonl-alert { order: -1; margin: 4px var(--preview-gutter); border-radius: var(--radius); }
+.preview-framed .preview-alert { order: -1; margin: 4px var(--preview-gutter); border-radius: var(--radius); }
 .preview-framed .jsonl-page > .preview-message,
 .preview-framed .jsonl-empty { padding-inline: var(--preview-gutter); }
 .preview-framed .jsonl-scroll { --jsonl-cell: var(--card); }
@@ -1319,6 +1343,9 @@ th:not([aria-sort]) .jsonl-arrow { color: var(--muted-foreground); visibility: h
   body.preview-framed { --preview-gutter: 16px; }
   .preview-action { width: var(--control); padding: 0; }
   .preview-action > span { display: none; }
+  #viewer-edit { width: var(--control-small); padding: 0; }
+  #viewer-edit > span { display: none; }
+  .markdown-editor textarea { padding-block: 8px 32px; font-size: 16px; }
   .preview-wide .preview-header-inner { flex-wrap: wrap; gap: 8px 4px; }
   /* As wide as the row leaves it, so that the search field starts the next one. */
   .preview-wide .preview-file { flex: 1 1 calc(100% - 2 * var(--control) - 12px); }

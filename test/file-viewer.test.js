@@ -202,12 +202,16 @@ test('the viewer shows every type of file in its own way', async (t) => {
 
   const [reader] = await show('a.md');
   assert.equal(reader.src, '/api/files/content/p/a.md?view=markdown');
+  assert.deepEqual([get('edit').hidden, get('edit').href], [false, '/api/files/content/p/a.md?view=edit']);
+  assert.deepEqual([get('open').hidden, get('open').href], [false, '/api/files/content/p/a.md?view=markdown']);
   reader.contentWindow = { location: { href: 'https://terminal.example/api/files/content/p/other.md?view=markdown' } };
   reader.emit('load');
   assert.equal(get('title').textContent, 'other.md');
   assert.equal(get('download').href, '/api/files/content/p/other.md?download=1');
+  assert.equal(get('edit').href, '/api/files/content/p/other.md?view=edit');
 
   const [video] = await show('a.mp4');
+  assert.equal(get('edit').hidden, true);
   assert.equal(video.tag, 'video');
   assert.equal(video.src, '/api/files/content/p/a.mp4?version=1#t=0.001');
   video.emit('error');
