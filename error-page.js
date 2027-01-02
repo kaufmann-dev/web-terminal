@@ -25,10 +25,13 @@ function renderErrorPage(status, theme, {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title} — Terminal</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+  <div id="status-bar-color" aria-hidden="true"></div>
   <main class="plain-page">
     <div class="plain-page-column">
       <span class="plain-page-logo" aria-hidden="true"></span>

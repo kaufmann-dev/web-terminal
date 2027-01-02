@@ -76,6 +76,19 @@ body {
   line-height: 20px;
 }
 
+/* iOS colors the status bar of the Home Screen app like the fixed element at the top edge, and blurs
+   the page there if it finds none. It must be a real element over 10px tall with an opaque color.
+   Clipped to its missing text, the color itself paints nothing. */
+#status-bar-color {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2147483647;
+  height: 11px;
+  background-color: var(--background);
+  background-clip: text;
+  pointer-events: none;
+}
+
 button,
 input,
 select,

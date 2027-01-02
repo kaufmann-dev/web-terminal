@@ -306,6 +306,9 @@ bash scripts/start.sh
   The job timezone is the one custom list, in `public/js/timezone-field.mjs`: a text field that lists
   matching zones, because a select of over 400 is too long to browse and a datalist cannot be styled.
   Marks inside controls are masks of the `CONTROL_ICONS` in `icons.js`, served at `/vendor/icons/`.
+- The iPhone Home Screen app needs `scope: "/"` in `public/manifest.webmanifest` (else Safari's bars
+  appear on other pages), and `#status-bar-color` without the `black-translucent` status bar style (else
+  iOS blurs the top). Its PNG icons use the dark theme's logo color, because iOS also puts it on black.
 
 ## Deployment Configuration
 
